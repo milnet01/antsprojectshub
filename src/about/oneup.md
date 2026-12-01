@@ -135,6 +135,20 @@ update that includes 32-bit system packages no longer stops part-way when the
 system service runs it. And switching off the password-free setting now asks
 for the password again on every desktop.
 
+**Version 2.2** shows roughly how much has downloaded during the Flatpak step,
+out of the most Flatpak says it might need. It also fixes a run of rough edges:
+
+- The system update no longer fails when the desktop's own updater wakes up
+  part-way through.
+- The download figure no longer reads past its total.
+- The Flatpak step names only the app that is actually updating.
+- "Open log file" works again in the AppImage.
+- "What's new" opens at the top.
+- Turning the password-free setting on or off asks for the password in a box
+  that says what it is for.
+- "Skip this source" refuses a source whose short name is a number, which
+  could have pointed at the wrong source.
+
 OneUp's openSUSE package has a new address: its own project on the openSUSE
 Build Service,
 [home:milnet:oneup](https://download.opensuse.org/repositories/home:/milnet:/oneup/).
