@@ -46,8 +46,8 @@ Loaded by itself when a session reads one of the files above. Moved verbatim fro
   fetched and warns; `local-CI.sh` turns that warning into a failure (except under
   `--ci`, the daily rebuild). The phrases it
   recognises are `UNPUBLISHED_CLAIMS` in `build.mjs` — extend that list rather than adding
-  a second check. No About page states a version number, so nothing reads one; add that
-  check when one does.
+  a second check. Nothing checks a version number an About page names against the
+  releases; update it by hand when a release changes what the page covers.
 
 - **A project at 1.0.0 or later is `live`.** 1.0.0 means complete; a single version may be
   a pre-release, which does not count. `statusDrift()` in `build.mjs` warns and
