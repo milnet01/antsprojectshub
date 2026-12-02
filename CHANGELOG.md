@@ -9,6 +9,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
+## 2026-12-02
+
 ### Changed
 
 - OneUp's page covers 2.2.0: a download figure during the Flatpak step, and fixes to updates, the log file, "What's new", the password box and skipping a source.
