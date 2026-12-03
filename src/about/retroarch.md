@@ -170,6 +170,10 @@ playlist to go to.
 One more was merged on 13 November 2026. A check in libretro-common's sample
 programs, which tests MPEG-2 video, works again with FFmpeg 9.
 
+One more was merged on 3 December 2026. A sound test that failed on fast
+computers now waits a moment after each batch of sound it sends, so it checks
+how RetroArch really behaves.
+
 ## Should you use it?
 
 **No — use the official RetroArch.** Upstream ships builds for every platform, gets
