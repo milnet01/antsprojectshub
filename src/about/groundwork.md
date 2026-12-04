@@ -95,7 +95,7 @@ repository for Tumbleweed, Slowroll and Leap 16.0. Add the repository for your
 system, then install it with zypper. On Tumbleweed:
 
 ```bash
-sudo zypper addrepo https://download.opensuse.org/repositories/home:/milnet:/groundwork/openSUSE_Tumbleweed/home:milnet:groundwork.repo
+sudo zypper addrepo -f https://download.opensuse.org/repositories/home:/milnet:/groundwork/openSUSE_Tumbleweed/home:milnet:groundwork.repo
 sudo zypper install groundwork
 ```
 

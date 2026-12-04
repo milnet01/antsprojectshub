@@ -53,7 +53,7 @@ The packages are for 64-bit PCs only, and there is none for Debian 12.
 It installs with a menu entry and an icon. On openSUSE Tumbleweed:
 
 ```bash
-sudo zypper addrepo https://download.opensuse.org/repositories/home:/milnet:/DeFragR/openSUSE_Tumbleweed/home:milnet:DeFragR.repo
+sudo zypper addrepo -f https://download.opensuse.org/repositories/home:/milnet:/DeFragR/openSUSE_Tumbleweed/home:milnet:DeFragR.repo
 sudo zypper install defragr
 ```
 

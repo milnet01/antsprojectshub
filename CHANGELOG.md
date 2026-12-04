@@ -12,6 +12,10 @@ so dated sections stand in for versions. Planned work lives in
 ### Changed
 
 - RetroArch's page lists the fix merged upstream on 3 December 2026: a sound test that failed on fast computers now checks RetroArch's real behaviour.
+- Local Web Server Manager's page covers 0.7.0: a tray icon, Stop all, starting at login, each server's CPU and memory, finding text in a server's output, and a readable Update window.
+- RetroDB's page asks visitors to send detailed 3D models for its museum, credited by name.
+- DeFragR's and Groundwork's openSUSE commands add the repository with `-f`, so zypper refreshes it and finds new versions by itself.
+- The build uses marked 18.4.0.
 
 ## 2026-12-02
 

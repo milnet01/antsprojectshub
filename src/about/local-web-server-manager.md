@@ -54,14 +54,24 @@ against a contrast standard, and screen readers are told when a project changes
 state — once, rather than once a second. When something fails, the message appears
 under the project it is about, not in a corner of the window.
 
-**The newest release, 0.6.1, keeps the window still.** Messages about the whole
+**The newest release, 0.7.0, adds a tray icon.** Closing the window keeps the
+app watching your projects; Quit in the tray or the File menu closes it for good.
+Stop all stops every server at once, and the app picks up where you left off next
+time. It can start when you log in. Each running project shows how hard its server
+is working, in CPU and memory. You can find a word in a server's output and copy
+its last error. The Update window opens big enough to read, and lists every
+version you skip over. It also fixes a dozen smaller problems, including settings
+that stopped saving near their size limit, a long output line stretching the
+panel, and a change being undone by a profile import.
+
+**The release before it, 0.6.1, keeps the window still.** Messages about the whole
 app, and the update offer, appear in a box at the foot of the window that is always there and never
 changes height, so the project list no longer moves when a message comes or goes.
 Empty, it says "No notifications." The AppImage is now built and tested with no
 permission to change a published release; a separate step, which runs none of
 the project's code, attaches it.
 
-**The release before it, 0.6.0, updates itself.** Each time the AppImage starts,
+**Before that, 0.6.0 made the app update itself.** Each time the AppImage starts,
 it checks GitHub for a newer version, offers it, and says what changed. Nothing
 downloads until you click Update now, and the app checks that the author signed
 the download before it replaces itself. Settings > Preferences turns the check
@@ -71,7 +81,7 @@ mistaken for the port it uses. Exported profiles always end in `.json`, the port
 lookup writes numbers in your language's digits, and no message can forge a line
 in the app's log.
 
-**The release before it is a download that needs nothing installed first.** Each
+**An earlier release made it a download that needs nothing installed first.** Each
 release now carries an AppImage: one file that runs on 64-bit Linux without
 Python or Qt. Make it executable and double-click it. Every AppImage is started
 on a clean machine before it is attached to the release. The app also installs
@@ -95,11 +105,6 @@ started, and reopening it still knows which ones are its own. Settings and the
 project list no longer lose entries when saved. Stop, Restart and Open in
 browser are refused if a different program took over while you were reading the
 warning.
-
-## What is not there yet
-
-No tray icon and no start-on-login yet — both are planned after
-version 1.0.0.
 
 ## Installing it
 

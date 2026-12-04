@@ -114,6 +114,18 @@ filters open from one Filters button. The interface comes in 21 languages, and s
 long jobs aloud. Every pop-up handles Escape, keyboard focus and screen readers
 the same way.
 
+## Send us a 3D model for the museum
+
+The museum lets you turn and zoom a 3D model of each console, controller and
+add-on. Many are still simple, or missing. If you have built a detailed model of
+one, we'd love to include it, with your name and a link beside it in the museum.
+We need one `.glb` file per device (ideally under 6 MB), with the real shape and
+print taken from photos. It must be your own work, under a CC BY 4.0 (preferred)
+or CC BY-SA 4.0 licence. The
+[details are in the contributing guide](https://github.com/milnet01/RetroDB/blob/main/CONTRIBUTING.md#send-us-a-3d-model-for-the-museum),
+and you can send a model on
+[the museum models issue](https://github.com/milnet01/RetroDB/issues/37).
+
 ## What you will need
 
 RetroDB is free. The download buttons give you a version with Python built in,
