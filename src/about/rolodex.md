@@ -1,8 +1,12 @@
-Rolodex is a safe place to keep your passwords, keys and private notes — on your
+Tinbox is a safe place to keep your passwords, keys and private notes — on your
 own computer, in a single encrypted file, opened with one master password.
 
+Until version 2.3.0, in December 2026, it was called Rolodex. It is the same app
+with the same features, and the screenshots and video below still show the old
+name.
+
 There is no cloud, no account to sign up for, and no tracking. Your data never
-leaves your machine. The only time Rolodex goes online is to check for a new
+leaves your machine. The only time Tinbox goes online is to check for a new
 version, and only if you switch that on.
 
 ## What it does
@@ -12,7 +16,7 @@ version, and only if you switch that on.
   memory per guess, which makes guessing it on graphics cards far costlier. For
   the technically curious: AES via Fernet, with an Argon2id key and a random
   per-vault salt.
-- **Live two-factor codes.** Store an authenticator secret and Rolodex shows the
+- **Live two-factor codes.** Store an authenticator secret and Tinbox shows the
   rotating code on the card, with a countdown ring and one-click copy. It warns
   you if your computer's clock looks wrong, since that would make the codes wrong
   too.
@@ -20,7 +24,7 @@ version, and only if you switch that on.
   and marks any you have used for more than one account. Common passwords such as
   "Qwerty123!" are rated Weak, even with digits or symbols added on the end.
 - **Secrets stay hidden.** Passwords, keys and two-factor secrets are masked behind
-  dots and shown only when you ask. Rolodex works out which fields are sensitive
+  dots and shown only when you ask. Tinbox works out which fields are sensitive
   on its own, and you can change its mind. A wallet's seed phrase is always
   hidden.
 - **Safer copying.** Copy a password with one click, and it is wiped from the
@@ -63,12 +67,19 @@ build is signed yet, so each will query it the first time — *More info → Run
 anyway* on Windows, right-click → *Open* on a Mac.
 
 On Linux there is also a Flatpak, which installs on any distribution with
-`flatpak install --user rolodex.flatpak`. It is not on Flathub. It carries a
-description and screenshots, so GNOME Software and KDE Discover show Rolodex
+`flatpak install --user tinbox.flatpak`. It is not on Flathub. It carries a
+description and screenshots, so GNOME Software and KDE Discover show Tinbox
 properly.
 
-Rolodex can update itself on Linux, macOS and 64-bit Windows: "Update Now"
-installs the new version and reopens it. It only installs an update that carries
+**Moving from the Rolodex Flatpak?** Tinbox's Flatpak is a separate app, so it
+will not pick up your vault by itself. In Rolodex, choose *Backup vault*. Then
+install `tinbox.flatpak`, and when Tinbox first opens, choose *Use an Existing
+Vault File* and pick that backup.
+
+Tinbox can update itself on Linux, macOS and 64-bit Windows: "Update Now"
+installs the new version and reopens it. A Rolodex download with update checks
+switched on updates itself to Tinbox the same way, and keeps your vault and
+settings. It only installs an update that carries
 the project's own signature, and refuses anything else. On Windows, a copy older
 than 2.1.0 cannot do this, so download 2.1.0 by hand once.
 
@@ -90,7 +101,7 @@ So make a backup you can restore from, and keep the master password somewhere
 safe. That is the trade for nobody else being able to read your vault, including
 me.
 
-Already using Rolodex? Your vault converts to the stronger scramble the first
+Coming from a version older than 2.0? Your vault converts to the stronger scramble the first
 time you unlock it with the new version, and older versions can no longer open
 it after that. Keep a backup from before you update if you might go back.
 

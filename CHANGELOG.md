@@ -16,6 +16,8 @@ so dated sections stand in for versions. Planned work lives in
 - RetroDB's page asks visitors to send detailed 3D models for its museum, credited by name.
 - DeFragR's and Groundwork's openSUSE commands add the repository with `-f`, so zypper refreshes it and finds new versions by itself.
 - The build uses marked 18.4.0.
+- Rolodex is now Tinbox: its page carries the new name, links to the new repository and offers the Tinbox downloads. It explains how to move a vault from the Rolodex Flatpak. The old Rolodex logo is gone until Tinbox has its own.
+- RetroArch's page lists four more fixes that went upstream on 5 and 6 December 2026: the menu cursor, replay checkpoints, and the JSON reader running out of memory.
 
 ## 2026-12-02
 

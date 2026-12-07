@@ -174,6 +174,20 @@ One more was merged on 3 December 2026. A sound test that failed on fast
 computers now waits a moment after each batch of sound it sends, so it checks
 how RetroArch really behaves.
 
+Three more went in on 5 December 2026, two of them added by the maintainer by
+hand rather than merged:
+
+- **The menu keeps its cursor on the same row** when a list is rebuilt in the
+  background, for example while *Update Installed Cores* runs.
+- **A damaged replay checkpoint** no longer stops replay playback by itself; the
+  code that asked for it decides.
+- **libretro-common's JSON reader** checks that it got the memory it asked for,
+  so running out of memory no longer risks a crash.
+
+One more was merged on 6 December 2026. When there is not enough memory for a
+replay checkpoint, the replay no longer records a size for memory it does not
+have.
+
 ## Should you use it?
 
 **No — use the official RetroArch.** Upstream ships builds for every platform, gets

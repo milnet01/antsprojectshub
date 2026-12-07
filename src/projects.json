@@ -541,27 +541,26 @@
     },
     {
       "slug": "rolodex",
-      "name": "Rolodex",
+      "name": "Tinbox",
       "tagline": "An encrypted credential vault with auto-masking.",
       "blurb": "A GTK4 password manager that keeps your logins in one encrypted file (Fernet + Argon2id), masks sensitive fields automatically, and shows live two-factor codes.",
       "status": "live",
-      "repo": "milnet01/rolodex",
+      "repo": "milnet01/tinbox",
       "platforms": [
         "win",
         "mac",
         "linux"
       ],
-      "assetMatch": ["^rolodex-(linux-x86_64|macos-arm64|windows-x86_64\\.exe)$", "\\.flatpak$"],
+      "assetMatch": ["^tinbox-(linux-x86_64|macos-arm64|windows-x86_64\\.exe)$", "\\.flatpak$"],
       "altDownloads": "Also as a Flatpak:",
       "isFork": false,
       "upstream": null,
       "homepage": null,
       "category": "utilities",
-      "logo": "logos/rolodex.svg",
       "screenshots": [
         {
           "src": "shots/rolodex-detail.png",
-          "alt": "Rolodex in its dark theme, holding an invented vault. A sidebar groups entries under Email, Games, Shopping and Work. On the right, a Fastmail entry shows its email address, a hidden password and two-factor seed, a live six-digit two-factor code with a countdown ring, and a login web address."
+          "alt": "Tinbox in its dark theme, holding an invented vault. A sidebar groups entries under Email, Games, Shopping and Work. On the right, a Fastmail entry shows its email address, a hidden password and two-factor seed, a live six-digit two-factor code with a countdown ring, and a login web address."
         },
         {
           "src": "shots/rolodex-health.png",
@@ -573,7 +572,7 @@
         },
         {
           "src": "shots/rolodex-theme-light.png",
-          "alt": "The same Fastmail entry in Rolodex's light theme, with a teal accent."
+          "alt": "The same Fastmail entry in Tinbox's light theme, with a teal accent."
         },
         {
           "src": "shots/rolodex-theme-high-contrast.png",
@@ -585,13 +584,13 @@
         },
         {
           "src": "shots/rolodex-narrow.png",
-          "alt": "Rolodex in a phone-width window, showing the Fastmail entry on a page of its own, with a back arrow at the top left."
+          "alt": "Tinbox in a phone-width window, showing the Fastmail entry on a page of its own, with a back arrow at the top left."
         }
       ],
       "video": {
         "src": "rolodex-demo.mp4",
         "poster": "rolodex-demo-poster.jpg",
-        "caption": "A silent 33-second tour of Rolodex, a password and account keeper, filled with made-up accounts. It opens on an entry called Fastmail, showing an email address, a hidden password, a hidden two-factor setup key, a six-digit sign-in code with a countdown ring, and a web address, each with a coloured stripe and an icon for its type. The hidden values are revealed for a few seconds, then hidden again. Next the Steam entry is opened. Then \"office\" is typed into the search box, the list narrows to one match, and the Office VPN entry opens. The search is cleared and the Bookshop entry is selected. Finally the Password Health window opens, listing every password from weakest to strongest and flagging two that are reused, before it closes and the tour returns to Fastmail."
+        "caption": "A silent 33-second tour of Tinbox, a password and account keeper, recorded when it was still called Rolodex, filled with made-up accounts. It opens on an entry called Fastmail, showing an email address, a hidden password, a hidden two-factor setup key, a six-digit sign-in code with a countdown ring, and a web address, each with a coloured stripe and an icon for its type. The hidden values are revealed for a few seconds, then hidden again. Next the Steam entry is opened. Then \"office\" is typed into the search box, the list narrows to one match, and the Office VPN entry opens. The search is cleared and the Bookshop entry is selected. Finally the Password Health window opens, listing every password from weakest to strongest and flagging two that are reused, before it closes and the tour returns to Fastmail."
       }
     },
     {
