@@ -557,6 +557,7 @@
       "upstream": null,
       "homepage": null,
       "category": "utilities",
+      "logo": "logos/tinbox.svg",
       "screenshots": [
         {
           "src": "shots/rolodex-detail.png",
@@ -572,7 +573,7 @@
         },
         {
           "src": "shots/rolodex-theme-light.png",
-          "alt": "The same Fastmail entry in Tinbox's light theme, with a teal accent."
+          "alt": "The same Fastmail entry in Tinbox's light theme, with a blue accent."
         },
         {
           "src": "shots/rolodex-theme-high-contrast.png",
@@ -580,7 +581,7 @@
         },
         {
           "src": "shots/rolodex-preferences.png",
-          "alt": "The Preferences window, where you pick a theme, here Dark, and an accent colour, here Blue. A note under Theme says Automatic follows your desktop's light or dark setting."
+          "alt": "The Preferences window, where you pick a theme, here Automatic, and an accent colour, here Follow desktop. A note under Theme says Automatic follows your desktop's light or dark setting."
         },
         {
           "src": "shots/rolodex-narrow.png",
