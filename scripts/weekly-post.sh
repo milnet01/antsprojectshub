@@ -83,6 +83,12 @@ for _ in $(seq 60); do
   sleep 30
 done
 gh auth token >/dev/null 2>&1 || stop "no GitHub login after 30 minutes (is the keyring unlocked?)"
+# A user unit cannot wait for network-online.target (that is the system manager's), so a run
+# fired at boot can start before the connection is up. Wait up to 10 minutes for GitHub.
+for _ in $(seq 20); do
+  git ls-remote -q origin HEAD >/dev/null 2>&1 && break
+  sleep 30
+done
 [[ $mode == --dry-run ]] || git pull --ff-only -q || stop "could not update the site from GitHub"
 
 digest=$(node scripts/week-digest.mjs) || stop "the digest could not be gathered"
