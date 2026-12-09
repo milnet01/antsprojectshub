@@ -2,7 +2,7 @@ Tinbox is a safe place to keep your passwords, keys and private notes — on you
 own computer, in a single encrypted file, opened with one master password.
 
 Until version 2.3.0, in December 2026, it was called Rolodex. It is the same app
-with the same features, and the video below still shows the old name.
+with the same features.
 
 There is no cloud, no account to sign up for, and no tracking. Your data never
 leaves your machine. The only time Tinbox goes online is to check for a new

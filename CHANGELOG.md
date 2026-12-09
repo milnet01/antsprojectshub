@@ -9,6 +9,10 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
+### Changed
+
+- Tinbox's demo video is new: it shows the Tinbox name, a mouse pointer and a ring on each click.
+
 ## 2026-12-09
 
 ### Changed
