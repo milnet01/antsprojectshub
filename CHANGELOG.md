@@ -9,6 +9,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
+## 2026-12-09
+
 ### Changed
 
 - RetroArch's page lists the fix merged upstream on 3 December 2026: a sound test that failed on fast computers now checks RetroArch's real behaviour.
