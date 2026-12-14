@@ -38,10 +38,10 @@ is not reachable from the internet — it is a program on your desk, not a
 service. Your visitors are served by a hosting service that does that job
 properly. Pressless just hands it the finished pages.
 
-Today that service is GitHub Pages, because it is free, fast and does not go
-away. Only the very last step knows which host it is talking to — everything
-before it builds a plain folder of pages, which is what every host of this
-kind wants — so others may well follow later.
+That service is GitHub Pages or Netlify, two free hosts. Setup asks where your
+site lives, and a site already on GitHub can move to Netlify from Settings.
+Undo and your own domain name work on both. Before each publish to Netlify,
+Pressless says how many of Netlify's monthly publishes you have used.
 
 ## Shape your whole site
 
@@ -210,7 +210,9 @@ download the file and run it. On Windows, download the zip, extract it, and doub
 `Start Pressless.bat`. There is nothing to install first — no Python, no
 compiler, no command line.
 
-Pressless speaks English, Spanish, Afrikaans, French and German. It follows
+Pressless speaks English, Spanish, Afrikaans, French, German, Portuguese,
+Italian, Dutch, Russian, Polish, Ukrainian, Chinese, Japanese, Korean, Arabic
+and Hebrew. Arabic and Hebrew read right to left. It follows
 your computer's language, and you can choose another under More, Language.
 Each site can have its own language for its dates and words.
 
@@ -224,7 +226,12 @@ and a running count show progress (for example "120 of 480 files, 3.2 MB of
 14.0 MB"). Every button that does something says so at once, and turns off
 until it is done.
 
-Pressless 1.2.2 makes everyday work much faster and steadier. Publishing
+Pressless 1.3.0 adds Netlify as a second home for your site, and eleven
+languages. An entry can link a file Pressless keeps, such as a song, and the
+editor flags a linked file Pressless does not hold. Imported blogs with
+non-Latin addresses keep them.
+
+Pressless 1.2.2 made everyday work much faster and steadier. Publishing
 many photographs is about four times faster, and Pressless uses less memory
 on a small laptop. Talking to GitHub is several times faster: setup's reads
 went from about 27 s to 4 s, and taking in a site downloads it once, not

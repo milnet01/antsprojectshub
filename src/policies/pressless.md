@@ -84,12 +84,19 @@ including the Limited Use requirements.
 
 ## GitHub
 
-Pressless publishes your website through GitHub. When you sign in with
+If your site lives on GitHub, Pressless publishes it there. When you sign in with
 GitHub, Pressless keeps GitHub's key in your computer's password store
 too. If your computer has none, Pressless keeps it in a file only your account
 can read, in its own Pressless-data folder, and tells you so. It uses the key to create your site's repository, switch the site
 on, and publish the pages you press. You can remove Pressless's access
 from your GitHub settings, under Applications.
+
+## Netlify
+
+Pressless can publish your website to Netlify instead of GitHub. When you
+sign in with Netlify, Pressless keeps Netlify's key in your computer's
+password store, like the GitHub key. Pressless talks to Netlify only to
+publish, to count your publishes and to set up a site.
 
 ## YouTube figures
 

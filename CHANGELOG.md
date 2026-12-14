@@ -12,6 +12,9 @@ so dated sections stand in for versions. Planned work lives in
 ### Changed
 
 - Tinbox's demo video is new: it shows the Tinbox name, a mouse pointer and a ring on each click.
+- Pressless's page covers 1.3.0: publishing to Netlify, eleven more languages and linking kept files from an entry. Its privacy policy adds a Netlify section.
+- Contact List's page covers 1.3.0: an About page that says it is independent of Google, and steadier Google sync.
+- The build uses actions/setup-node 7.2.0.
 
 ## 2026-12-09
 

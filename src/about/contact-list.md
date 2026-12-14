@@ -39,7 +39,10 @@ pushed, so a sync can't quietly empty anything.
 You can set the timezone, date format, theme, layout, list-or-card view, phone
 region, page size and sort order, and it remembers all of it.
 
-Its buttons and fields carry labels a screen reader can read aloud.
+Its buttons and fields carry labels a screen reader can read aloud. An About
+page shows the version, the licence and a link to the code. It says plainly
+that Contact List is an independent app, not made by, affiliated with or
+endorsed by Google.
 
 ## Getting it
 
@@ -63,3 +66,8 @@ uses parameterised database queries, CSRF protection, autoescaped templates and 
 strict content-security policy — the boring measures that stop a local web app
 being a liability. Flask and SQLite underneath, with no accounts, no cloud and no
 JavaScript framework.
+
+Version 1.3.0 made Google sync steadier. Merging never drops custom fields,
+and names any removed contact that still has a copy on Google. A contact
+Google gives no edit time for keeps syncing, and edits saved during a sync are
+no longer stuck. The tray icon now closes when the app is stopped from outside.
