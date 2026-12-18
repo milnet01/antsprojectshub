@@ -9,6 +9,10 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
+### Added
+
+- **Hell's Gate has its own logo on its card and page, in place of the plain letter H.** (APHW-0023)
+
 ### Changed
 
 - **Ants Terminal's Download button now always fetches the newest AppImage, even from a page saved before a release.**
