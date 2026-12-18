@@ -162,5 +162,8 @@ offline, the build still succeeds — each project falls back to static metadata
   that OS, in place of the type's note or where there is none. `{file}` and backticks work
   in it as in the built-in notes. The Windows and macOS warning sentence is still added
   after it. Nothing checks that a project needed one; most projects do not.
+  `latestLink: true` makes a project's buttons use GitHub's `/releases/latest/download/` URL,
+  so a cached page still fetches the newest release. Set it only where `assetMatch` picks a
+  file named the same in every release; a prerelease keeps its own URL.
 
 The About-page and 1.0.0 checks are in [`content.md`](content.md).

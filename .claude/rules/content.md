@@ -27,7 +27,7 @@ Loaded by itself when a session reads one of the files above. Moved verbatim fro
   of its page and changelog (relative to `assets/img/`, see
   `src/assets/img/logos/README.md`) — without one the card shows the name's first letter,
   never a screenshot, and the pages a text heading. The download fields `assetMatch`,
-  `altDownloads` and `installNotes` are defined in [`site-build.md`](site-build.md)'s
+  `altDownloads`, `installNotes` and `latestLink` are defined in [`site-build.md`](site-build.md)'s
   Download links bullet. `pushBranch` is read only by the stats dashboard; see
   [`stats-dashboard.md`](stats-dashboard.md)'s Builds bullet.
 

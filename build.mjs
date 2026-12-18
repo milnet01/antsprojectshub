@@ -459,6 +459,7 @@ async function fetchReleases(repo, assetMatch = null) {
       version: data.tag_name,
       notesHtml: notesFor(data.tag_name, data.body),
       dateISO: data.published_at ? data.published_at.slice(0, 10) : "",
+      prerelease: !!data.prerelease,
       assets,
       downloads,
       shippedBefore,
@@ -737,7 +738,13 @@ function actionButtons(p, release) {
   direct.forEach((m, i) => {
     const chip = m.pl === "mac" ? macChip(m.asset.name) : "";
     const meta = [fileType(m.asset.name), chip, fileSize(m.asset.size)].filter(Boolean).join(" · ");
-    const btn = ext(m.asset.url, `Download · ${m.label}`, `btn ${i === 0 && !hasWeb ? "btn--primary" : ""}`, {
+    // `latestLink`: GitHub's /releases/latest/ URL, so a page cached before the next release
+    // still downloads that release. Only for a file named the same in every release, and
+    // never for a prerelease, which /latest/ skips.
+    const href = p.latestLink && !release.prerelease
+      ? `https://github.com/${p.repo}/releases/latest/download/${encodeURIComponent(m.asset.name)}`
+      : m.asset.url;
+    const btn = ext(href, `Download · ${m.label}`, `btn ${i === 0 && !hasWeb ? "btn--primary" : ""}`, {
       project: p.slug,
       platform: m.pl,
     }, meta);

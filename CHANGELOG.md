@@ -9,6 +9,12 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
+### Changed
+
+- **Ants Terminal's Download button now always fetches the newest AppImage, even from a page saved before a release.**
+
+- **Dependencies: marked 18.4.2.**
+
 ## 2026-12-16
 
 ### Changed
