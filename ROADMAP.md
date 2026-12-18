@@ -411,6 +411,8 @@ answers than the page asks of it.
 - 💭 [APHW-0023] **A real logo for Hell's Gate, whose card still shows a plain monogram.**
   Noticed 2026-10-19 on the live home page. The logo would come from the
   hells-gate-recomp project's session; not yet asked for.
+  Asked the hells-gate-recomp inbox for a wordmark on 2026-12-18 (user
+  agreed); awaiting its reply.
   **Layman:** Give Hell's Gate a proper logo instead of the plain letter H.
   Kind: ux.
   Source: site-ideas-offered-2026-10-19.
