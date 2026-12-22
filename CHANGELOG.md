@@ -29,7 +29,7 @@ so dated sections stand in for versions. Planned work lives in
 
 - **Games Hub's screenshots show 1.3.0, with two new ones: pinball and Sudoku.**
 
-- **Perch's page no longer says global hotkeys work, since in 2.0.2 they do nothing yet, nor that a Flathub package is planned.**
+- **Perch's page no longer says global hotkeys work, since in 2.0.2 they do nothing yet, nor that a Flathub package is planned. It says snapping from the tray does not yet work on X11 desktops.**
 
 - **RetroArch's page lists the fix merged upstream on 18 December 2026: a thumbnail download test no longer fails at random on slow machines.**
 

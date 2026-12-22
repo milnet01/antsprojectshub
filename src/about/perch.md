@@ -50,8 +50,8 @@ finished:
 
 | Your desktop | Support |
 |---|---|
-| KDE Plasma (X11 or Wayland) | Full |
-| Any X11 desktop — Xfce, MATE, Cinnamon, i3 | Full |
+| KDE Plasma on Wayland | Full |
+| KDE Plasma on X11, or any X11 desktop — Xfce, MATE, Cinnamon, i3 | Full, except snapping from the tray, which does nothing in 2.0.2: snap from the Windows page instead. The fix is in a coming release. |
 | GNOME on Wayland | Not yet |
 | Sway, wlroots, Hyprland | Not yet |
 
@@ -76,5 +76,5 @@ back where you left them:
 - A KDE runtime update no longer breaks the Flatpak.
 
 Linux only for now; a Windows edition is on
-the roadmap as a separate track. The Flatpak comes with each GitHub release. Free and
+the roadmap as a separate track. The Flatpak comes with each GitHub release, and an AUR package is planned. Free and
 open source under the GPL-3.0.
