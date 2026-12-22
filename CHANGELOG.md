@@ -15,6 +15,8 @@ so dated sections stand in for versions. Planned work lives in
 
 - **frameledger's page has its first pictures: the report's graph and its tables.**
 
+- **The site's code now has a licence, MIT.** The writing, pictures, logos and videos are not part of it and stay their owners'.
+
 ### Changed
 
 - **Vestige's page has new pictures from 0.1.76, with two more: the pause menu and the in-game graphics settings.**

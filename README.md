@@ -89,6 +89,12 @@ A page only the owner sees, on their own computer, with visitors, downloads and 
 fix. It is never published. Setting it up, the tray icon, the GitHub login it needs and what
 the numbers mean are in [`docs/stats-dashboard.md`](docs/stats-dashboard.md).
 
+## Licence
+
+The code is free to use under the [MIT License](LICENSE). The writing, pictures, logos and
+videos are not part of that: they stay Anthony Schemel's, or their owners' where they show
+someone else's work.
+
 ## More
 
 - [`CHANGELOG.md`](CHANGELOG.md) — what changed on the site
