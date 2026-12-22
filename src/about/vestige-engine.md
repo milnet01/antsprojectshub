@@ -14,8 +14,10 @@ It is one program with two halves, and the **Esc** key swaps between them.
 
 - **The editor** is where you arrange a scene — place objects, light them,
   and undo it all when you change your mind.
-- **Walkthrough mode** drops you inside it. W A S D and the mouse, Shift to run.
-  Xbox and PlayStation controllers work too.
+- **Walkthrough mode** drops you inside it. W A S D and the mouse, left Ctrl to
+  run. You start out flying: Space goes up, left Shift goes down, and G switches
+  between flying and walking on the ground. Xbox and PlayStation controllers work
+  too.
 
 The rendering is the part most of the work has gone into. Realistic materials that
 respond to light the way real surfaces do, shadows from the sun and the nearest
@@ -58,7 +60,8 @@ second on mid-range hardware. Quality presets and a render-scale setting let old
 graphics cards keep up. The parts that make a scene look right are built: lighting,
 shadows, physics, animation, vegetation. The sound system is built too, though
 the demo scene does not use it yet. The in-game menus work, including graphics
-settings players can change.
+settings players can change. Start Vestige with `--player` to see them: it plays
+the scene as a finished game would, and **Esc** pauses.
 
 What is missing is most of the game-making layer. There is no networking and no
 multiplayer. Scripts do not run yet. It is also not a Unity or Unreal
