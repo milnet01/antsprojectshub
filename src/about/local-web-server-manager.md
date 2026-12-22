@@ -54,7 +54,23 @@ against a contrast standard, and screen readers are told when a project changes
 state — once, rather than once a second. When something fails, the message appears
 under the project it is about, not in a corner of the window.
 
-**The newest release, 0.7.0, adds a tray icon.** Closing the window keeps the
+**The newest release, 0.8.0, lets your projects look after themselves.** Tick a
+project in its right-click menu and it starts when you log in. That is new, and
+has not yet been tried through a real log-out and log-in. The app now finds,
+starts and stops Docker Compose projects and plain PHP projects, if Docker and
+its Compose plugin are installed. Stop deletes nothing, so a database keeps its
+data. It recognises Laravel, Rails, Django, Hugo, Jekyll, ASP.NET Core, Astro and
+Go projects, each with its start command and port. A note tells you when a server
+stops on its own, and a starting project says how long it usually takes. You can
+choose a project's start command yourself, and add your own menu entries to each
+project: open a file, open a page, or run a command. You can make your own colour
+theme, import one and share it, and your preferences travel with an exported
+profile. Start, Stop and Restart report what really happened, and a damaged file
+or a network drive that stops answering no longer freezes the app. A yes to a
+command covers only what you were shown, and the app asks again when the files
+behind it change.
+
+**0.7.0 added a tray icon.** Closing the window keeps the
 app watching your projects; Quit in the tray or the File menu closes it for good.
 Stop all stops every server at once, and the app picks up where you left off next
 time. It can start when you log in. Each running project shows how hard its server
@@ -64,7 +80,7 @@ version you skip over. It also fixes a dozen smaller problems, including setting
 that stopped saving near their size limit, a long output line stretching the
 panel, and a change being undone by a profile import.
 
-**The release before it, 0.6.1, keeps the window still.** Messages about the whole
+**0.6.1 keeps the window still.** Messages about the whole
 app, and the update offer, appear in a box at the foot of the window that is always there and never
 changes height, so the project list no longer moves when a message comes or goes.
 Empty, it says "No notifications." The AppImage is now built and tested with no

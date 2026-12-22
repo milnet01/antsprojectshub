@@ -19,6 +19,10 @@ so dated sections stand in for versions. Planned work lives in
 
 - **Dependencies: marked 18.4.2.**
 
+- **Local Web Server Manager's page covers 0.8.0: projects that start when you log in, Docker Compose and PHP projects, more project types recognised, your own menu entries and colour themes.**
+
+- **RetroArch's page lists the fix merged upstream on 18 December 2026: a thumbnail download test no longer fails at random on slow machines.**
+
 ## 2026-12-16
 
 ### Changed

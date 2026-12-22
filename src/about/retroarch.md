@@ -188,6 +188,9 @@ One more was merged on 6 December 2026. When there is not enough memory for a
 replay checkpoint, the replay no longer records a size for memory it does not
 have.
 
+One more was merged on 18 December 2026. A libretro test for downloading game
+thumbnails no longer fails at random on slow or busy machines.
+
 ## Should you use it?
 
 **No — use the official RetroArch.** Upstream ships builds for every platform, gets
