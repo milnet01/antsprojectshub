@@ -25,6 +25,10 @@ so dated sections stand in for versions. Planned work lives in
 
 - **OneUp's screenshots show 2.2.2, with two new ones: a package's details window, and the light theme.**
 
+- **New screenshots: Local Web Server Manager 0.8.0 (four replaced, plus its output panel and right-click menu), Perch 2.0.2 (the Windows and Profiles pages, and a cleaner Rules picture) and finbreak 1.1.0 (the balance forecast, and the app in Arabic).**
+
+- **Perch's page no longer says global hotkeys work, since in 2.0.2 they do nothing yet, nor that a Flathub package is planned.**
+
 - **RetroArch's page lists the fix merged upstream on 18 December 2026: a thumbnail download test no longer fails at random on slow machines.**
 
 ## 2026-12-16

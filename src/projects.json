@@ -205,7 +205,7 @@
       "slug": "perch",
       "name": "Perch",
       "tagline": "Remembers every window's size and spot, with snap layouts.",
-      "blurb": "A system-tray app that remembers where each window lives — position, size, monitor and virtual desktop — and restores it on reopen. Snap presets, named layouts, per-monitor profiles, a rules engine and global hotkeys, with backends for X11 and KWin/Wayland.",
+      "blurb": "A system-tray app that remembers where each window lives — position, size, monitor and virtual desktop — and restores it on reopen. Snap presets, named layouts, per-monitor profiles, and a rules engine, with backends for X11 and KWin/Wayland.",
       "status": "live",
       "repo": "milnet01/perch",
       "platforms": [
@@ -224,12 +224,20 @@
           "alt": "Perch's right-click tray menu. Its greyed-out first line shows the active profile and layout, \"Perch — docked / coding\". Below are Layouts, Snap focused window, a Pause Perch checkbox, Reapply rules now, Configure Perch, Open config folder, Donate, Report an issue, About Perch and Quit Perch. The Snap focused window submenu is open beside it, listing Maximize on this monitor, left and right halves, the four quarters, Centre (keep size), Centre (60%) and a custom preset called \"Reading column\"."
         },
         {
+          "src": "shots/perch-windows.png",
+          "alt": "Perch's Windows page, listing the open windows it is tracking with each one's app, title, screen, size and position, such as a text editor showing notes.txt and a browser showing Holiday plans. Below the list, a preset can be applied to the selected window, and its current place saved so Perch restores it next time."
+        },
+        {
           "src": "shots/perch-layouts.png",
           "alt": "Perch's settings window on its Layouts page. A layout named \"coding\" is selected, described as \"Editor left, browser right\", and has two entries: the code editor takes 60% of the primary screen's width on the left, and Firefox the remaining 40% on the right."
         },
         {
           "src": "shots/perch-rules.png",
           "alt": "Perch's Rules page, noting that rules are checked from top to bottom, the first match wins, and a row can be dragged to change the order. A table lists five example rules, each with the window it matches and where it goes: the browser fills the big screen, the terminal goes on the left, chat goes on the laptop screen, the editor takes a set size when docked, and small settings dialogs are centred."
+        },
+        {
+          "src": "shots/perch-profiles.png",
+          "alt": "Perch's Profiles page with two profiles, docked and laptop. The docked profile is selected: it is tied to a set-up of two screens, a large one and the laptop's own, and opens the coding layout by default."
         },
         {
           "src": "shots/perch-general.png",
@@ -670,6 +678,14 @@
         {
           "src": "shots/finbreak-transfers.png",
           "alt": "The Transfers view in dark theme. An empty 'Suggested transfers' table sits above 'Confirmed transfers', a list of monthly R 3,000 movements from the Cheque account to Savings going back to December 2025, each with a date, amount, direction and description. Pairing them stops a transfer being counted as both spending and income."
+        },
+        {
+          "src": "shots/finbreak-forecast.png",
+          "alt": "The Forecast screen in dark theme, projecting 90 days ahead: a line chart of the balance of the cheque and savings accounts, starting at R 38,482.40 today and reaching about R 99,919 by 22 March, rising with each salary and dipping with each bill. Below, a table of upcoming recurring items lists each date, merchant, amount and the balance after it, such as a salary on 25 December, then a home loan, DStv, Netflix, Afrihost Fibre, Spotify and Vodacom Airtime in early January."
+        },
+        {
+          "src": "shots/finbreak-arabic.png",
+          "alt": "The Recurring screen in Arabic, laid out right to left: the menus, toolbar, tabs and column headings are in Arabic, mirrored from the English layout, with the suggested and confirmed recurring payments listed in two tables. The app marks its Arabic as a machine translation."
         }
       ]
     },
@@ -883,7 +899,7 @@
       "screenshots": [
         {
           "src": "shots/lwsm-main-window.png",
-          "alt": "The Local Web Server Manager window in its dark Midnight theme, listing five sample web projects: Photo Gallery and Book Club are running, shown with green dots, Recipe Box and Budget Planner are stopped, and Weather Dashboard is unknown because it has no port. Each row has its port, a browser picker and Start, Stop, Restart and Open buttons."
+          "alt": "The Local Web Server Manager window in its dark Midnight theme, listing five sample web projects: Photo Gallery and Book Club are running, shown with green dots and their CPU and memory use, Recipe Box and Budget Planner are stopped, and Weather Dashboard is unknown because it has no port. Each row has its port, a browser picker and Start, Stop, Restart and Open buttons. A Filter box, Stop all and Rescan sit at the top, and a notifications box at the foot reads \"No notifications.\""
         },
         {
           "src": "shots/lwsm-light-theme.png",
@@ -891,11 +907,19 @@
         },
         {
           "src": "shots/lwsm-high-contrast.png",
-          "alt": "The project list in the High contrast dark theme, white text with bright green and yellow status words on pure black, for readers who need the strongest contrast."
+          "alt": "The project list in the High contrast dark theme, white text and white borders on pure black, with green and yellow status words, for readers who need the strongest contrast."
         },
         {
           "src": "shots/lwsm-filtered.png",
           "alt": "The word \"book\" typed into the filter box at the top narrows the list to the one matching project, Book Club, running on port 8604."
+        },
+        {
+          "src": "shots/lwsm-output.png",
+          "alt": "The output panel open under the project list, showing Book Club's own messages as it starts, including an error line about a missing cover picture. Buttons above it jump to or copy the last error, a tick box shows errors only, and a Find box searches the output."
+        },
+        {
+          "src": "shots/lwsm-project-menu.png",
+          "alt": "A project's right-click menu, with View output, Hide this project, Ask before starting again, tick boxes for Check that the site answers and Start when I log in, and entries to change the page it checks, the port, the Unix socket, the start command and the custom actions."
         }
       ]
     },

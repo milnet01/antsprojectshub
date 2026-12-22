@@ -11,7 +11,8 @@ switches to your desk setup.
 - **Remembers every window** — position, size, monitor and virtual desktop — and
   restores it on reopen.
 - **Snap presets** from the tray: left or right half, the four quarters, centre,
-  and maximise on this screen. Add your own, and give any preset a global hotkey.
+  and maximise on this screen. Add your own. You can type a global hotkey for a
+  preset and save it, but in 2.0.2 it does nothing yet; the fix is in a coming release.
 - **Named layouts** — flip the whole screen between your "coding", "media" and
   "writing" arrangements in one click.
 - **Rules** — *always open Firefox on monitor 2, maximised*, and it just happens.
@@ -75,5 +76,5 @@ back where you left them:
 - A KDE runtime update no longer breaks the Flatpak.
 
 Linux only for now; a Windows edition is on
-the roadmap as a separate track. Flathub and AUR packages are planned. Free and
+the roadmap as a separate track. The Flatpak comes with each GitHub release. Free and
 open source under the GPL-3.0.
