@@ -23,6 +23,8 @@ so dated sections stand in for versions. Planned work lives in
 
 - **Contact List's screenshots show 1.3.0, with two new ones: finding duplicates, and the card view in the dark theme.**
 
+- **OneUp's screenshots show 2.2.2, with two new ones: a package's details window, and the light theme.**
+
 - **RetroArch's page lists the fix merged upstream on 18 December 2026: a thumbnail download test no longer fails at random on slow machines.**
 
 ## 2026-12-16

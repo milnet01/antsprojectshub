@@ -690,16 +690,24 @@
       "logo": "logos/oneup.svg",
       "screenshots": [
         {
-          "src": "shots/oneup-2.0-rows.png",
-          "alt": "OneUp 2.0's Rows layout after a check, in its dark theme: five task cards, each with its switch on (System packages shows 14 available), then a list of the 14 package updates with tabs for All, System and Flatpak. Each row gives the package name, the source it comes from, its old and new version and its download size, such as kernel-default from 6.17.7 to 6.17.9, 173.6 MiB. Below are Run selected updates, Check for updates and Show technical log buttons."
+          "src": "shots/oneup-2.2-rows.png",
+          "alt": "OneUp's Rows layout after a check, in its dark theme: five task cards, each with its switch on (System packages shows 13 available, Flatpak apps 3, and Firmware up to date), then a list of the 16 updates with tabs for All, System and Flatpak and up to 574.5 MiB to download. Each row gives the package name with an \"i\" button for its details, the source it comes from, its old and new version and its download size, such as kernel-default from 6.18.1 to 6.18.2, 173.6 MiB. Below are Run selected updates, Check for updates and Show technical log buttons."
         },
         {
-          "src": "shots/oneup-2.0-rail.png",
-          "alt": "OneUp's Rail layout after the same check: the five task switches in a column on the left, and on the right All updates, 14 updates and 284.5 MiB to download, with one card per package giving its versions, size and source, each marked waiting. A bar above the cards shows each package as a block sized by its download, with a key for done, now and to go."
+          "src": "shots/oneup-2.2-light-theme.png",
+          "alt": "The same Rows layout and updates in OneUp's light theme: dark text on white and pale grey cards, with the same blue buttons and green switches."
         },
         {
-          "src": "shots/oneup-2.0-spotlight.png",
-          "alt": "OneUp's Spotlight layout during an update: the five tasks in a row across the top, System marked Downloading 24% and the rest Waiting. A large panel reads Downloading kernel-default, 24%, with a progress bar and three boxes: Packages 3 of 14, Downloaded 138.6 MiB of 284.5 MiB, and Time left about 10 s. Below are an Up next list of packages and an empty Done list, and a Stop button."
+          "src": "shots/oneup-2.2-rail.png",
+          "alt": "OneUp's Rail layout after the same check: the five task switches in a column on the left, and on the right All updates, 16 updates and up to 574.5 MiB to download, with one card per package giving its versions, size, source and an \"i\" details button, each marked waiting. A bar above the cards shows each package as a block sized by its download, with a key for done, now and to go."
+        },
+        {
+          "src": "shots/oneup-2.2-spotlight.png",
+          "alt": "OneUp's Spotlight layout during an update: the five tasks in a row across the top, System marked Downloading 24% and the rest Waiting. A large panel reads Downloading kernel-default, 24%, with a progress bar and three boxes: Packages 4 of 13, Downloaded 138.2 MiB of 282.7 MiB, and Time left about 10 s. Below are an Up next list of 13 packages and an empty Done list, and a Stop button."
+        },
+        {
+          "src": "shots/oneup-2.2-package-details.png",
+          "alt": "The details window opened from a package's \"i\" button, for MozillaFirefox 146.0 to 146.0.1: an About section saying what the package is, and a What changed section listing the packager's dated change notes, with a Close button."
         },
         {
           "src": "shots/oneup-2.0-settings-appearance.png",
