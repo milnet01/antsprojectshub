@@ -19,6 +19,8 @@ so dated sections stand in for versions. Planned work lives in
 
 - **Local Web Server Manager's page plays its first trailer.**
 
+- **OneUp's page plays a new trailer, made for version 2.**
+
 ### Changed
 
 - **Perch's and Tinbox's pages play their new trailers, in place of the older silent tours.**

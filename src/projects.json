@@ -775,7 +775,12 @@
           "src": "shots/oneup-2.0-settings-appearance.png",
           "alt": "OneUp's Settings on its Appearance tab, one of three tabs beside Automatic behaviour and This machine. Four rows each explain a setting beside its button: the colour theme (Follow system), the window layout (Rows), text size (Normal) and high contrast (off)."
         }
-      ]
+      ],
+      "video": {
+        "src": "oneup-trailer.mp4",
+        "poster": "oneup-trailer-poster.jpg",
+        "caption": "A 57-second trailer for OneUp 2, with background music and soft clicks but no speech; everything it says is written on screen. It is styled like a computer terminal: monospaced lettering over a dark background of faint scrolling text. It opens straight on the app, in its dark look with made-up updates, and each clip has a caption below, with a ring marking clicks. \"Five update chores, one window\": five rows, each with a green switch, for system packages, Flatpak apps, firmware, leftover packages and the package cache. \"Every package, old and new version\": a list of packages such as the kernel, Mesa and Firefox, each with its old version, its new one and its size. \"Switch off any you do not want\": the firmware and package cache switches are turned off, and change from green to red. \"One click runs them all\": the five jobs run one after another, each with its own progress bar, until all are done. \"See how far along it is\": a second layout shows one large progress bar with a percentage, and lists of packages still to come and done. \"See what changed in a package\": Firefox is opened, and a window says what it is and what changed. \"Go back to before the update\": a window lists restore points, one is chosen, and it has a Roll back & reboot button. \"Pick one of three layouts\": the window is rearranged from its settings, first with the jobs down the left side, then along the top. \"Eight colour themes, light and dark\": the window turns dark green, then white and blue. Three lines follow: \"Never runs as root\", \"Explains failures in plain English\" and \"Can check for updates every week\". Then \"openSUSE Tumbleweed · Leap\" and \"Install with zypper, or run the AppImage\", and the logo with \"Every openSUSE update, one window\". It ends on the logo with \"Free and fully open source\", \"Download it free at antsprojectshub.co.za\", and links to support the project on GitHub Sponsors, Patreon and Paybru. Small print says it is not an official openSUSE product, the updates shown are made up, and a real run takes longer."
+      }
     },
     {
       "slug": "groundwork",
