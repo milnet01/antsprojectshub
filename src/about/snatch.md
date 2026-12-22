@@ -18,7 +18,9 @@ pieces of one video at once, which can help on a slow connection. The new queue
 has not yet been tried in real use on Windows or macOS.
 
 **Search** — search YouTube without opening a browser, and preview a result to
-check it is the right video before committing to the download.
+check it is the right video before committing to the download. The preview player
+is built in on Windows. On Linux and macOS it uses [mpv](https://mpv.io/) if you
+have it installed; without it, the preview opens in your web browser.
 
 **Media Info** — point it at a video already on your computer and it tells you
 what is inside: length, quality, format.
@@ -26,11 +28,12 @@ what is inside: length, quality, format.
 **History** — everything you have downloaded, each with a button to open the file
 or the folder it landed in.
 
-Along with that: seven colour themes, automatic skipping of sponsor segments in
+Along with that: seven colour themes, an option to cut sponsor reads out of
 YouTube videos, subtitle downloads, a speed limit so it does not swallow your
 whole connection, audio-only extraction for music and podcasts, and cookie import
-from Firefox or Chrome so it can reach age-restricted or members-only videos you
-already have access to.
+from your browser so it can reach age-restricted or members-only videos you
+already have access to. On Windows that works with Firefox only; on Linux and
+macOS you can also pick Chrome and similar browsers.
 
 Search can keep only recent videos: pick last hour, today, this week, this month
 or this year, and you still get a full page of results. Click a search result and
@@ -41,8 +44,8 @@ and playlists in search results no longer show question marks.
 
 ## Getting it
 
-One file per platform, and everything is inside it. You do not need Python,
-yt-dlp, ffmpeg or anything else — Windows gets an `.exe` you double-click, macOS a
+One file per platform, and everything you need to download videos is inside it: no
+Python, yt-dlp or ffmpeg to install first. Windows gets an `.exe` you double-click, macOS a
 `.dmg` you drag to Applications, Linux an AppImage.
 
 Both Windows and macOS will complain the first time. Windows shows "Windows
@@ -92,6 +95,13 @@ resumes from where it stopped.
 Live and stable, on Windows, macOS and Linux. Snatch bundles yt-dlp and ffmpeg,
 each under its own licence.
 
+The newest version is a repair release. If the subtitles fail to download, you
+still get the video. *Open File* and *Open Folder* work again on Ubuntu 22.04 and
+24.04 and Debian 12. On Windows, black console windows no longer flash up, and
+cancelling a download stops everything it started. *Refresh Cookies* no longer
+deletes your saved cookies file. A video link that also names a playlist now gets
+just that video. Your settings and history survive a crash.
+
 The Linux AppImage now works on newer systems such as openSUSE Tumbleweed, where
 it could not fetch or download anything before. It also starts about a second
 sooner on Linux, and the bundled image library is updated to close published
@@ -106,3 +116,5 @@ the right to. It also says Snatch is not affiliated with YouTube, Google or yt-d
 
 The screenshots show Blender open movies. Big Buck Bunny is © Blender Foundation,
 under [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) ([peach.blender.org](https://peach.blender.org)).
+CHARGE is © Blender Foundation, under
+[CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([studio.blender.org](https://studio.blender.org/films/charge/)).

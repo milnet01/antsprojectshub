@@ -394,15 +394,19 @@
       "screenshots": [
         {
           "src": "shots/snatch-download.png",
-          "alt": "Snatch's Download tab with Big Buck Bunny loaded (© Blender Foundation, CC-BY 3.0): a thumbnail of the giant rabbit beside its title and running time, and below it a table of the 47 available formats, listing audio-only and video streams by type, resolution, size and codec, with buttons to pick the best video, the best MP4 or audio only."
+          "alt": "Snatch's Download tab with Big Buck Bunny loaded (© Blender Foundation, CC-BY 3.0): a thumbnail of the giant rabbit beside its title and running time, and below it a table of the 54 formats found, with buttons to pick the best video and audio, the best MP4 or audio only. Along the bottom are the download queue, a speed limit, and switches for subtitles and SponsorBlock."
         },
         {
           "src": "shots/snatch-search.png",
-          "alt": "The Search tab after searching Blender Studio's own channel for \"open movie\": a numbered list of results such as Spring, CHARGE and Coffee Run, each with its channel, running time and view count, above a built-in video player area."
+          "alt": "The Search tab after searching Blender Studio's channel for \"charge open movie\": a numbered list of results with channel, running time and views, the first one selected and showing its upload date. Below, the film CHARGE (© Blender Foundation, CC-BY 4.0) plays in the built-in player: a bearded man in a woollen hat among lit candles."
         },
         {
           "src": "shots/snatch-history.png",
-          "alt": "The History tab listing four past downloads, Big Buck Bunny, Sintel, Elephants Dream and Tears of Steel, with the date, the format such as MP4 1080p or MP3 audio, and where each file was saved, plus buttons to open the file or its folder."
+          "alt": "The History tab listing five made-up downloads, Big Buck Bunny, Spring, Elephants Dream, Tears of Steel and Sintel, with the date, the format such as MP4 1080p or MP3 audio, and where each file was saved, plus buttons to open the file or its folder."
+        },
+        {
+          "src": "shots/snatch-media-info.png",
+          "alt": "The Media Info tab after analysing a Big Buck Bunny MP4 file: a text list of what is inside it, including its length of 10 minutes 34 seconds, 1920x1080 picture at 60 frames a second, and stereo sound."
         }
       ],
       "video": {

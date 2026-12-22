@@ -23,6 +23,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **Snatch's page has new pictures from 1.5.1, with one more: the Media Info tab.** It now says which systems need mpv for the search preview, and that on Windows cookie import works with Firefox only.
+
 - **Perch's and Tinbox's pages play their new trailers, in place of the older silent tours.**
 
 - The private stats dashboard leaves out an issue the owner opened until somebody else replies to it. A second copy of the dashboard now says one is already running and stops, where it crashed.
