@@ -47,9 +47,8 @@ new and downloads the new version for you to open.
 
 On an Intel Mac, or if you prefer the source, clone it and run `./run.sh`, or
 `run.bat` on Windows. That checks you have Python 3.12 or newer and
-installs everything else it needs. The first time, it asks in the terminal where your
-DAT, your ROMs and your destination folder live, and where to write the playlist.
-Run this way, the app updates itself from the same Updates page, and can go back to
+installs everything else it needs. The first time, it asks for your folders.
+A copy cloned with git updates itself from the same Updates page, and can go back to
 the version before.
 
 There is a command-line route too, including a dry run that reports what would be
