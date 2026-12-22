@@ -11,10 +11,12 @@ switches to your desk setup.
 - **Remembers every window** — position, size, monitor and virtual desktop — and
   restores it on reopen.
 - **Snap presets** from the tray: left or right half, the four quarters, centre,
-  and maximise on this screen. Add your own. You can type a global hotkey for a
-  preset and save it, but in 2.0.2 it does nothing yet; the fix is in a coming release.
+  and maximise on this screen. Add your own.
+- **Hotkeys** — snap the focused window with a keyboard shortcut. Choose your own,
+  or press *Load suggested bindings* for a ready-made set.
 - **Named layouts** — flip the whole screen between your "coding", "media" and
-  "writing" arrangements in one click.
+  "writing" arrangements in one click. Save the windows as they are now as a new
+  layout from the tray, and *Revert layout* undoes the last one you chose.
 - **Rules** — *always open Firefox on monitor 2, maximised*, and it just happens.
   A rule puts the window on the monitor it names, in the right spot, and the
   window stays put when its title changes. Pixel positions in a rule count from
@@ -51,7 +53,7 @@ finished:
 | Your desktop | Support |
 |---|---|
 | KDE Plasma on Wayland | Full |
-| KDE Plasma on X11, or any X11 desktop — Xfce, MATE, Cinnamon, i3 | Full, except snapping from the tray, which does nothing in 2.0.2: snap from the Windows page instead. The fix is in a coming release. |
+| KDE Plasma on X11, or any X11 desktop — Xfce, MATE, Cinnamon, i3 | Full |
 | GNOME on Wayland | Not yet |
 | Sway, wlroots, Hyprland | Not yet |
 
@@ -63,6 +65,12 @@ it, and none needs changes to Perch's core.
 Stable, and still being improved. Recent releases make sure windows go
 back where you left them:
 
+- Turning your screen off no longer moves your windows.
+- On KDE, apps are told apart by their real names, so two apps no longer share
+  one remembered position.
+- Mini players and other windows whose width or height is fixed are no longer
+  stretched.
+- The AppImage shows its tray icon again.
 - Menus and dialogs are left alone: tray menus no longer open far from the
   click, and dialogs no longer open at title-bar size.
 - Quit always quits: Perch no longer keeps running invisibly, or hangs, after
