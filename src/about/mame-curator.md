@@ -11,8 +11,9 @@ MAME Curator does that sorting for you, then lets you argue with its choices.
 
 - **Reads your MAME set and its DAT file** — about 48 MB and 43,000 machines,
   parsed in around five seconds.
-- **Drops what is not a game** — BIOSes, devices, computers, and the mahjong,
-  casino and adult machines — using community reference data.
+- **Leaves out what is not a game**, such as system files, devices and mechanical
+  machines, and adult games too. You can also leave out whole categories, such as
+  casino or mahjong, under **Settings → Filters**.
 - **Picks the best version of each game** from its family of clones, by a fixed
   chain of rules: community ratings first, then parent over clone, then how well
   the driver is emulated, then region, then revision.
@@ -37,16 +38,19 @@ MAME Curator does that sorting for you, then lets you argue with its choices.
 Download one file from the buttons above and run it: an AppImage for Linux, an
 `.exe` for Windows, or a `.dmg` for a Mac with Apple Silicon. There is nothing to
 install and no terminal. The interface opens in your browser, and you point it at
-your DAT and ROMs under **Settings → Paths**. On Windows a console window stays
+your DAT and ROMs under **Settings → Paths**. Then close the app and start it again,
+and your games appear. On Windows a console window stays
 open: that is the app running, and closing it stops the app.
 
 To update, open **Settings → Updates**. It checks for new releases, shows what's
-new, updates the app for you, and can roll back.
+new and downloads the new version for you to open.
 
 On an Intel Mac, or if you prefer the source, clone it and run `./run.sh`, or
 `run.bat` on Windows. That checks you have Python 3.12 or newer and
-installs everything else it needs. The first time, a setup wizard asks where your
+installs everything else it needs. The first time, it asks in the terminal where your
 DAT, your ROMs and your destination folder live, and where to write the playlist.
+Run this way, the app updates itself from the same Updates page, and can go back to
+the version before.
 
 There is a command-line route too, including a dry run that reports what would be
 copied without copying anything.

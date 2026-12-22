@@ -33,6 +33,8 @@ so dated sections stand in for versions. Planned work lives in
 
 - **Tinbox, Contact List and Snatch now give the same Mac first-start steps in both places on their pages: System Settings, Privacy & Security, Open Anyway.**
 
+- **MAME Curator's page says what 1.4.1 leaves out by default, that the app needs a restart after you set your folders, and how the downloaded app updates.**
+
 - **OneUp's page no longer says Discover never updates firmware; it can.**
 
 - **RetroDB's screenshots show 3.35.4, with two new ones of the console museum. Its page no longer says the museum has 3D models, which are not in a release yet.**
