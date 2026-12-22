@@ -20,19 +20,27 @@
       "screenshots": [
         {
           "src": "shots/vestige-walkthrough-meadow.jpg",
-          "alt": "A first-person view across a meadow of tall, bright green grass, with a small pond, scattered pine trees and a hazy lilac evening sky."
+          "alt": "A first-person view across a meadow of tall green grass, seen from low among the blades. Pine and leafy trees stand in haze on a low rise behind a small pond, under a blue sky with white clouds."
+        },
+        {
+          "src": "shots/vestige-pause-menu.jpg",
+          "alt": "The pause menu over the dimmed meadow. Its heading reads \"The walk is held.\", above buttons for Resume, Save, Save As, Load, Settings, Quit to Main Menu and Quit to Desktop."
+        },
+        {
+          "src": "shots/vestige-player-graphics-settings.png",
+          "alt": "The in-game Settings screen on its Display page. It has a quality preset set to High, a render-scale slider at 100 %, switches for effects such as bloom and volumetric fog, separate detail levels for terrain, foliage, grass and trees, and a window mode."
         },
         {
           "src": "shots/vestige-editor-meadow.jpg",
-          "alt": "The Vestige editor, with a list of scene objects on the left, a grassy meadow with pine trees in the centre view where a selected object shows red, green and blue move arrows, and that object's position, rotation and scale on the right."
+          "alt": "The Vestige editor. A list of scene objects is on the left, and the meadow fills the middle, where the selected object shows red, green and blue move arrows. Its position, rotation and scale are on the right."
         },
         {
           "src": "shots/vestige-editor-material-demo.png",
-          "alt": "The Vestige editor showing a material test scene: blocks of red brick, dark wood and pale stone standing on a pale floor marked with a placement grid, with tufts of grass between them."
+          "alt": "The Vestige editor with a material test scene: numbered blocks of brick, gold, dark wood and glass on a grid with tufts of grass. The red brick block is selected, outlined in orange, and its material settings are on the right, including colour, roughness and clearcoat."
         },
         {
-          "src": "shots/vestige-settings-accessibility.png",
-          "alt": "The Vestige editor with its Settings window open on the Accessibility tab, over the meadow scene. A sidebar lists the Display, Audio, Controls, Gameplay, Accessibility and Language tabs. The Accessibility tab has a UI scale of 1.0x, checkboxes for high contrast and reduced motion (both off) and subtitles (on), a subtitle size of medium and a colour-vision filter set to none. Below, under 'Post-process accessibility', switches for depth of field and motion blur each note '(effect not yet shipped — preference is saved)', and a fog switch is on."
+          "src": "shots/vestige-settings-accessibility.jpg",
+          "alt": "The editor's Settings window on its Accessibility page, over the meadow. It has a UI scale of 1.0x, tick boxes for high contrast and reduced motion (both off) and subtitles (on), a subtitle size and a colour-vision filter. Depth of field and motion blur are each marked as not shipped yet, and fog is on."
         }
       ],
       "video": {
