@@ -17,6 +17,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **Ants Terminal's page has new pictures from 0.7.117, with two more: past sessions and the side list of tabs.**
+
 - **Ants Terminal's Download button now always fetches the newest AppImage, even from a page saved before a release.**
 
 - **Dependencies: marked 18.4.2.**

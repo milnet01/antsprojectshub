@@ -89,19 +89,27 @@
       "screenshots": [
         {
           "src": "shots/ants-terminal-claude-session.png",
-          "alt": "Ants Terminal running a live Claude Code session over a dark theme, with a row of per-project tabs and an assistant working through a task"
+          "alt": "Ants Terminal in a dark theme with a Claude Code session at work on a made-up star-gazing project. Five project tabs run along the top. The session has added nine lines of code, shown on a green background, and run the new command. The bar at the bottom reads \"Claude: editing\" and \"Context 6%\", beside Review Changes and Roadmap buttons."
+        },
+        {
+          "src": "shots/ants-terminal-tab-list.png",
+          "alt": "The same session in the Tokyo Night theme, with the tabs listed down the left side instead of along the top. Stargazer, the tab in use, is yellow; two of the other four are grey."
         },
         {
           "src": "shots/ants-terminal-roadmap.png",
-          "alt": "The Roadmap window on its Next tab: each section of the project's plan sits on one line, with its release number, title, kind and target date in tidy columns, and one section opened to show its sub-sections"
+          "alt": "The Roadmap window for a made-up project. Counts of finished, current, planned, considered and dropped items sit beside the title. Five releases are listed with their dates, and release 0.3.0 is opened to show its features, each marked shipped, in progress or planned."
         },
         {
           "src": "shots/ants-terminal-review-changes.png",
-          "alt": "The Review Changes dialog showing a project's git status and unpushed commits, with Refresh and Copy Diff buttons"
+          "alt": "The Review Changes window. It lists the changed files and two commits not pushed yet, then shows the changes line by line, with removed lines in red and added lines in green. Refresh and Copy Diff buttons are at the bottom."
+        },
+        {
+          "src": "shots/ants-terminal-past-sessions.png",
+          "alt": "The Projects and Sessions window. Four made-up projects are listed on the left and the sessions of the chosen one on the right. One past session is picked, with its first message shown below and buttons to resume it, copy it into a new session or start afresh."
         },
         {
           "src": "shots/ants-terminal-theme.png",
-          "alt": "Ants Terminal in a different colour theme, displaying a detailed multi-thread stack trace from a crash report"
+          "alt": "Ants Terminal in the light Catppuccin Latte theme, with the Themes menu open on its eleven built-in themes, from Dark and Light to Nord, Dracula and Kanagawa."
         }
       ],
       "video": [
