@@ -879,9 +879,26 @@
       "category": "utilities",
       "logo": "logos/demoreel.svg",
       "screenshots": [
-        { "src": "shots/demoreel-terminal-recording.png", "alt": "A terminal running demoreel record on the GTK demo app for six seconds; demoreel prints two status lines, then the path of the finished video" },
-        { "src": "shots/demoreel-recorded-frame.png", "alt": "A frame from that video: the GTK Demo app filling the whole picture, with no desktop, panel or other windows" },
-        { "src": "shots/demoreel-gpu-vkcube.png", "alt": "A still taken with --gpu: the Vulkan test cube, textured with the LunarG logo, drawn by the graphics card, which the default virtual display cannot do" }
+        {
+          "src": "shots/demoreel-terminal-recording.png",
+          "alt": "A terminal where demoreel records the GTK demo app for six seconds at 1280 by 800, then trims the video to three seconds; each command prints a status line or two and then the path of its finished video"
+        },
+        {
+          "src": "shots/demoreel-recorded-frame.png",
+          "alt": "A frame from that video: the GTK Demo app filling the whole picture, with no desktop, panel or other windows"
+        },
+        {
+          "src": "shots/demoreel-film-script.png",
+          "alt": "A terminal showing a five-line film script, a title card with two lines of text, then a clip of the recording with a caption, and demoreel edit turning it into a finished 6.4-second film"
+        },
+        {
+          "src": "shots/demoreel-film-frame.png",
+          "alt": "A frame from that film: the recorded GTK Demo app as a floating window with rounded corners over a dark coloured background, with the caption \"Every widget, with its source\" below"
+        },
+        {
+          "src": "shots/demoreel-gpu-vkcube.png",
+          "alt": "A still taken with --gpu: the Vulkan test cube, textured with the LunarG logo, drawn by the graphics card, which the default virtual display cannot do"
+        }
       ],
       "video": {
         "src": "demoreel-trailer.mp4",
