@@ -139,19 +139,27 @@
       "screenshots": [
         {
           "src": "shots/retrodb-library.png",
-          "alt": "The RetroDB library page in its dark neon theme, filled with invented games: a sidebar menu on the left, a search box with system and type dropdowns, filter buttons for genre, series, publisher, developer, players, perspective, dimension, rating, source, achievements and bonus discs, an A-to-Z jump bar, and four game cards in two columns, Aqua Rampart, Bramble Brigade, Cinder Circus and Cobalt Crown, each with its cover art, system tag, genre, developer, publisher, year, age-rating badges and two review scores, a \"Played\" tag on three of them, and a round Play button in its top-right corner."
+          "alt": "The RetroDB library page in its dark neon theme, filled with made-up games: a sidebar menu with its own search box on the left, a second search box with system and type dropdowns, filter buttons for genre, series, publisher, developer, players, perspective, dimension, rating, source, achievements, unscraped games and bonus discs, an A-to-Z jump bar, \"Showing 44 of 44 games\" beside a \"Sort by\" menu, and cards for Amber Outpost and Aqua Rampart, each with its cover art, system tag, genre, developer, publisher, year, age-rating badges, a \"Completed\" tag and two scores. Beacon Bay and Bramble Brigade start below."
         },
         {
           "src": "shots/retrodb-game.png",
-          "alt": "One game's page, \"Paper Planet\" for the Sony PlayStation, with Play, Clear, Edit, Scrape and Delete buttons beside its glowing title, a blue cover picture, tags for the year 1994, 2 players, the Japan region and scores of 77 and 96, a play-status dropdown set to \"Not Started\", a one-line description, the publisher, the developer and the Beat-em-up and Adventure genres, Everyone and PEGI 7 age-rating badges, and below them a Screenshots card with three gameplay pictures beside an \"Also Known As\" card listing its Japanese, US and Spanish titles."
+          "alt": "One made-up game's page, \"Paper Planet\" for the Sony PlayStation, with Previous and Next buttons above it and Play, Clear, Edit, Scrape and Delete buttons beside its glowing title. It has a red cover picture, tags for the year 1998, 2 players, the World region and scores of 91 and 88, a play-status menu set to \"In Progress\", a short description, the publisher, developer, genre and series, and ESRB Everyone and PEGI 7 badges. Below are a Screenshots card with three pictures and an \"Also Known As\" card listing its Japanese, Spanish and US titles."
         },
         {
           "src": "shots/retrodb-systems.png",
-          "alt": "The \"Gaming Systems\" page with a \"6 consoles detected\" badge, a search box and type and feature filters, and a grid of console cards: the Game Boy Advance, Nintendo 64 and Sega Mega Drive in full view with their logos, 6 or 7 ROMs each, a handheld or console tag and a RetroAchievements tag, and the Sega Saturn, PlayStation and Super Nintendo cards starting below."
+          "alt": "The \"Gaming Systems\" page with a \"9 consoles detected\" badge, a search box and type and feature filters, and a grid of console cards: the Game Boy, Game Boy Advance and Nintendo 64 in full view with their logos, 4 or 5 ROMs each, a handheld or console tag and an RA tag, with three more cards starting below."
         },
         {
           "src": "shots/retrodb-dashboard.png",
-          "alt": "The dashboard, with tabs for Overview, Systems, Playing, Added and Status, \"Random Game\" and \"Scan Library\" buttons, a \"Collection Health\" panel at 100%, rated Excellent, with smaller rings at 100% for box art and descriptions and 0% for achievements, and tiles for 6 systems, 40 games, 0 missing metadata, 40 complete, 11.1 GB of storage, a 32.5% completion rate, 0 achievements and 0 hours of playtime."
+          "alt": "The dashboard, with tabs for Overview, Systems, Playing, Added, Viewed and Status, \"Random Game\" and \"Scan Library\" buttons, a \"Collection Health\" panel at 100%, rated Excellent, with smaller rings at 100% for box art and descriptions and 0% for achievements, and tiles for 9 systems, 44 games, 0 missing metadata, 44 complete, 7.9 GB of storage, a 38.6% completion rate, 0 achievements and 0 hours of playtime."
+        },
+        {
+          "src": "shots/retrodb-museum.png",
+          "alt": "The museum page, scrolled to the 4th generation of consoles, 1987 to 1996. Cards for the Sega Mega Drive and the Super Nintendo each show a photo of the console and its controller, a one-line description, the maker and the release years in Japan and North America. Below, under 4th Generation Handhelds, is the Game Boy from 1989."
+        },
+        {
+          "src": "shots/retrodb-museum-console.png",
+          "alt": "The museum's page for the Sony PlayStation, with a photo of the console and its controller, its release years, 1994 in Japan and 1995 in North America and Europe, and tabs for History, Specifications, Top 10 Games and Controllers. The Top 10 Games tab is open, ranking made-up games by score, starting with Umbra Union, Hollow Lantern and Ember Atlas."
         }
       ],
       "video": {

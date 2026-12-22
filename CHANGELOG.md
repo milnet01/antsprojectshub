@@ -31,6 +31,8 @@ so dated sections stand in for versions. Planned work lives in
 
 - **demoreel's screenshots show 1.0.0, with two new ones: a film script and a frame from the film it makes.**
 
+- **RetroDB's screenshots show 3.35.4, with two new ones of the console museum. Its page no longer says the museum has 3D models, which are not in a release yet.**
+
 - **MAME Curator's screenshots show 1.4.1, with a new one of its art sources.**
 
 - **Perch's page no longer says global hotkeys work, since in 2.0.2 they do nothing yet, nor that a Flathub package is planned. It says snapping from the tray does not yet work on X11 desktops.**

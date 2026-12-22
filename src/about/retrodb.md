@@ -116,9 +116,10 @@ the same way.
 
 ## Send us a 3D model for the museum
 
-The museum lets you turn and zoom a 3D model of each console, controller and
-add-on. Many are still simple, or missing. If you have built a detailed model of
-one, we'd love to include it, with your name and a link beside it in the museum.
+The museum shows photos today. 3D models of consoles, controllers and add-ons,
+which you can turn and zoom, are being built for a coming release. Many are still
+simple, or missing. If you have built a detailed model of one, we'd love to
+include it, with your name and a link beside it in the museum.
 We need one `.glb` file per device (ideally under 6 MB), with the real shape and
 print taken from photos. It must be your own work, under a CC BY 4.0 (preferred)
 or CC BY-SA 4.0 licence. The
@@ -165,8 +166,8 @@ for putting it behind a proper reverse proxy.
 
 We do not condone piracy. RetroDB does not distribute or host ROM files. Only
 use games you own, copied from your own discs and cartridges; the law on making
-such copies differs from country to country, so check yours. Game names, cover
-art, screenshots and videos belong to their owners. RetroDB is not affiliated
+such copies differs from country to country, so check yours. Game and console names,
+logos, console photos, cover art, screenshots and videos belong to their owners. RetroDB is not affiliated
 with or endorsed by any console maker, game publisher, or the game databases and
 services it works with. RetroDB shows this notice too, in its About dialog and
 its Library settings. It also credits RAWG, one of its sources, with a link in
