@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { inboxItems, planNotes, mailboxFor } from "../lib/inbox.mjs";
+import { shownIssues } from "../stats.mjs";
 
 const NOW = Date.parse("2026-11-09T12:00:00Z");
 
@@ -127,4 +128,25 @@ test("a failed run no push started is sent once, and a list that could not be re
   assert.deepEqual(plan([withRuns([other])], unread.next).send, []);
   const cleared = plan([withRuns([])], first.next);
   assert.equal(plan([withRuns([other])], cleared.next).send.length, 1);
+});
+
+// ------------------------------------------------------------ the owner's own issues
+
+const gh = (n, login, comments = 0) => ({ number: n, title: "T" + n, html_url: "u" + n, comments, user: { login } });
+const by = (login, type = "User") => ({ user: { login, type } });
+
+test("an issue the owner opened is hidden until someone else replies", async () => {
+  const comments = { 2: [by("Me")], 3: [by("me"), by("visitor")], 4: [by("helper[bot]", "Bot")] };
+  const shown = await shownIssues([gh(1, "me"), gh(2, "Me", 1), gh(3, "me", 2), gh(4, "me", 1), gh(5, "visitor")], "me", async (n) => comments[n]);
+  assert.deepEqual(shown.map((i) => [i.n, Boolean(i.mine)]), [[3, true], [5, false]]);
+});
+
+test("the owner's issue is shown when its comments could not be read", async () => {
+  const shown = await shownIssues([gh(1, "me", 1)], "me", async () => null);
+  assert.deepEqual(shown.map((i) => i.n), [1]);
+});
+
+test("a reply on the owner's issue is announced as a reply, not a new issue", () => {
+  const { send } = plan([repo({ issueList: [{ ...issue, mine: true }] })]);
+  assert.match(send[0].body, /^Someone replied to your issue #7 on me\/app/);
 });

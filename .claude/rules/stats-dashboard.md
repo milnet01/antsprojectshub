@@ -39,6 +39,15 @@ by calling `generate()` itself.
   from its own. `LWSM_MANAGED=1` drops the icon and logs to stdout instead — a presentation
   hint only, never a reason to grant or skip anything.
 
+- **A second copy stops cleanly.** When the port is taken, `serve.mjs` asks it for
+  `/updated`. If a dashboard answers, it logs "already running" and exits 0, so the unit does
+  not retry; it does not take over if that other copy later stops. If another program
+  answers, it exits non-zero. It refreshes only once it holds the port.
+
+- **An issue the owner opened is left out until somebody else replies** (`shownIssues()`, the
+  user's choice of 2026-12-22). A bot's comment is not a reply. If the comments could not be
+  read, the issue is shown. The Issues column in `activityTable()` still gives GitHub's own count.
+
 - **Google Analytics is read, never written to Google, and stored per day.** The "Site
   visitors" section calls the GA4 Data API through `lib/ga.mjs` at render time. Its daily
   figures go into the store, and each run replaces every day it re-read, so the local copy

@@ -19,6 +19,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- The private stats dashboard leaves out an issue the owner opened until somebody else replies to it. A second copy of the dashboard now says one is already running and stops, where it crashed.
+
 - **Vestige's page has new pictures from 0.1.76, with two more: the pause menu and the in-game graphics settings.**
 
 - **Tinbox has a new logo: a gold tin with a clasp and a keyhole, in place of the card file from its Rolodex days.**

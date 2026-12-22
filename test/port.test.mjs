@@ -8,6 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -100,6 +101,45 @@ test("serve.mjs binds STATS_PORT when PORT is absent", async () => {
 
 test("serve.mjs prefers PORT over STATS_PORT", async () => {
   assert.equal(await listeningPort({ PORT: "5995", STATS_PORT: "5994" }), 5995);
+});
+
+/** Run serve.mjs to completion against a port that `handler` already answers on. */
+async function secondCopy(port, handler) {
+  const holder = createServer(handler);
+  holder.listen(port, "127.0.0.1");
+  await once(holder, "listening");
+  const child = spawn(process.execPath, [SERVE], {
+    env: { ...process.env, PORT: String(port) },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let out = "";
+  child.stdout.on("data", (c) => (out += c));
+  child.stderr.on("data", (c) => (out += c));
+  try {
+    const [code] = await once(child, "exit");
+    return { code, out };
+  } finally {
+    holder.close();
+  }
+}
+
+test("a second copy says the dashboard is already running, and stops cleanly", async () => {
+  // Exit 0 matters: the unit restarts on failure, so anything else retries every minute.
+  const { code, out } = await secondCopy(5996, (req, res) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(req.url === "/updated" ? '{"at":1}' : "{}");
+  });
+  assert.equal(code, 0, out);
+  assert.match(out, /already running at http:\/\/127\.0\.0\.1:5996/);
+});
+
+test("a port held by some other program is still a failure", async () => {
+  const { code, out } = await secondCopy(5997, (req, res) => {
+    res.writeHead(404);
+    res.end("not a dashboard");
+  });
+  assert.notEqual(code, 0);
+  assert.match(out, /port 5997 is in use by another program/);
 });
 
 /** Run serve.mjs to completion with a bad PORT. */

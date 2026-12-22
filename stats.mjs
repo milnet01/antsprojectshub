@@ -165,6 +165,26 @@ async function unlistedRepos(projects) {
     );
 }
 
+const issueRow = (x) => ({ n: x.number, title: x.title, url: x.html_url, comments: x.comments || 0 });
+
+// The open issues worth showing. One the owner opened, such as an invitation or a reminder,
+// is left out until somebody else replies (the user's choice of 2026-12-22); a bot is not
+// somebody. `readComments(n)` gives an issue's comments, or null when they could not be read:
+// then the issue is shown, since hiding it could lose a reply.
+export async function shownIssues(issues, owner, readComments) {
+  const own = (user) => user?.login?.toLowerCase() === owner.toLowerCase();
+  const kept = await Promise.all(
+    issues.map(async (x) => {
+      if (!own(x.user)) return issueRow(x);
+      if (!x.comments) return null;
+      const comments = await readComments(x.number);
+      const replied = !comments || comments.some((c) => !own(c.user) && c.user?.type !== "Bot");
+      return replied ? { ...issueRow(x), mine: true } : null;
+    })
+  );
+  return kept.filter(Boolean);
+}
+
 // Everything we need about one project, in as few API calls as possible. Traffic is
 // skipped without a token: it would 403 anyway, and skipping keeps an unauthenticated run
 // inside the 60/hour ceiling so the rest of the dashboard still fills in.
@@ -193,16 +213,19 @@ async function collectProject(p) {
   const repo = repoRes.data || {};
   const releases = appReleases(relRes.data);
   const latest = pickLatestRelease(releases);
-  const pr = (x) => ({ n: x.number, title: x.title, url: x.html_url, comments: x.comments || 0 });
   const open = Array.isArray(openRes.data) ? openRes.data : [];
-  const prList = open.filter((x) => x.pull_request).map(pr);
-  const issueList = open.filter((x) => !x.pull_request).map(pr);
+  const prList = open.filter((x) => x.pull_request).map(issueRow);
+  const issueList = await shownIssues(
+    open.filter((x) => !x.pull_request),
+    owner,
+    async (n) => (await ghRequest(`/repos/${p.repo}/issues/${n}/comments?per_page=100`)).data
+  );
   const openPrs = prList.length;
   // null when the search failed, so a failure is never read as "none open".
   const upstreamPrs = !upRes
     ? []
     : upRes.ok
-      ? (upRes.data.items || []).map(pr)
+      ? (upRes.data.items || []).map(issueRow)
       : null;
 
   // All-time downloads per OS across every non-draft release. `other` catches assets whose

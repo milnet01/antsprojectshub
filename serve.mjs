@@ -18,6 +18,7 @@
 //   PORT=5000 node serve.mjs       → wins over STATS_PORT; see lib/port.mjs
 
 import { createServer } from "node:http";
+import { once } from "node:events";
 import { readFile, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -173,12 +174,37 @@ const server = createServer(async (req, res) => {
   }
 });
 
+// Is it this same server that holds the port? /updated answers with JSON holding `at`, or {}
+// before the first page exists.
+async function dashboardAt(port) {
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/updated`, { signal: AbortSignal.timeout(5000) });
+    const body = await res.json();
+    return typeof body.at === "number" || (res.status === 503 && Object.keys(body).length === 0);
+  } catch {
+    return false;
+  }
+}
+
 // Listen before refreshing, not after: the previously generated page is already on disk, and
 // the startup refresh below can wait several minutes for credentials. Serving first means the
 // tray icon and the bookmark always open something instead of "connection refused".
+// Wait for the port before going on, so a copy that cannot have it never touches the history.
+server.once("error", async (err) => {
+  if (err.code !== "EADDRINUSE") throw err;
+  if (await dashboardAt(PORT)) {
+    // Exit 0: the unit restarts on failure, and another dashboard serving is not one.
+    log(`the dashboard is already running at http://127.0.0.1:${PORT} — this copy is not needed, stopping`);
+    process.exit(0);
+  }
+  console.error(`port ${PORT} is in use by another program — stop it, or set PORT to a free one`);
+  process.exit(1);
+});
+const listening = once(server, "listening");
 server.listen(PORT, "127.0.0.1", () => {
   log(`dashboard on http://127.0.0.1:${PORT} — refreshing every ${REFRESH_HOURS}h, builds every ${BUILDS_SECONDS}s`);
 });
+await listening.catch(() => new Promise(() => {})); // the handler above ends the process
 
 setInterval(() => refresh("scheduled").catch(() => {}), REFRESH_HOURS * 3600_000);
 
