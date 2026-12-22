@@ -81,8 +81,9 @@ as modern materials.
 Quality settings, and a picture size that adjusts itself and is sharpened back
 up with AMD FSR 1, aim to hold 60 frames a second.
 
-There is no player, no gravity, no weapons and no monsters yet. Movement and
-weapons come in the next release. Windows and Linux are both built and tested
+The first release has no player, no gravity, no weapons and no monsters. The newest
+source code already lets you walk a map and try the weapons, and the next release
+will bring that; there are still no monsters or bots. Windows and Linux are both built and tested
 on every single change — not one first and the other later — and the tests pass
 on a machine that has never had Unreal Tournament installed.
 
