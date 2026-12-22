@@ -176,11 +176,11 @@
       "screenshots": [
         {
           "src": "shots/mame-curator-library.png",
-          "alt": "The MAME Curator library in a dark theme, filtered to the Capcom Classics collection: a grid of arcade cover art for 1941, 1942, 1943, Armored Warriors, Avengers and more, with search and filter controls in a left sidebar. Across the top, five featured collection tiles give their sizes: Capcom Classics 121 games, Beat 'em Ups 85, Run & Gun Shooters 83, Best of 1992 303, and SHMUPS — Vertical 260."
+          "alt": "The MAME Curator library in a dark theme, filtered to Capcom games from 1988 to 2000: a grid of arcade cover art for 1941: Counter Attack, 19XX: The War Against Destiny, Three Wonders, Armored Warriors, Alien vs. Predator and more, each with its year and publisher, with search and filter controls in a left sidebar and an Add all 93 button at the foot. Across the top, five featured collection tiles give their sizes: Capcom Classics 115 games (selected), Beat 'em Ups 74, Run & Gun Shooters 72, Best of 1992 219, and SHMUPS — Vertical 241."
         },
         {
           "src": "shots/mame-curator-override.png",
-          "alt": "The Alternative versions panel open beside the library for Street Fighter II: The World Warrior. It says there are 38 versions, gives a short summary of the game from Wikipedia, and lists each version with a red Use this version button."
+          "alt": "The Alternative versions panel open beside the library for Street Fighter II: The World Warrior. It says there are 38 versions in this family, gives a short summary of the game from Wikipedia with a link to read more, and lists each version, such as two bootleg sets and the 1991 World release, with a red Use this version button."
         },
         {
           "src": "shots/mame-curator-copy-preview.png",
@@ -188,11 +188,15 @@
         },
         {
           "src": "shots/mame-curator-copy-progress.png",
-          "alt": "The Copy in progress window over the library, part-way through copying four Street Fighter games. It reads 3 / 4 — sfiii2n and State: Copying, with the red progress bar about three-quarters full and Pause and Cancel buttons."
+          "alt": "The Copy in progress window over the library, part-way through copying the same five Street Fighter games. It reads 3 / 5 — sfiii2n and State: Copying, with the red progress bar a little over half full and Pause and Cancel buttons."
         },
         {
           "src": "shots/mame-curator-filters.png",
           "alt": "The Settings page on its Filters tab: switches that drop BIOS and device machines, Japanese-only games, games with preliminary emulation, games needing CHD disk images, and mature content, all switched on, plus fields to drop games by year, category, genre, publisher and developer."
+        },
+        {
+          "src": "shots/mame-curator-art-sources.png",
+          "alt": "The Settings page on its Media tab: folders for the media cache, a snapshot pack, ES-DE media and RetroArch thumbnails, then a list of art sources in the order they are tried, each with a switch, what it supplies (box art, snapshots, titles) and up and down arrows to reorder. Sources not set up yet, such as MobyGames, say what they need."
         }
       ],
       "video": {
