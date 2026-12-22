@@ -57,7 +57,17 @@
       "upstream": null,
       "homepage": "https://github.com/milnet01/frameledger/releases/latest/download/frameledger.zip",
       "category": "engines",
-      "logo": "logos/frameledger.svg"
+      "logo": "logos/frameledger.svg",
+      "screenshots": [
+        {
+          "src": "shots/frameledger-report-graph.png",
+          "alt": "The top of a frameledger report page, made from a made-up 20-second run of 1,500 frames. A tick box offers larger text and lines, and plain sentences name the costliest part of the frame. Below is a graph of each frame's time: the courtyard on the left has a striped background, the great hall on the right a dotted one. The ten slowest frames are numbered circles, four of them well above a dashed line marking 60 frames per second."
+        },
+        {
+          "src": "shots/frameledger-report-tables.png",
+          "alt": "Four tables from lower on the same report page. The first two list the steps of drawing a frame by time spent, on the processor and on the graphics card. The third gives the frame times. The last lists the ten slowest frames, longest first, with the room each was in and the step that took longest."
+        }
+      ]
     },
     {
       "slug": "ants-terminal",

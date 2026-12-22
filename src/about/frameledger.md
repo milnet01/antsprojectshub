@@ -126,8 +126,8 @@ against it keeps working. A support policy says what gets fixed and how
 anything is retired.
 
 It is a command-line tool: you type its commands in a terminal
-window, and it answers in text or with that page. There are no screenshots
-yet. It needs Python 3.10 or newer and nothing else. Install it with pipx, or
+window, and it answers in text or with that page.
+It needs Python 3.10 or newer and nothing else. Install it with pipx, or
 take the download: one zip for Linux, Windows and macOS. The zip holds the
 tool, launchers so you can run it by name from any folder, and an optional
 small C header. An engine can use the header to write run files without
