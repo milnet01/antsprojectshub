@@ -9,7 +9,7 @@ The point is not the window. It is knowing which command is correct.
 
 Discover handles packages and Flatpaks, but on Tumbleweed it regularly chokes on
 Packman codec vendor changes. The update stalls and you end up in a terminal
-anyway. It also never touches firmware and never cleans up orphaned packages.
+anyway. It also never cleans up orphaned packages.
 
 And the correct system-update command on Tumbleweed is `zypper dup
 --allow-vendor-change`. A great many people run plain `zypper up` instead, and

@@ -47,7 +47,8 @@ yt-dlp, ffmpeg or anything else — Windows gets an `.exe` you double-click, mac
 
 Both Windows and macOS will complain the first time. Windows shows "Windows
 protected your PC" — click *More info* → *Run anyway*. macOS says the developer
-cannot be verified — right-click the app and choose *Open*, then *Open* again.
+cannot be verified — open System Settings → Privacy & Security and choose *Open
+Anyway*.
 Neither is a virus warning; both mean the same thing, which is that signing an
 app costs a yearly fee this project has not paid.
 

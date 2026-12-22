@@ -48,9 +48,9 @@ endorsed by Google.
 
 One self-contained file per system — an AppImage for Linux, an `.exe` for
 Windows, a `.dmg` for Apple Silicon Macs. No Python, nothing else to install.
-Windows and macOS will both query an unsigned app the first time; the download
-buttons above and the usual *More info → Run anyway* / right-click → *Open* get
-you past it.
+Windows and macOS will both query an unsigned app the first time. On Windows,
+choose *More info → Run anyway*. On a Mac, try to open it once, then open System
+Settings → Privacy & Security and choose *Open Anyway*.
 
 Your contacts, photos and settings live under `~/.config/contact-list/`.
 

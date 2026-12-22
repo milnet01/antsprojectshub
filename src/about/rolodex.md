@@ -63,7 +63,8 @@ and the entry become two pages.
 A single file per system, with everything bundled inside: Linux, Windows and
 Apple Silicon macOS. Nothing else to install. Neither the Windows nor the macOS
 build is signed yet, so each will query it the first time — *More info → Run
-anyway* on Windows, right-click → *Open* on a Mac.
+anyway* on Windows. On a Mac, run `chmod +x` on the file in Terminal and start it from
+there once, then open System Settings → Privacy & Security and choose *Open Anyway*.
 
 On Linux there is also a Flatpak, which installs on any distribution with
 `flatpak install --user tinbox.flatpak`. It is not on Flathub. It carries a
