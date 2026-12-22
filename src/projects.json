@@ -482,19 +482,23 @@
       "screenshots": [
         {
           "src": "shots/doom-ants-title.png",
-          "alt": "The classic DOOM title screen with the New Game menu, rendered by DOOM Ants"
+          "alt": "The Ultimate DOOM title screen, dimmed behind the main menu in clean modern lettering: New Game, Options, Load Game, Save Game, Read This!, About, Game Select and Quit Game, with a skull marking the choice."
         },
         {
           "src": "shots/doom-ants-classic-widescreen.png",
-          "alt": "Classic DOOM gameplay in a widescreen view — a marine facing a computer-room level over a blue floor"
+          "alt": "DOOM's first level in Classic, in widescreen: a pistol pointing across a blue floor toward a dark room lined with computer panels, all in the original chunky pixels."
+        },
+        {
+          "src": "shots/doom-ants-solid.png",
+          "alt": "The same room in Solid: DOOM's original textures, with added surface depth and lighting that make the wall panels look raised."
+        },
+        {
+          "src": "shots/doom-ants-raytraced.png",
+          "alt": "The same room in Ultra with ray tracing on: HD textures of worn, rusted walls, darker and more natural light, and pale fog drifting over the floor."
         },
         {
           "src": "shots/doom-ants-classic-menu.png",
           "alt": "Classic mode's Video menu, now drawn in the same sharp style as Solid and Ultra, over a dimmed game view"
-        },
-        {
-          "src": "shots/doom-ants-raytraced.png",
-          "alt": "The same DOOM level with hardware ray tracing — realistic shadows and dynamic lighting darkening the room"
         }
       ]
     },

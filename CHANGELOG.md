@@ -23,6 +23,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **DOOM Ants' page has new pictures from 0.8.0, with one more.** The same room now appears in Classic, Solid and Ultra, from the same spot.
+
 - **Snatch's page has new pictures from 1.5.1, with one more: the Media Info tab.** It now says which systems need mpv for the search preview, and that on Windows cookie import works with Firefox only.
 
 - **Perch's and Tinbox's pages play their new trailers, in place of the older silent tours.**
