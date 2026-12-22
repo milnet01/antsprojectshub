@@ -19,7 +19,7 @@ so dated sections stand in for versions. Planned work lives in
 
 - **Dependencies: marked 18.4.2.**
 
-- **Local Web Server Manager's page covers 0.8.0: projects that start when you log in, Docker Compose and PHP projects, more project types recognised, your own menu entries and colour themes.**
+- **Local Web Server Manager's page covers 0.8.0: projects that start when you log in, Docker Compose and PHP projects, more project types recognised, your own menu entries and colour themes. Open now works for a server the app did not start, after saying what holds the port and asking.**
 
 - **Contact List's screenshots show 1.3.0, with two new ones: finding duplicates, and the card view in the dark theme.**
 

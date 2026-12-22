@@ -21,9 +21,8 @@ projects.
   it shows exactly what it is about to run and asks you to confirm — and asks
   again if that start script ever changes.
 - **An Open button**, in the browser you pick for that project (your default
-  unless you choose another). It is offered only for servers this app started
-  itself: if something else is sitting on that port, it will not send you to a
-  page it cannot vouch for.
+  unless you choose another). For a server something else started, it first shows
+  what is holding that port and asks before opening it.
 - **Rescan**, which looks again and folds in new projects without losing anything
   you changed by hand. A project you do not want listed can be hidden, and brought
   back from the View menu.
