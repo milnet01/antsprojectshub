@@ -21,6 +21,8 @@ so dated sections stand in for versions. Planned work lives in
 
 - **Local Web Server Manager's page covers 0.8.0: projects that start when you log in, Docker Compose and PHP projects, more project types recognised, your own menu entries and colour themes.**
 
+- **Contact List's screenshots show 1.3.0, with two new ones: finding duplicates, and the card view in the dark theme.**
+
 - **RetroArch's page lists the fix merged upstream on 18 December 2026: a thumbnail download test no longer fails at random on slow machines.**
 
 ## 2026-12-16

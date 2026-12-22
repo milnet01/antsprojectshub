@@ -521,11 +521,11 @@
       "screenshots": [
         {
           "src": "shots/contact-list-list.png",
-          "alt": "The main contact list, with invented contacts, headed \"15 contacts\": the first five are in view, with coloured initial avatars, star marks on three favourites, and each contact's email and phone number, under a search box, an A-to-Z letter bar and a row of tag filters such as family, friends and work."
+          "alt": "The main contact list, with invented contacts, headed \"15 contacts\" with counts of 13 individuals and 2 companies and an Export CSV button. Seven contacts are in view, with coloured initial avatars, star marks on three favourites at the top, and each contact's email and phone number, under a search box, an A-to-Z letter bar and a row of tag filters such as family, friends and work."
         },
         {
           "src": "shots/contact-list-detail.png",
-          "alt": "One contact's page for Amara Okafor, a starred individual, showing her email, phone number, a note that reads \"Met at the community garden\", her birthday, and the tags friends and garden, with Edit, Delete and Back buttons below."
+          "alt": "One contact's page for Amara Okafor, a starred individual, showing her email, phone number, a note that reads \"Met at the community garden.\", her birthday, and the tags friends and garden, with Edit, Delete and Back buttons below."
         },
         {
           "src": "shots/contact-list-birthdays.png",
@@ -533,7 +533,15 @@
         },
         {
           "src": "shots/contact-list-new-contact.png",
-          "alt": "The empty New Contact form, with fields for type, name, email, phone, a photo upload, notes and tags."
+          "alt": "The empty New Contact form, with fields for type, name, email, phone, a photo upload that takes JPEG, PNG, GIF or WebP up to 4 MB, notes and tags."
+        },
+        {
+          "src": "shots/contact-list-duplicates.png",
+          "alt": "The Duplicates page, which found two groups: two contacts both named Amara Okafor with different email addresses, and Ben Hartley and B. Hartley, who share the same phone number. Each row has a tick box."
+        },
+        {
+          "src": "shots/contact-list-cards-dark.png",
+          "alt": "The same contact list shown as cards in the dark theme: light text on near-black, three cards across, each with the contact's name, avatar, type, email and phone, and a star on the favourites."
         }
       ],
       "video": {
