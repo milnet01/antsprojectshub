@@ -17,7 +17,11 @@ so dated sections stand in for versions. Planned work lives in
 
 - **The site's code now has a licence, MIT.** The writing, pictures, logos and videos are not part of it and stay their owners'.
 
+- **Local Web Server Manager's page plays its first trailer.**
+
 ### Changed
+
+- **Perch's and Tinbox's pages play their new trailers, in place of the older silent tours.**
 
 - The private stats dashboard leaves out an issue the owner opened until somebody else replies to it. A second copy of the dashboard now says one is already running and stops, where it crashed.
 
