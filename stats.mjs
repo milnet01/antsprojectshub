@@ -13,7 +13,7 @@
 // 60 calls/hour, under what a full run needs, and the traffic figures are owner-only, so
 // an anonymous run still works but skips traffic.
 
-import { readFile, writeFile, mkdir, readdir, copyFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir, chmod, readdir, copyFile, rename, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
@@ -21,11 +21,13 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { esc, ORIGIN } from "./lib/templates.mjs";
 import { collectAnalytics, collectDownloadClicks, collectPostViews, gaError } from "./lib/ga.mjs";
+import { daysSince, localDay } from "./lib/days.mjs";
 import { loadPosts } from "./lib/posts.mjs";
 import { openStore, closeStore, loadHistory, saveRun, readTrends, backup } from "./lib/store.mjs";
 import {
   ghRequest,
   ghCached,
+  ghPages,
   assetPlatform,
   pickAsset,
   pickLatestRelease,
@@ -120,6 +122,11 @@ const AUTH_LABEL = {
 };
 
 const num = (n) => (n ?? 0).toLocaleString("en-GB");
+// A figure that could not be read is null, and never prints as a zero. In a table it sorts below
+// every real figure.
+const NO_DATA = '<span class="dim">no data</span>';
+const orNoData = (n, show = num) => (n == null ? NO_DATA : show(n));
+const countCell = (n, show = num) => `<td class="n" data-sort="${n ?? -1}">${orNoData(n, show)}</td>`;
 // A two-letter country code as its flag emoji (regional indicator letters). Decorative —
 // the country's name follows it — so hidden from screen readers. GA's "(not set)" and
 // anything else that is not a code gets no flag.
@@ -130,9 +137,6 @@ const flag = (code) =>
       )}</span>`
     : "";
 const isPublished = (p) => Boolean(p.repo) && p.status !== "soon";
-// Never negative: the builds watch reads a release newer than the full run's `now`, and that
-// release is "today", not "-1 days ago".
-const daysSince = (iso, now) => (iso ? Math.max(0, Math.floor((now - Date.parse(iso)) / DAY)) : null);
 const dayKey = (ts) => new Date(ts).toISOString().slice(0, 10);
 
 // ------------------------------------------------------------------ collection
@@ -187,10 +191,13 @@ export async function shownIssues(issues, owner, readComments) {
   return kept.filter(Boolean);
 }
 
+// GitHub refused because of the number of requests, not for lack of permission.
+const isRateLimited = (res) => res.status === 429 || (res.status === 403 && res.remaining === 0);
+
 // Everything we need about one project, in as few API calls as possible. Traffic is
 // skipped without a token: it would 403 anyway, and skipping keeps an unauthenticated run
 // inside the 60/hour ceiling so the rest of the dashboard still fills in.
-async function collectProject(p) {
+export async function collectProject(p) {
   const base = { slug: p.slug, name: p.name, repo: p.repo, project: p };
   // A fork's own pull requests are the ones sent to the project it came from, so ask that
   // repo for the open ones this account wrote. Search, not the pulls list: a big upstream
@@ -198,7 +205,8 @@ async function collectProject(p) {
   const owner = p.repo.split("/")[0];
   const [repoRes, relRes, openRes, upRes] = await Promise.all([
     ghRequest(`/repos/${p.repo}`),
-    ghRequest(`/repos/${p.repo}/releases?per_page=100`),
+    // Every page: all-time downloads are the sum over all of them.
+    ghPages(`/repos/${p.repo}/releases`),
     // GitHub's issues list holds pull requests too; they are split apart below.
     ghRequest(`/repos/${p.repo}/issues?state=open&per_page=100`),
     p.upstream
@@ -210,8 +218,10 @@ async function collectProject(p) {
   // as "zero downloads" — it would understate the page and, worse, write a bogus zero into
   // the permanent history, poisoning every future delta.
   base.ok = relRes.ok;
-  base.rateLimited = [repoRes, relRes].some((r) => r.status === 403 && r.remaining === 0);
+  base.rateLimited = [repoRes, relRes].some(isRateLimited);
 
+  // The other calls can fail while the releases arrive. Each figure they feed is then null,
+  // which is stored as nothing and shown as "no data".
   const repo = repoRes.data || {};
   const releases = appReleases(relRes.data);
   const latest = pickLatestRelease(releases);
@@ -222,7 +232,7 @@ async function collectProject(p) {
     owner,
     async (n) => (await ghRequest(`/repos/${p.repo}/issues/${n}/comments?per_page=100`)).data
   );
-  const openPrs = prList.length;
+  const openPrs = openRes.ok ? prList.length : null;
   // null when the search failed, so a failure is never read as "none open".
   const upstreamPrs = !upRes
     ? []
@@ -273,7 +283,8 @@ async function collectProject(p) {
   // `pushBranch` names the branch to watch where the default one is not the project's own
   // work, as on a fork whose default branch is a frozen copy of the upstream.
   const branch = p.pushBranch || repo.default_branch;
-  const push = hasToken && branch ? await collectPush(p.repo, branch) : null;
+  // No branch means the repo call failed, which is not the same as being logged out (null).
+  const push = !hasToken ? null : branch ? await collectPush(p.repo, branch) : { error: `HTTP ${repoRes.status}` };
   const latestFiles = latest ? (Array.isArray(latest.assets) ? latest.assets : []) : null;
 
   return {
@@ -286,11 +297,12 @@ async function collectProject(p) {
     lostAssets,
     releasesUrl: latest?.html_url || `https://github.com/${p.repo}/releases`,
     traffic,
-    stars: repo.stargazers_count ?? 0,
-    forks: repo.forks_count ?? 0,
-    watchers: repo.subscribers_count ?? 0,
-    // GitHub's open_issues_count counts pull requests as issues; subtract them back out.
-    issues: Math.max(0, (repo.open_issues_count ?? 0) - openPrs),
+    stars: repo.stargazers_count ?? null,
+    forks: repo.forks_count ?? null,
+    watchers: repo.subscribers_count ?? null,
+    // GitHub's open_issues_count counts pull requests as issues; subtract them back out. That
+    // takes both calls, so without either there is no figure.
+    issues: repo.open_issues_count == null || openPrs == null ? null : Math.max(0, repo.open_issues_count - openPrs),
     prs: openPrs,
     prList,
     issueList,
@@ -390,7 +402,8 @@ function ciResult(runs) {
 // The newest commit on the default branch, and what its push's checks said. A commit whose
 // push ran no checks (a docs-only change a workflow ignores) is "not checked", and the newest
 // push that was checked is reported beside it. Returns { error } when GitHub could not be
-// read, which renders as "could not be read" — never as passed.
+// read, which renders as "could not be read" — never as passed. The branch goes with it, so the
+// builds watch can try again.
 // `others` lists the failed runs no push started (otherFailures), or is null when that list
 // could not be read.
 // `get` is ghRequest for a full run, and ghCached for the builds watch.
@@ -401,9 +414,9 @@ async function collectPush(repo, branch, get = ghRequest) {
   const [headRes, runsRes, ...otherRes] = await Promise.all([
     get(`/repos/${repo}/commits/${b}`),
     get(`/repos/${repo}/actions/runs?branch=${b}&event=push&per_page=50&exclude_pull_requests=true`),
-    ...[...OTHER_EVENTS].map((e) => get(`/repos/${repo}/actions/runs?event=${e}&per_page=10&exclude_pull_requests=true`)),
+    ...[...OTHER_EVENTS].map((e) => get(`/repos/${repo}/actions/runs?event=${e}&per_page=30&exclude_pull_requests=true`)),
   ]);
-  if (!headRes.ok || !runsRes.ok) return { error: `HTTP ${headRes.ok ? runsRes.status : headRes.status}` };
+  if (!headRes.ok || !runsRes.ok) return { error: `HTTP ${headRes.ok ? runsRes.status : headRes.status}`, branch };
   // The push runs go in too, so a later push that passes clears a workflow's failure.
   const others = otherRes.every((res) => res.ok)
     ? otherFailures(
@@ -449,7 +462,7 @@ export function otherFailures(runs) {
     }));
 }
 
-async function collectTraffic(repo) {
+export async function collectTraffic(repo) {
   const [views, clones, referrers, paths] = await Promise.all([
     ghRequest(`/repos/${repo}/traffic/views`),
     ghRequest(`/repos/${repo}/traffic/clones`),
@@ -458,16 +471,17 @@ async function collectTraffic(repo) {
   ]);
   // 403 = the token lacks push access to this repo. Report it rather than showing zeros,
   // which would read as "nobody visited".
-  if (!views.ok && views.status === 403) return { denied: true };
+  if (views.status === 403 && !isRateLimited(views)) return { denied: true };
+  // Any other failure leaves its figures null: not read, which is not the same as none.
   return {
-    views: views.data?.count ?? 0,
-    uniques: views.data?.uniques ?? 0,
-    clones: clones.data?.count ?? 0,
-    cloneUniques: clones.data?.uniques ?? 0,
+    views: views.data?.count ?? null,
+    uniques: views.data?.uniques ?? null,
+    clones: clones.data?.count ?? null,
+    cloneUniques: clones.data?.uniques ?? null,
     daily: views.data?.views || [],
     dailyClones: clones.data?.clones || [],
-    referrers: (referrers.data || []).slice(0, 5),
-    paths: (paths.data || []).slice(0, 5),
+    referrers: referrers.data?.slice(0, 5) ?? null,
+    paths: paths.data?.slice(0, 5) ?? null,
   };
 }
 
@@ -486,15 +500,17 @@ async function obsJson(path) {
   return res.json();
 }
 
+// Only a 404 says it is not there; any other failure is a read that failed.
 async function obsExists(path) {
   const res = await fetch(OBS + path, { method: "HEAD", signal: AbortSignal.timeout(20000) });
+  if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
   return res.ok;
 }
 
 // One project's openSUSE figures, or null when it has no package on the Build Service. The
 // package is named after the slug or the repo (fin-break ships as finbreak). A failed call
 // returns { error }, shown as "no data", never as zero.
-async function collectObs(p) {
+export async function collectObs(p) {
   const names = [...new Set([p.slug, p.repo.split("/")[1].toLowerCase()])];
   try {
     for (const name of names) {
@@ -513,6 +529,8 @@ async function collectObs(p) {
       const { id } = await obsJson(`/rest/package/${encodeURIComponent(name)}`);
       const [s] = (await obsJson(`/rest/package/${id}/stat_download`)).data || [];
       if (!s) throw new Error("no figures returned");
+      // Number(null) is 0, which would be stored as a real zero.
+      if ([s.cnt_1d, s.cnt_7d, s.cnt_30d].some((n) => n == null)) throw new Error("a figure is missing");
       return {
         slug: p.slug,
         name: p.name,
@@ -582,8 +600,8 @@ async function readWeekly() {
   let text;
   try {
     text = await readFile(WEEKLY, "utf8");
-  } catch {
-    return null;
+  } catch (err) {
+    return err.code === "ENOENT" ? null : { unreadable: true };
   }
   try {
     const run = JSON.parse(text);
@@ -594,17 +612,17 @@ async function readWeekly() {
 }
 
 // Each roadmap backup job's record: { job, label, unit, attempt, success, error }. A missing
-// file means the job has never run on this machine (missing: true); a file without an
-// attempt line is unreadable. Neither is treated as a failure of the job itself.
-async function readBackups() {
+// file means the job has never run on this machine (missing: true); a file that is
+// there but cannot be read, or has no attempt line, is unreadable. Neither is treated as a failure of the job itself.
+export async function readBackups() {
   return Promise.all(
     BACKUP_JOBS.map(async (b) => {
       const path = join(BACKUP_DIR, `roadmap-backup-${b.job}.state`);
       let text;
       try {
         text = await readFile(path, "utf8");
-      } catch {
-        return { ...b, path, missing: true };
+      } catch (err) {
+        return { ...b, path, [err.code === "ENOENT" ? "missing" : "unreadable"]: true };
       }
       const rec = {};
       for (const line of text.split("\n")) {
@@ -618,10 +636,7 @@ async function readBackups() {
 }
 
 function agoText(iso, now) {
-  const when = new Date(iso);
-  const days = Math.floor((now - when) / DAY);
-  const ago = days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
-  return `${ago} (<time datetime="${esc(iso)}">${esc(when.toLocaleString("en-GB"))}</time>)`;
+  return `${ago(daysSince(iso, now))} (<time datetime="${esc(iso)}">${esc(new Date(iso).toLocaleString("en-GB"))}</time>)`;
 }
 
 function backupLines(backups, now) {
@@ -638,7 +653,7 @@ function backupLines(backups, now) {
       const last = b.success ? `last success ${agoText(b.success, now)}` : "no success yet";
       const result = b.error
         ? `<strong>⚠ failed</strong> — ${esc(b.error)}`
-        : `<strong>ok</strong>`;
+        : `<strong>${b.success ? "ok" : "result unknown"}</strong>`;
       return `<p class="note">${esc(b.label)}, ${last}; last run ${agoText(b.attempt, now)}:
         ${result}</p>`;
     })
@@ -655,12 +670,8 @@ function weeklyLine(run, now) {
     return `<p class="note">Weekly post: the run record in <code>.stats/weekly-post.json</code>
       could not be read.</p>`;
   }
-  const when = new Date(run.at);
-  const days = Math.floor((now - when) / DAY);
-  const ago = days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
   const mode = run.mode && run.mode !== "publish" ? ` (${esc(run.mode)})` : "";
-  return `<p class="note">Weekly post, last run ${esc(ago)}
-    (<time datetime="${esc(run.at)}">${esc(when.toLocaleString("en-GB"))}</time>)${mode}:
+  return `<p class="note">Weekly post, last run ${agoText(run.at, now)}${mode}:
     <strong>${esc(WEEKLY_LABEL[run.outcome] || run.outcome)}</strong> — ${esc(run.detail || "")}</p>`;
 }
 
@@ -836,7 +847,7 @@ export function compareWeeks(points = []) {
 // for them is the local date.
 function trendSeries(history, trends, now) {
   const todayUtc = dayKey(now);
-  const todayLocal = new Date(now).toLocaleDateString("en-CA");
+  const todayLocal = localDay(now);
   const series = {};
 
   // All-time downloads: each project's newest count on or before the day, so a project whose
@@ -902,14 +913,20 @@ function trendSeries(history, trends, now) {
   return series;
 }
 
+// Until then only a project's newest 100 releases were read. The first full reading of a longer
+// list adds what the older ones had already counted, and nothing in the stored readings can tell
+// that from new downloads. So the figures stand, and the places that show the rise say so.
+const ALL_RELEASES_NOTE =
+  "Counts from before 24 December 2026 left out releases past a project's newest 100. The first reading that includes them shows one rise that is old downloads, not new ones.";
+
 const DAILY_NOTE =
-  "The rise in each project's counter between readings. Downloads from a day with no reading land on the next one. GitHub does not say who downloads, so a rise may be an automated sweep.";
+  `The rise in each project's counter between readings. Downloads from a day with no reading land on the next one. GitHub does not say who downloads, so a rise may be an automated sweep. ${ALL_RELEASES_NOTE}`;
 
 function trendsSection(history, trends, now) {
   const s = trendSeries(history, trends, now);
   const floor = "Only visitors who accepted analytics are counted, so this is a floor, not a total.";
   const charts = [
-    ["downloads", "GitHub downloads, all projects", "The all-time total, from each project's latest count that day."],
+    ["downloads", "GitHub downloads, all projects", `The all-time total, from each project's latest count that day. ${ALL_RELEASES_NOTE}`],
     ["views", "Repo views per day", "Summed over every repository."],
     ["clones", "Repo clones per day", "Summed over every repository."],
     ["obs", "openSUSE downloads per day", "The last-day figure from each day's last check. openSUSE does not say exactly which 24 hours that figure covers."],
@@ -1041,7 +1058,7 @@ const lastSeen = (history, slug) =>
 // window short for any project that couldn't be fetched this run, and report the shortfall as
 // a quiet week. The far end is the reading NEAREST the cut-off rather than the first one past
 // it — snapshots land a few hours apart, and nearest is the smallest error available.
-function windowDownloads(history, slug, days) {
+export function windowDownloads(history, slug, days) {
   const seen = history.snapshots.filter((s) => s.projects[slug]);
   if (seen.length < 2) return null;
   const latest = seen[seen.length - 1];
@@ -1062,6 +1079,7 @@ function windowDownloads(history, slug, days) {
         ? latest.projects[slug].other - anchor.projects[slug].other
         : null,
     covered,
+    days,
     at: Date.parse(latest.at),
   };
 }
@@ -1080,15 +1098,18 @@ function recordSpan(history) {
 // Readings land about a day apart, so the reading nearest a cut-off can sit most of a day from
 // it for every project at once, and that alone is not a short record.
 const isShort = (w, reach) => !w || w.covered < reach - 1;
+// The other way round: after days with no run, the reading nearest a cut-off can lie well before
+// it, and the figure then holds more days than its heading says.
+const isLong = (w) => w.covered > w.days + 1;
 
 // Site-wide downloads over a window, counting only the projects whose record covers the whole
-// of it. Mixing a full fortnight with someone's first three days produces a number that is
-// smaller than the truth and looks exactly like a quiet week.
-function windowTotal(rows, history, days) {
+// of it and little more. Mixing a full fortnight with someone's first three days produces a
+// number that is smaller than the truth and looks exactly like a quiet week.
+export function windowTotal(rows, history, days) {
   const reach = Math.min(days, recordSpan(history));
   const ws = rows
     .map((r) => windowDownloads(history, r.slug, days))
-    .filter((w) => !isShort(w, reach));
+    .filter((w) => !isShort(w, reach) && !isLong(w));
   return ws.length
     ? { count: ws.reduce((s, w) => s + w.count, 0), of: ws.length, all: rows.length }
     : null;
@@ -1117,7 +1138,9 @@ function recentDownloads(rows, history, now) {
     // a lack of interest.
     const note = isShort(w, Math.min(days, span))
       ? `<br><span class="dim">${Math.round(w.covered)} d only</span>`
-      : "";
+      : isLong(w)
+        ? `<br><span class="dim">over ${Math.round(w.covered)} d</span>`
+        : "";
     // A counter can fall — an asset deleted or re-uploaded takes its downloads with it. Say so
     // rather than printing a negative download count and leaving the reader to guess.
     const fell = w.count < 0 ? `<br><span class="dim">an asset was removed</span>` : "";
@@ -1172,7 +1195,9 @@ function recentDownloads(rows, history, now) {
       dashboard didn’t run costs nothing — unlike the repo-traffic archive further down, this
       figure survives a gap. A project watched for less time than the rest carries what its own
       record covers, and is left out of the totals row rather than folded in short: that
-      smaller number is a shorter window, not a quieter one. All time counts every download
+      smaller number is a shorter window, not a quieter one. After days with no run the nearest
+      reading can be older than the column says; that figure carries its real length, and is left
+      out of the totals too. ${ALL_RELEASES_NOTE} All time counts every download
       since the project’s first release, including long before this dashboard existed.</caption>
     <thead><tr><th scope="col">Project</th>
       ${WINDOWS.map(
@@ -1197,20 +1222,19 @@ function trafficSection(rows) {
   const live = rows.filter((r) => r.traffic && !r.traffic.denied);
   if (!live.length) {
     return `<p class="note">Your token can't read traffic for any of these repos. It needs
-      the <strong>repo</strong> scope (classic) or <strong>Administration: read</strong>
+      the <strong>public_repo</strong> scope (classic) or <strong>Administration: read</strong>
       (fine-grained), and you must own or have push access to the repo.</p>`;
   }
   const body = live
-    .sort((a, b) => b.traffic.views - a.traffic.views)
+    .sort((a, b) => (b.traffic.views ?? -1) - (a.traffic.views ?? -1))
     .map(
       (r) => `<tr>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}</th>
-        <td class="n" data-sort="${r.traffic.views}">${num(r.traffic.views)}</td>
-        <td class="n" data-sort="${r.traffic.uniques}">${num(r.traffic.uniques)}</td>
-        <td class="n" data-sort="${r.traffic.clones}">${num(r.traffic.clones)}</td>
-        <td class="n" data-sort="${r.traffic.cloneUniques}">${num(r.traffic.cloneUniques)}</td>
+        ${["views", "uniques", "clones", "cloneUniques"].map((k) => countCell(r.traffic[k])).join("")}
         <td class="ref">${
-          r.traffic.referrers.length
+          !r.traffic.referrers
+            ? NO_DATA
+            : r.traffic.referrers.length
             ? r.traffic.referrers
                 .map((f) => `${esc(f.referrer)} <span class="dim">${num(f.count)}</span>`)
                 .join("<br>")
@@ -1238,20 +1262,22 @@ function trafficSection(rows) {
 
 const ARCHIVE_WINDOW = 14;
 
+// Each traffic figure, and what the page calls it.
+const TRAFFIC_KEYS = { views: "views", uniques: "visitors", clones: "clones", cloneUniques: "cloners" };
+
 // Sum one project's archived buckets across a date window, counting only the days actually
-// recorded. A missing day is a gap — the dashboard wasn't run, or GitHub didn't answer — and
+// recorded, for each figure on its own: GitHub can report a day's clones and not its views. A missing day is a gap — the dashboard wasn't run, or GitHub didn't answer — and
 // folding it in as a zero would understate the window and read the next run's recovery as a
 // spike. Same discipline the download snapshots keep.
-function windowSum(bucket, from, to) {
-  const out = { views: 0, uniques: 0, clones: 0, cloneUniques: 0, days: 0 };
+export function windowSum(bucket, from, to) {
+  const out = Object.fromEntries(Object.keys(TRAFFIC_KEYS).map((k) => [k, { total: 0, days: 0 }]));
   for (let t = from; t <= to; t += DAY) {
     const d = bucket[dayKey(t)];
-    if (!d) continue;
-    out.days += 1;
-    out.views += d.views || 0;
-    out.uniques += d.uniques || 0;
-    out.clones += d.clones || 0;
-    out.cloneUniques += d.cloneUniques || 0;
+    for (const k of Object.keys(out)) {
+      if (d?.[k] == null) continue;
+      out[k].days += 1;
+      out[k].total += d[k];
+    }
   }
   return out;
 }
@@ -1297,25 +1323,25 @@ function archiveTraffic(rows, history, now) {
       cur: windowSum(k.bucket, curFrom, end),
       prev: windowSum(k.bucket, prevFrom, prevTo),
     }))
-    .sort((a, b) => b.cur.views - a.cur.views)
+    .sort((a, b) => (b.cur.views.days ? b.cur.views.total : -1) - (a.cur.views.days ? a.cur.views.total : -1))
     .map(({ r, bucket, cur, prev }) => {
       const own = Object.keys(bucket).sort();
       // Two windows covering a different number of days can't be set against each other: the
       // shorter one reads as a quiet fortnight, so the change would report a trend that is
       // really a hole in the record. Say nothing rather than something untrue.
-      const fair = cur.days > 0 && cur.days === prev.days;
+      const keys = Object.keys(TRAFFIC_KEYS);
+      const fair = (key) => cur[key].days > 0 && cur[key].days === prev[key].days;
+      const unfair = keys.filter((key) => !fair(key));
+      const which = unfair.length < keys.length ? ` for ${unfair.map((k) => TRAFFIC_KEYS[k]).join(", ")}` : "";
+      const note = unfair.length ? ` · no comparison${which}` : "";
       const cell = (key) =>
-        cur.days === 0
-          ? `<td class="n" data-sort="-1"><span class="dim">no data</span></td>`
-          : `<td class="n" data-sort="${cur[key]}">${num(cur[key])}${
-              fair ? deltaLine(cur[key], prev[key]) : ""
-            }</td>`;
+        countCell(cur[key].days ? cur[key].total : null, (n) => num(n) + (fair(key) ? deltaLine(n, prev[key].total) : ""));
       return `<tr>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}</th>
-        ${["views", "uniques", "clones", "cloneUniques"].map(cell).join("")}
-        <td class="n">${sparkline(own.map((d) => bucket[d].views || 0))}</td>
+        ${keys.map(cell).join("")}
+        <td class="n">${sparkline(own.map((d) => bucket[d].views).filter((v) => v != null))}</td>
         <td class="n" data-sort="${own.length}">${own.length} d<br>
-          <span class="dim">since ${dayLabel(own[0])}${fair ? "" : " \u00b7 no comparison"}</span></td>
+          <span class="dim">since ${dayLabel(own[0])}${note}</span></td>
       </tr>`;
     })
     .join("");
@@ -1333,8 +1359,10 @@ function archiveTraffic(rows, history, now) {
     `<table class="tbl sortable" data-table="traffic-archive">
     <caption>The ${ARCHIVE_WINDOW} days to ${dayLabel(span[span.length - 1])}, from your own
       archive, set against the ${ARCHIVE_WINDOW} before them. A change is shown only where both windows recorded the
-      same number of days — otherwise the older one is short of data, not short of visitors,
-      and the row says so. Trend is every day held for that project, gaps closed up.</caption>
+      same number of days for that figure — otherwise the older one is short of data, not short
+      of visitors, and the row says so. Visitors and Cloners here are each day's count added up,
+      so somebody who came on three days counts three times. Trend is every day held for that
+      project, gaps closed up.</caption>
     <thead><tr><th scope="col">Project</th>
       <th scope="col" class="n" aria-sort="descending">Views</th>
       <th scope="col" class="n">Visitors</th><th scope="col" class="n">Clones</th>
@@ -1353,7 +1381,7 @@ function activityTable(rows, now) {
   // and the order it keeps when the script never runs. A reader's own choice is remembered
   // client-side and replaces this on load; see the sort block in JS.
   const body = [...rows]
-    .sort((a, b) => b.stars - a.stars)
+    .sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1))
     .map((r) => {
       const commitAge = daysSince(r.pushedAt, now);
       const relAge = daysSince(r.latestAt, now);
@@ -1364,11 +1392,7 @@ function activityTable(rows, now) {
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}${
         r.archived ? ' <span class="flag">archived</span>' : ""
       }</th>
-        <td class="n" data-sort="${r.stars}">${quiet(r.stars)}</td>
-        <td class="n" data-sort="${r.forks}">${quiet(r.forks)}</td>
-        <td class="n" data-sort="${r.watchers}">${quiet(r.watchers)}</td>
-        <td class="n" data-sort="${r.issues}">${quiet(r.issues)}</td>
-        <td class="n" data-sort="${r.prs}">${quiet(r.prs)}</td>
+        ${[r.stars, r.forks, r.watchers, r.issues, r.prs].map((n) => countCell(n, quiet)).join("")}
         <td class="n" data-sort="${esc(r.latestTag || "")}">${
         r.latestTag ? esc(r.latestTag) : '<span class="dim">none</span>'
       }</td>
@@ -1420,6 +1444,7 @@ function duration(seconds) {
 // published before GA recorded anything has an unknown first week, never a zero one; a post
 // younger than a week says how many days its figure covers.
 function blogTable(posts, pv, now) {
+  if (!posts) return `<p class="note">The posts in <code>src/posts/</code> could not be read, so none are listed here.</p>`;
   if (!posts.length) return `<p class="note">No blog posts yet.</p>`;
   if (!pv || pv.error) {
     return `<p class="note">Blog readership could not be read${
@@ -1485,12 +1510,14 @@ function clicksTable(clicks, projects) {
   const bySlug = new Map(projects.map((p) => [p.slug, p.name]));
   // GA returns one row per page per day; a page's clicks are the sum of its days.
   const perPage = {};
-  for (const r of clicks.rows) perPage[r.pagePath] = (perPage[r.pagePath] || 0) + r.eventCount;
+  // Both /p/<slug> and /p/<slug>.html reach a project's page, so they are summed by its name.
+  for (const r of clicks.rows) {
+    const slug = /^\/p\/([^/]+?)(?:\.html)?$/.exec(r.pagePath)?.[1];
+    const label = bySlug.get(slug) || r.pagePath;
+    perPage[label] = (perPage[label] || 0) + r.eventCount;
+  }
   const rows = Object.entries(perPage)
-    .map(([path, n]) => {
-      const slug = /^\/p\/([^/]+?)(?:\.html)?$/.exec(path)?.[1];
-      return { label: bySlug.get(slug) || path, n };
-    })
+    .map(([label, n]) => ({ label, n }))
     .sort((a, b) => b.n - a.n);
   if (!rows.length) {
     return `<p class="note">No Download clicks in the last ${clicks.days} days. Counting
@@ -1752,7 +1779,7 @@ export function attentionItems(rows, health) {
         `<strong>${esc(b.label)} failed</strong>: ${esc(b.error.replace(/\.$/, ""))}. Last success:
          ${b.success ? esc(new Date(b.success).toLocaleString("en-GB")) : "never"}.`,
         `clear that, then run <code>systemctl --user start ${esc(b.unit)}.service</code>.`);
-    } else if (Date.now() - new Date(b.success) > BACKUP_STALE) {
+    } else if (Date.now() - new Date(b.success || b.attempt) > BACKUP_STALE) {
       add(true, 4, 1, [`backup:${b.job}:stale`],
         `<strong>${esc(b.label)} has not run for over two days</strong> — check
          <code>systemctl --user status ${esc(b.unit)}.timer</code>.`);
@@ -1792,6 +1819,15 @@ export function attentionItems(rows, health) {
       "the Visitors tab says what to check."
     );
   }
+  // Lists that could not be read, so a tile or a tab showing none is not taken for "none open".
+  const all = [...rows, ...(health.unreleased || [])];
+  const unread = all.filter((x) => x.issuesOk === false || x.upstreamPrs === null);
+  if (unread.length) {
+    add(true, 9, unread.length, unread.map((r) => `lists:${r.slug}`),
+      `<strong>Open issues and pull requests could not be read</strong> for
+       ${unread.map((r) => esc(r.name)).join(", ")}, so any there are missing from this page.`,
+      "press Refresh now in a few minutes; if it stays, check <code>gh auth status</code>.");
+  }
   if (health.noShots.length) {
     add(
       false,
@@ -1820,7 +1856,6 @@ export function attentionItems(rows, health) {
   // others have sent to the project wait on you, and a fork's own sent to the original wait
   // on its maintainer.
   const prLinks = (list) => list.map((x) => link(x.url, `#${x.n} ${x.title}`)).join("; ");
-  const all = [...rows, ...(health.unreleased || [])];
   for (const r of all.filter((x) => x.issueList.length)) {
     add(null, 0, r.issueList.length, [`issue:${r.slug}`],
       `<strong>${esc(r.name)}</strong> has ${r.issueList.length} open issue(s) logged:
@@ -1845,9 +1880,10 @@ export function attentionItems(rows, health) {
 // reported nothing either way, so its download and release-file keys are carried over rather
 // than dropped: a failed fetch must not read as a fix, the same discipline the download
 // snapshots keep.
-function updateAttention(history, items, rows, now) {
+export function updateAttention(history, items, rows, now) {
   const prev = history.attention || {};
   const fetched = new Set(rows.filter((r) => r.ok).map((r) => r.slug));
+  const listFailed = new Set(rows.filter((r) => r.issuesOk === false).map((r) => r.slug));
   const searchFailed = new Set(rows.filter((r) => r.ok && r.upstreamPrs === null).map((r) => r.slug));
   // A push result that could not be read (or was skipped, logged out) is not a fixed build.
   const pushFailed = new Set(rows.filter((r) => !r.push || r.push.error).map((r) => r.slug));
@@ -1856,6 +1892,7 @@ function updateAttention(history, items, rows, now) {
   for (const [key, at] of Object.entries(prev)) {
     const [kind, slug] = key.split(":");
     if (["dl-lost", "dl-never", "extra", "issue", "pr", "pr-up", "nofiles", "ci"].includes(kind) && !fetched.has(slug)) next[key] ??= at;
+    if (["issue", "pr"].includes(kind) && listFailed.has(slug)) next[key] ??= at;
     if (kind === "pr-up" && searchFailed.has(slug)) next[key] ??= at;
     if (kind === "ci" && pushFailed.has(slug)) next[key] ??= at;
   }
@@ -1958,15 +1995,23 @@ const QUEUE_BODY = `<p class="note" id="queue-off">This list is read live, so it
       <div id="queue-list"></div>
     </div>`;
 
-function page({ rows, history, trends, base, health, projects, now, elapsed, ga, propertyId, posts, postViews, clicks, obs }) {
+export function page({ rows, history, trends, base, health, projects, now, elapsed, ga, propertyId, posts, postViews, clicks, obs }) {
   const ok = rows.filter((r) => r.ok);
   const grand = ok.reduce((s, r) => s + r.total, 0);
-  const stars = ok.reduce((s, r) => s + r.stars, 0);
-  const views = ok.reduce((s, r) => s + (r.traffic?.views || 0), 0);
+  // A tile's figure is the sum of what was read, and says how many projects are missing from it.
+  const summed = (get) => {
+    const known = ok.map(get).filter((n) => n != null);
+    const missing = ok.length - known.length;
+    return {
+      value: known.length ? num(known.reduce((s, n) => s + n, 0)) : "—",
+      sub: missing ? `${missing} project${missing === 1 ? "" : "s"} not read` : "",
+    };
+  };
+  const stars = summed((r) => r.stars);
+  const views = summed((r) => r.traffic?.views);
   // Say "earlier today" rather than rounding a 40-minute-old baseline up to "1 day ago".
-  const baseGap = base ? now - Date.parse(base.at) : null;
-  const baseAge =
-    baseGap == null ? null : baseGap < DAY ? "earlier today" : ago(Math.round(baseGap / DAY));
+  const baseDays = base ? daysSince(base.at, now) : null;
+  const baseAge = baseDays == null ? null : baseDays === 0 ? "earlier today" : ago(baseDays);
   // Only projects whose record covers the whole week; the tile says so when that isn't all
   // of them, because a total quietly missing a project reads as a quiet week.
   const week = windowTotal(rows, history, 7);
@@ -1974,12 +2019,17 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
   const repos = [...ok, ...(health.unreleased || [])];
   const count = (key) => repos.reduce((s, r) => s + (r[key]?.length || 0), 0);
   const upstream = count("upstreamPrs");
+  // A repo whose open list could not be read adds nothing to the count, so the tile says so.
+  const unread = repos.filter((r) => r.issuesOk === false).length;
+  const listTile = (key) => (unread && unread === repos.length ? "—" : num(count(key)));
+  const listSub = unread ? `${unread} repo${unread === 1 ? "" : "s"} not read` : "";
+  const subs = (...parts) => parts.filter(Boolean).join(" · ");
   const series = trendSeries(history, trends, now);
   const spark = (key) =>
     sparkline((series[key] || []).slice(-30).map((p) => p.value).filter((v) => v != null));
   // Each tile opens the tab that explains it; without the script it is a jump to that heading.
   const tiles = [
-    ["Total downloads", num(grand), base ? delta(grand, sumOf(base, osTotal)) : "", "dl", spark("downloads")],
+    ["Total downloads", num(grand), base ? deltaSince(ok, base, (r) => r.total, osTotal) : "", "dl", spark("downloads")],
     [
       "Downloads (7d)",
       week ? num(week.count) : "—",
@@ -1987,11 +2037,11 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
       "dl",
       spark("dlDaily"),
     ],
-    ["Stars", num(stars), base ? delta(stars, sumOf(base, "stars")) : "", "act"],
-    ["Repo views (14d)", hasToken ? num(views) : "—", "", "tr", spark("views")],
+    ["Stars", stars.value, subs(base ? deltaSince(ok, base, (r) => r.stars, (p) => p.stars) : "", stars.sub), "act"],
+    ["Repo views (14d)", hasToken ? views.value : "—", hasToken ? views.sub : "", "tr", spark("views")],
     ["Projects", String(projects.length), `${health.byStatus.live || 0} live`, "proj"],
-    ["Open issues", num(count("issueList")), "", "att"],
-    ["Open PRs", num(count("prList")), upstream ? `+${upstream} of yours upstream` : "", "att"],
+    ["Open issues", listTile("issueList"), listSub, "att"],
+    ["Open PRs", listTile("prList"), subs(upstream ? `+${upstream} of yours upstream` : "", listSub), "att"],
   ]
     .map(
       ([label, value, sub, tab, line = ""]) =>
@@ -2225,7 +2275,7 @@ function overviewSection({ rows, ok, history, base, baseAge, health, now, ga, ob
         .map(
           (x) => `<li><span class="bars__name">${esc(x.r.name)}</span>
           <span class="bars__track" aria-hidden="true"><span style="width:${share(x.w.count, topWeek)}"></span></span>
-          <span class="bars__value">${num(x.w.count)}${isShort(x.w, Math.min(7, span)) ? ` <span class="dim">(${Math.round(x.w.covered)} d)</span>` : ""}</span>
+          <span class="bars__value">${num(x.w.count)}${isShort(x.w, Math.min(7, span)) || isLong(x.w) ? ` <span class="dim">(${Math.round(x.w.covered)} d)</span>` : ""}</span>
           ${swept(x) ? `<span class="bars__note">+${num(x.w.other)} other files too</span>` : ""}</li>`
         )
         .join("")}</ul>
@@ -2344,7 +2394,7 @@ function projectsSection(rows, history, obs, now) {
       const windowed = (w) => (w ? (w.count < 0 ? `−${num(-w.count)}` : num(w.count)) : '<span class="dim">no data</span>');
       const o = obsOf[r.slug];
       return `<article class="pcard" data-name="${esc(r.name.toLowerCase())}" data-total="${r.total}" data-week="${w7?.count ?? -1}"
-        data-stars="${r.stars}" data-rel="${r.latestAt ? Date.parse(r.latestAt) : 0}" data-commit="${r.pushedAt ? Date.parse(r.pushedAt) : 0}">
+        data-stars="${r.stars ?? -1}" data-rel="${r.latestAt ? Date.parse(r.latestAt) : 0}" data-commit="${r.pushedAt ? Date.parse(r.pushedAt) : 0}">
         <header class="pcard__head"><h3>${siteLink}</h3>
           ${statusPill(r.project?.status)}${r.archived ? '<span class="flag">archived</span>' : ""}
           <span class="pcard__ver">${r.latestTag ? esc(r.latestTag) : '<span class="dim">no release</span>'}</span></header>
@@ -2357,13 +2407,13 @@ function projectsSection(rows, history, obs, now) {
         ${osShare(r.downloads)}
         <dl class="facts facts--tight">
           <div><dt>Released</dt><dd>${age(r.latestAt)}</dd></div>
-          <div><dt>Last commit</dt><dd>${age(r.pushedAt)}</dd></div>
-          <div><dt>Repo views, 14 days</dt><dd>${r.traffic ? num(r.traffic.views) : '<span class="dim">no data</span>'}</dd></div>
+          <div><dt>Last commit</dt><dd>${orNoData(r.pushedAt, age)}</dd></div>
+          <div><dt>Repo views, 14 days</dt><dd>${orNoData(r.traffic?.views)}</dd></div>
           ${o?.d30 != null ? `<div><dt>openSUSE, 30 days</dt><dd>${num(o.d30)}</dd></div>` : ""}
-          ${r.stars || r.forks ? `<div><dt>Stars · forks</dt><dd>${num(r.stars)} · ${num(r.forks)}</dd></div>` : ""}
+          ${r.stars == null || r.stars || r.forks ? `<div><dt>Stars · forks</dt><dd>${orNoData(r.stars, () => `${num(r.stars)} · ${num(r.forks)}`)}</dd></div>` : ""}
           ${
-            r.issueList.length || r.prList.length
-              ? `<div><dt>Issues · pull requests</dt><dd>${num(r.issueList.length)} · ${num(r.prList.length)}</dd></div>`
+            r.issuesOk === false || r.issueList.length || r.prList.length
+              ? `<div><dt>Issues · pull requests</dt><dd>${r.issuesOk === false ? NO_DATA : `${num(r.issueList.length)} · ${num(r.prList.length)}`}</dd></div>`
               : ""
           }
         </dl>
@@ -2423,10 +2473,14 @@ function osTotal(p) {
   return OS_KEYS.reduce((s, k) => s + (p?.[k] || 0), 0);
 }
 
-// `pick` is a field name, or a function for a figure that has to be derived (osTotal).
-function sumOf(snapshot, pick) {
-  const get = typeof pick === "function" ? pick : (p) => p[pick] || 0;
-  return Object.values(snapshot.projects).reduce((s, p) => s + get(p), 0);
+// The change in one figure since the baseline, over the projects both hold it for. One missing
+// from either side would otherwise show its whole figure as a gain or a fall.
+export function deltaSince(rows, base, now, then) {
+  const pairs = rows
+    .map((r) => [now(r), base.projects[r.slug] && then(base.projects[r.slug])])
+    .filter(([a, b]) => a != null && b != null);
+  const sum = (i) => pairs.reduce((s, p) => s + p[i], 0);
+  return delta(sum(0), sum(1));
 }
 
 function obsTable(obs) {
@@ -3870,7 +3924,8 @@ export async function generate() {
     try {
       rows.push(await collectProject(p));
     } catch (err) {
-      console.warn(`! ${p.slug}: stats fetch failed (${err.message}) — skipped`);
+      console.warn(`! ${p.slug}: stats fetch failed (${err.message}) — shown as no data`);
+      rows.push({ slug: p.slug, name: p.name, repo: p.repo, project: p, ok: false, total: 0 });
     }
   }
   rows.sort((a, b) => b.total - a.total);
@@ -3895,8 +3950,12 @@ export async function generate() {
   // local copy matches Google for that window rather than drifting from it.
   const ga = await collectAnalytics(propertyId);
   if (propertyId && !ga) console.warn(`! Google Analytics: ${gaError} — visitor figures skipped`);
-  const posts = await loadPosts(join(ROOT, "src/posts"));
-  const postViews = posts.length
+  // The site build stops on a bad post; here it costs only the blog table. null is "not read".
+  const posts = await loadPosts(join(ROOT, "src/posts")).catch((err) => {
+    console.warn(`! Blog posts could not be read (${err.message}) — table skipped`);
+    return null;
+  });
+  const postViews = posts?.length
     ? await collectPostViews(propertyId, posts[posts.length - 1].dateISO)
     : null;
   if (postViews?.error) console.warn(`! Blog readership: ${postViews.error} — table skipped`);
@@ -3915,6 +3974,9 @@ export async function generate() {
   // The first open imports history.json, which is never written again; a database that cannot
   // be read throws here and stops the run rather than starting again from empty.
   await mkdir(OUT, { recursive: true });
+  // The page names private repos' issues, so other accounts on this machine may not open the
+  // folder. mkdir's own mode would leave a folder that is already there as it is.
+  await chmod(OUT, 0o700);
   const store = openStore(OUT, { importFrom: HISTORY });
   let history;
   let trends;

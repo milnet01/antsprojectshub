@@ -61,8 +61,10 @@ by calling `generate()` itself.
   makes every figure a floor rather than a total.
 
 - **A failed fetch is never recorded as zero.** Rate-limited or errored projects are shown
-  as "no data", excluded from totals, and kept out of the store. Keep this discipline in new
-  metrics.
+  as "no data", excluded from totals, and kept out of the store. Where only one of a
+  project's calls failed, its figures alone are null: stored as NULL, printed by
+  `countCell()` or `orNoData()`, and counted as "not read" on a tile. Never pass a figure that can
+  be null to `num()`, which prints a zero. Keep this discipline in new metrics.
 
 - **The token is resolved per run, never once per process.** `resolveAuth()` in
   `lib/github.mjs` re-checks while unauthenticated and caches success; `generate()` calls it
@@ -220,7 +222,8 @@ by calling `generate()` itself.
 
 `npm test` covers the stats dashboard — the port contract in
 `.claude/rules/stats-dashboard.md`, the history store and its charts
-(`test/store.test.mjs`), the Google Analytics reader's dates (`test/ga.test.mjs`), and the Builds tab's file and alarm judgements
+(`test/store.test.mjs`), the Google Analytics reader's dates (`test/ga.test.mjs`), what the page and the store say
+when a read failed (`test/dashboard.test.mjs`), and the Builds tab's file and alarm judgements
 (`test/builds.test.mjs`), plus the release-file and side-release rules it shares with
 the site build (`test/releases.test.mjs`). It uses `node --test` and Python's `unittest`;
 the rest of the site build has no tests. It runs in the pre-push gate, **not in CI**.

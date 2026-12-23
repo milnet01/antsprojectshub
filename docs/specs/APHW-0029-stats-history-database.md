@@ -125,7 +125,7 @@ in `ga_read` for that table with no row is a zero; a day not listed is a gap.
 transaction:
 
 - **GitHub:** one `gh_snapshot` row per project whose fetch succeeded
-  (`r.ok`). Traffic rows are upserted column by column, so a clones-only
+  (`r.ok`). A figure in it whose own call failed is NULL. Traffic rows are upserted column by column, so a clones-only
   bucket keeps its stored views.
 - **openSUSE:** one `obs_snapshot` row per `collectObs()` result carrying
   `d1`, `d7` and `d30`. An `error`, `uncounted` or `shared` result writes
@@ -217,11 +217,13 @@ cannot run yet.
   *Breaks when:* any write to `HISTORY` survives the change.
 
 - **INV-3** — A failed fetch is never stored. A row with `ok: false`, a
-  `null` GA result and an errored openSUSE package each write no row.
+  `null` GA result and an errored openSUSE package each write no row. Where the
+  releases were read and another call failed, that call's figures are NULL.
   *Test:* `test/store.test.mjs`, "a failed fetch writes nothing" — one run
   with one failed and one good project; the failed slug has no `gh_snapshot`
-  row.
-  *Breaks when:* a failed project is stored with zeros.
+  row. And `test/dashboard.test.mjs`, "a figure whose call failed is no data,
+  never zero, in the store too" — the repo call, then the issues call, fails.
+  *Breaks when:* a failed project, or one figure of it, is stored as zero.
 
 - **INV-4** — Re-reading a GA day overwrites it; a day outside the read
   window keeps its value.
@@ -295,7 +297,7 @@ cannot run yet.
 ## 7. Tests
 
 `test/store.test.mjs`, run by `npm test` (`node --test test/*.test.mjs`) in
-the pre-push gate. Each test uses a database in a fresh temporary directory,
+the pre-push gate, with `test/dashboard.test.mjs` for INV-3's second test. Each test uses a database in a fresh temporary directory,
 never `.stats/`. It locks INV-1, INV-3, INV-4, INV-5, INV-6, INV-7, INV-8 and
 INV-10, by the tests named in §10. INV-2 and INV-9 are the grep commands in
 §5. Each test must be seen failing against a stub
@@ -329,7 +331,7 @@ store before the real one is written.
 |------|----------------------|
 | INV-1 | `test/store.test.mjs` "imports history.json once" |
 | INV-2 | **nothing** automatic — the grep in §5, run by hand |
-| INV-3 | `test/store.test.mjs` "a failed fetch writes nothing" |
+| INV-3 | `test/store.test.mjs` "a failed fetch writes nothing"; `test/dashboard.test.mjs` "a figure whose call failed is no data, never zero, in the store too" |
 | INV-4 | `test/store.test.mjs` "GA days are overwritten, not added" |
 | INV-5 | `test/store.test.mjs` "no snapshot cap" |
 | INV-6 | `test/store.test.mjs` "an unreadable store is never replaced" |
