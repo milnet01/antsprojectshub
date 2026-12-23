@@ -23,7 +23,7 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
-- **Album Builder's page covers 1.3.0: a mini player, playlists that fill themselves, favourites, and a Windows installer that updates itself.** Its Linux download button is back.
+- **Album Builder's page covers 1.3.0: a mini player, playlists that fill themselves, favourites, and a Windows installer that updates itself.** Its Linux download button is back, and it has three new pictures.
 
 - **LottoTracker's page plays a new trailer, made for version 1.2.0.** It says the app is for South Africa and Standard Bank, and how to help add another South African bank.
 

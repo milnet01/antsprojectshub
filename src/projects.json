@@ -373,7 +373,11 @@
         },
         {
           "src": "shots/album-builder-player.png",
-          "alt": "Album Builder's Player tab in a dark theme, with an invented library. On the left, a searchable library lists ten songs by title and artist. In the middle is the song \"Paper Boats\" by Harbour Lights, with its colourful fractal cover art above the title, and playback controls, a time readout and a volume slider along the bottom. On the right is a lyrics panel, and below it Up Next and Playlists tabs, with Up Next showing \"Nothing queued\"."
+          "alt": "Album Builder's Player tab in a dark theme, with an invented library. On the left, a searchable library lists ten songs, each with a heart that is filled for favourites. In the middle is the song \"Lanterns on the Water\" by Harbour Lights, with its colourful fractal cover art above the title, a filled heart below it, and playback controls along the bottom. On the right is a lyrics panel, and below it the Playlists tab, listing five that fill themselves: Favourites, Recently played, Most played, Never played and Recently added, with a New smart button above."
+        },
+        {
+          "src": "shots/album-builder-mini.png",
+          "alt": "The mini player: a small, wide strip with the cover art, the song \"Paper Boats\" by Harbour Lights and a progress bar on the left, then back, pause and next buttons, a volume slider, a heart, a pin that is switched on, and a button to bring the full window back."
         },
         {
           "src": "shots/album-builder-player-arabic.png",
