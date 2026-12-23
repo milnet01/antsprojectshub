@@ -304,8 +304,8 @@ export async function collectProject(p) {
 
 // Everything the page says about a project's newest release, from its releases, newest first.
 // Both the full run and the builds watch use it, so a tag never arrives without the rest.
-// `was` is what the last read made of the same project. The watch reads one page, so a file only
-// an older release had is known to it from there.
+// `was` is what the last read made of the same project, for a `releases` that stops short of the
+// oldest: a file only an older release had is known from there.
 export function releaseFields(p, releases, was = {}) {
   const latest = pickLatestRelease(releases);
   const ships = (r, pl) => Boolean(pickAsset(r.assets || [], pl, p.assetMatch));
@@ -3975,7 +3975,10 @@ export async function rereadBuilds(repos, get) {
     ]);
     if (push.error) console.warn(`! ${r.slug}: builds watch could not read the push (${push.error})`);
     else r.push = push;
-    if (relRes.ok && Array.isArray(relRes.data)) Object.assign(r, releaseFields(r.project, appReleases(relRes.data), r));
+    // A page short of full is every release there is, so nothing is carried over from before:
+    // a release since withdrawn would otherwise pass for an earlier one that had its file.
+    if (relRes.ok && Array.isArray(relRes.data))
+      Object.assign(r, releaseFields(r.project, appReleases(relRes.data), relRes.data.length === 100 ? r : {}));
   }
 }
 

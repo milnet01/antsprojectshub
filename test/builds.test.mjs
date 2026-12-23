@@ -95,9 +95,16 @@ test("the watch clears a lost file once it is attached, and never blames a new t
 
 test("the watch keeps a loss whose evidence is on a page of releases it does not read", async () => {
   const r = watched([release("v2", ["a.AppImage"]), release("v1", ["a.exe"])]);
-  await rereadBuilds([r], answering([release("v2", ["a.AppImage"])]));
+  const fullPage = [release("v2", ["a.AppImage"]), ...Array.from({ length: 99 }, (_, i) => release(`v1.${i}`, ["a.AppImage"]))];
+  await rereadBuilds([r], answering(fullPage));
   assert.deepEqual(r.lostAssets, ["win"]);
   assert.equal(r.filesBefore, true);
+});
+
+test("a withdrawn first release is not taken for an earlier release that had its file", async () => {
+  const r = watched([release("v1", ["a.exe"])]);
+  await rereadBuilds([r], answering([release("v2", ["a.AppImage"])]));
+  assert.deepEqual([r.lostAssets, r.filesBefore], [[], false]);
 });
 
 test("a push that could not be read is tried again on the next pass", async (t) => {
