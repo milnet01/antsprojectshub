@@ -259,6 +259,9 @@ setInterval(() => {
       if (r.changed) log(`builds watch: ${r.changed} repo(s) changed — page rewritten (${r.calls.spent} charged call(s), ${r.calls.free} unchanged)`);
       announce(r.alarms, r.repos);
       post(r.repos);
+      // Not returned: the full run waits for this pass to end. It writes this server's page last,
+      // which makes it the newest again, so this does not ask twice.
+      if (r.stale) refresh("a newer page on disk").catch(() => {});
     })
     .catch((err) => log(`builds watch failed: ${err.message}`))
     .finally(() => {

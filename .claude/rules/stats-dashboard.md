@@ -106,7 +106,8 @@ by calling `generate()` itself.
   `ghCached`, whose unchanged (304) answers are not charged; keep the watch on it, never
   on `ghRequest`. It updates the last full run's repos in place, rewrites the page when what
   Builds says of a repo changed (a release's first hour ending counts), and stores nothing.
-  It leaves alone a page newer than its own, written by a run started by hand. Everything said of
+  It leaves alone a page newer than its own, written by a run started by hand, and `serve.mjs` then
+  makes one full run, so the watch is not shut out until the next day's. Everything said of
   the newest release comes from `releaseFields()`, which the full run uses too. A failed read
   keeps the repo's previous figures, and is tried again on the next pass. The open page polls
   `GET /updated`. On its first answer, and when the page's write time changes, it fetches the new page and swaps in

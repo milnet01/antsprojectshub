@@ -3992,13 +3992,14 @@ export async function watchBuilds() {
   const shown = last.repos.map((r) => buildsShown(r, now));
   let changed = shown.filter((s, i) => s !== last.shown[i]).length;
   // A run started by hand (npm run stats) writes the page from its own process. Its page is
-  // newer than the figures held here, so it stands until the next full run.
-  if (changed && (await pageTime()) > last.written) changed = 0;
+  // newer than the figures held here, so it is left alone, and `stale` asks for a full run.
+  const stale = (await pageTime()) > last.written;
+  if (stale) changed = 0;
   if (changed) {
     last.written = await writePage(page(last.args));
     last.shown = shown;
   }
-  return { changed, calls, alarms: buildAlarms(last.repos, now), repos: last.repos };
+  return { changed, stale, calls, alarms: buildAlarms(last.repos, now), repos: last.repos };
 }
 
 export async function generate() {
