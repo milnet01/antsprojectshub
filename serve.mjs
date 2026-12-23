@@ -11,7 +11,9 @@
 //     issue, pull request, failed build or lost release file (lib/inbox.mjs)
 //
 // LOCAL ONLY, like everything else in .stats/: the listener binds to 127.0.0.1, so it is
-// reachable from this machine and nowhere else — not the local network, not the internet.
+// reachable from this machine and nowhere else — not the local network, not the internet. A page
+// open in this machine's browser is on this machine too, so a request must also name this server
+// as its host, and a POST must not come from another site.
 // Nothing here is ever part of the published site.
 //
 //   node serve.mjs                 → http://127.0.0.1:4321
@@ -26,9 +28,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { generate, watchBuilds, BUILDS_SECONDS } from "./stats.mjs";
-import { resolveAuth } from "./lib/github.mjs";
+import { ghRequest, resolveAuth } from "./lib/github.mjs";
 import { resolvePort } from "./lib/port.mjs";
 import { deliver } from "./lib/inbox.mjs";
+import { newNotices, noticeText, retryMinutes } from "./lib/notices.mjs";
 import { readDone, readQueue } from "./lib/queue.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -44,6 +47,8 @@ try {
 }
 const REFRESH_HOURS = Number(process.env.STATS_REFRESH_HOURS) || 24;
 const AUTH_WAIT_MIN = Number(process.env.STATS_AUTH_WAIT_MINUTES ?? 15);
+// Node runs a timer longer than this (about 24 days) at once, over and over.
+const every = (ms) => Math.min(ms, 2 ** 31 - 1);
 
 const TYPES = {
   ".html": "text/html",
@@ -68,18 +73,16 @@ const log = (msg) => console.log(`[${stamp()}] ${msg}`);
 // first run only records what is already wrong: a restart must not replay every known fault,
 // and the dashboard lists them anyway. notify-send missing or failing is logged and ignored.
 let announced = null;
-function announce(alarms) {
+function announce(alarms, repos) {
   if (!alarms) return;
-  const keys = new Set(alarms.map((a) => a.key));
-  if (announced) {
-    for (const a of alarms.filter((x) => !announced.has(x.key))) {
-      log(`notice: ${a.title}`);
-      execFile("notify-send", ["--app-name=Ants stats", "--icon=dialog-warning", a.title, a.body], (err) => {
-        if (err) log(`notify-send failed: ${err.message}`);
-      });
-    }
+  const { fresh, held } = newNotices(announced, alarms, repos);
+  for (const a of fresh) {
+    log(`notice: ${a.title}`);
+    execFile("notify-send", ["--app-name=Ants stats", "--icon=dialog-warning", a.title, noticeText(a.body)], (err) => {
+      if (err) log(`notify-send failed: ${err.message}`);
+    });
   }
-  announced = keys;
+  announced = held;
 }
 
 // Inbox notes, one pass at a time: two passes reading and writing the sent-list together could
@@ -97,6 +100,8 @@ function post(repos) {
 // watch pass due while a full run is going is skipped: the full run reads everything it would.
 let inFlight = null;
 let watching = null;
+let retry = null;
+let failures = 0; // runs in a row that read no project at all
 function refresh(reason) {
   if (inFlight) return inFlight;
   log(`refreshing (${reason})`);
@@ -111,7 +116,16 @@ function refresh(reason) {
       const mb = (n) => Math.round(n / 1048576);
       const m = process.memoryUsage();
       log(`done — ${r.ok}/${r.total} projects (memory: ${mb(m.heapUsed)} MB in use of ${mb(m.heapTotal)} MB heap, ${mb(m.rss)} MB total)`);
-      announce(r.alarms);
+      // Nothing at all could be read: the network or GitHub is away, or the login no longer
+      // works. The next scheduled run is a day off, so try sooner, less often each time. Such a
+      // run hands back no alarms and no repos, so nothing is announced or posted.
+      clearTimeout(retry);
+      if (r.total && !r.ok) {
+        const wait = retryMinutes(++failures);
+        log(`no project could be read — trying again in ${wait} min`);
+        retry = setTimeout(() => refresh("retry").catch(() => {}), wait * 60_000);
+      } else failures = 0;
+      announce(r.alarms, r.repos);
       post(r.repos);
       return r;
     })
@@ -127,7 +141,22 @@ function refresh(reason) {
   return inFlight;
 }
 
+// Any web page the browser has open can send requests here. One that points its own name at
+// 127.0.0.1 could read the answers too, but the Host header still carries that name; and a POST
+// from another site carries that site's Origin. The tray sends no Origin, so none is allowed.
+const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
+function isOurs(req) {
+  if (!HOSTS.has(req.headers.host)) return false;
+  const { origin } = req.headers;
+  return req.method !== "POST" || origin === undefined || (origin.startsWith("http://") && HOSTS.has(origin.slice(7)));
+}
+
 const server = createServer(async (req, res) => {
+  if (!isOurs(req)) {
+    res.writeHead(403, { "content-type": "text/plain" });
+    res.end("Forbidden");
+    return;
+  }
   // Match on the path alone, so a query string (a cache-buster, a tracking tag on a
   // bookmark) still finds its file instead of a 404.
   const path = req.url.split("?", 1)[0];
@@ -221,21 +250,24 @@ server.listen(PORT, "127.0.0.1", () => {
 });
 await listening.catch(() => new Promise(() => {})); // the handler above ends the process
 
-setInterval(() => refresh("scheduled").catch(() => {}), REFRESH_HOURS * 3600_000);
+setInterval(() => refresh("scheduled").catch(() => {}), every(REFRESH_HOURS * 3600_000));
 
 setInterval(() => {
   if (inFlight || watching) return;
   watching = watchBuilds()
     .then((r) => {
       if (r.changed) log(`builds watch: ${r.changed} repo(s) changed — page rewritten (${r.calls.spent} charged call(s), ${r.calls.free} unchanged)`);
-      announce(r.alarms);
+      announce(r.alarms, r.repos);
       post(r.repos);
+      // Not returned: the full run waits for this pass to end. It writes this server's page last,
+      // which makes it the newest again, so this does not ask twice.
+      if (r.stale) refresh("a newer page on disk").catch(() => {});
     })
     .catch((err) => log(`builds watch failed: ${err.message}`))
     .finally(() => {
       watching = null;
     });
-}, BUILDS_SECONDS * 1000);
+}, every(BUILDS_SECONDS * 1000));
 
 // At boot this service starts before the desktop session unlocks the keyring that `gh` keeps
 // the GitHub login in, so refreshing straight away yields an incomplete run: traffic skipped
@@ -257,7 +289,19 @@ async function waitForAuth() {
   log(`still no GitHub login after ${AUTH_WAIT_MIN} min — refreshing unauthenticated`);
 }
 
+// The network may come up later still, and a user's own systemd unit has no way to wait for it.
+// Any answer will do, a refusal included; asking for the rate limit does not count against it.
+async function waitForGitHub() {
+  const deadline = Date.now() + AUTH_WAIT_MIN * 60_000;
+  for (let first = true; (await ghRequest("/rate_limit")).status === 0; first = false) {
+    if (first) log(`GitHub cannot be reached — waiting up to ${AUTH_WAIT_MIN} min for the network`);
+    if (Date.now() >= deadline) return log("GitHub still cannot be reached — refreshing anyway");
+    await sleep(15_000);
+  }
+}
+
 await waitForAuth();
+await waitForGitHub();
 await refresh("startup").catch(() => {
   log("startup refresh failed — serving the last generated page, if any");
 });

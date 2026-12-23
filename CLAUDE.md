@@ -82,7 +82,8 @@ audience/activity, release health, and content checks — into `.stats/dashboard
   includes the history database, `.stats/stats.db`, and its backups.
 - Nothing in `build.mjs`, `local-CI.sh` or `deploy.yml` references it, or `lib/store.mjs`.
 - `serve.mjs` binds `127.0.0.1` explicitly, never `0.0.0.0` — the dashboard must not be
-  reachable from the local network. Keep the file allowlist (`FILES`) closed; don't turn it
+  reachable from the local network. It also refuses a request whose `Host` is not its own, and
+  a POST from another site, since a web page open on this machine can reach it. Keep the file allowlist (`FILES`) closed; don't turn it
   into a general static server rooted at the repo.
 - Do not add stats output to `src/assets/`. Do not "just add a login".
 

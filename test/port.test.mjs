@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -73,8 +73,8 @@ test("the rejection names the bad value and the range", () => {
  * before that wait ends.
  */
 const DEADLINE_MS = 60_000;
-function serve(env) {
-  const child = spawn(process.execPath, [SERVE], {
+function serve(env, nodeArgs = []) {
+  const child = spawn(process.execPath, [...nodeArgs, SERVE], {
     env: {
       ...process.env,
       GITHUB_TOKEN: "",
@@ -164,6 +164,59 @@ test("serve.mjs binds STATS_PORT when PORT is absent", async () => {
 test("serve.mjs prefers PORT over STATS_PORT", async () => {
   const port = await freePort();
   assert.equal(await listeningPort({ PORT: String(port), STATS_PORT: String(await freePort()) }), port);
+});
+
+/** The status one request gets, with headers fetch() would not let a script set. */
+function statusOf(port, { method = "GET", path = "/updated", headers = {} }) {
+  return new Promise((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port, method, path, headers }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+test("a request meant for another host, or posted by another site, is refused", async () => {
+  const port = await freePort();
+  const child = serve({ PORT: String(port) });
+  try {
+    for await (const chunk of child.stdout) if (String(chunk).includes("dashboard on")) break;
+    const get = (host) => statusOf(port, { headers: { host } });
+    assert.equal(await get(`evil.example:${port}`), 403);
+    assert.notEqual(await get(`127.0.0.1:${port}`), 403);
+    assert.notEqual(await get(`localhost:${port}`), 403);
+    // Never to /refresh: where the check is missing, that would start a run. An address that
+    // answers no POST is a 404 once past the check.
+    const post = (headers) => statusOf(port, { method: "POST", headers });
+    assert.equal(await post({ origin: "https://evil.example" }), 403);
+    assert.equal(await post({ origin: "null" }), 403);
+    assert.equal(await post({ origin: `http://127.0.0.1:${port}` }), 404);
+    assert.equal(await post({}), 404, "the tray sends no Origin");
+  } finally {
+    child.kill("SIGKILL");
+  }
+});
+
+// Loaded ahead of serve.mjs: each interval is only reported, never started. A real one that lost
+// its cap would fire at once, and that is a full run, with the network, on the real .stats/.
+const NO_INTERVALS = "data:text/javascript,globalThis.setInterval = (run, ms) => console.log(`interval ${ms}`);";
+
+test("a refresh interval longer than a timer can hold is cut to the longest it can", async () => {
+  const env = { PORT: String(await freePort()), STATS_REFRESH_HOURS: "600", STATS_BUILDS_SECONDS: "9000000" };
+  const child = serve(env, ["--import", NO_INTERVALS]);
+  try {
+    let out = "";
+    for await (const chunk of child.stdout) {
+      out += chunk;
+      if (out.includes("no GitHub login yet")) break;
+    }
+    const waits = [...out.matchAll(/^interval (\d+)$/gm)].map((m) => Number(m[1]));
+    assert.deepEqual(waits, [2 ** 31 - 1, 2 ** 31 - 1]);
+  } finally {
+    child.kill("SIGKILL");
+  }
 });
 
 /** Run serve.mjs to completion against a port that `handler` already answers on. */

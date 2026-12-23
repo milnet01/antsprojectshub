@@ -2,8 +2,11 @@
 paths:
   - "stats.mjs"
   - "serve.mjs"
+  - "lib/days.mjs"
   - "lib/ga.mjs"
   - "lib/github.mjs"
+  - "lib/inbox.mjs"
+  - "lib/notices.mjs"
   - "lib/port.mjs"
   - "lib/queue.mjs"
   - "lib/store.mjs"
@@ -58,8 +61,10 @@ by calling `generate()` itself.
   makes every figure a floor rather than a total.
 
 - **A failed fetch is never recorded as zero.** Rate-limited or errored projects are shown
-  as "no data", excluded from totals, and kept out of the store. Keep this discipline in new
-  metrics.
+  as "no data", excluded from totals, and kept out of the store. Where only one of a
+  project's calls failed, its figures alone are null: stored as NULL, printed by
+  `countCell()` or `orNoData()`, and counted as "not read" on a tile. Never pass a figure that can
+  be null to `num()`, which prints a zero. Keep this discipline in new metrics.
 
 - **The token is resolved per run, never once per process.** `resolveAuth()` in
   `lib/github.mjs` re-checks while unauthenticated and caches success; `generate()` calls it
@@ -74,8 +79,8 @@ by calling `generate()` itself.
 
 - **History is local, kept in `.stats/stats.db`, and has no cap.** `lib/store.mjs` is the
   only file that runs SQL. Download totals are stored as dated snapshots; traffic is merged
-  as per-day buckets. A database that cannot be read stops the run; it never starts again
-  from empty. One backup per day goes to `.stats/backup/`, the newest 14 kept.
+  as per-day buckets. A database that cannot be read stops the run, and so does a missing or
+  empty one while a backup exists; it never starts again from empty. One backup per day goes to `.stats/backup/`, the newest 14 kept.
   `.stats/history.json` was imported once and is never written again. The design is
   [`docs/specs/APHW-0029-stats-history-database.md`](../../docs/specs/APHW-0029-stats-history-database.md).
 
@@ -92,15 +97,20 @@ by calling `generate()` itself.
   shows as "could not be read", never as passed. A newest release with no files attached is
   "Broken now", as is a failed build; GitHub's source-code archives are not counted as files.
   A release under an hour old is "waiting for files" instead, since its build may still be
-  attaching them. A project none of whose earlier releases had files is "source only", not
+  attaching them, and for that hour it is not said to have lost a file either
+  (`stillAttaching()`). A project none of whose earlier releases had files is "source only", not
   broken: it ships no builds by design until one does.
 
 - **The builds watch costs only what changed.** `serve.mjs` runs `watchBuilds()` every
   `BUILDS_SECONDS` (900, the user's choice of 2026-11-13). It asks GitHub through
   `ghCached`, whose unchanged (304) answers are not charged; keep the watch on it, never
-  on `ghRequest`. It updates the last full run's repos in place, rewrites the page, and
-  stores nothing. A failed read keeps the repo's previous figures. The open page polls
-  `GET /updated`. When the page's write time changes it fetches the new page and swaps in
+  on `ghRequest`. It updates the last full run's repos in place, rewrites the page when what
+  Builds says of a repo changed (a release's first hour ending counts), and stores nothing.
+  It leaves alone a page newer than its own, written by a run started by hand, and `serve.mjs` then
+  makes one full run, so the watch is not shut out until the next day's. Everything said of
+  the newest release comes from `releaseFields()`, which the full run uses too. A failed read
+  keeps the repo's previous figures, and is tried again on the next pass. The open page polls
+  `GET /updated`. On its first answer, and when the page's write time changes, it fetches the new page and swaps in
   only the parts that changed, never while the reader is typing.
 
 - **The Queue tab shows `quiet-machine queue` and `quiet-machine done`, read only while somebody looks.** The open page
@@ -121,14 +131,24 @@ by calling `generate()` itself.
   about the last run a `data-live` name and a
   `data-rev` fingerprint of its HTML. `dashboard.js` replaces a part whose fingerprint
   differs, then runs `enhance()` on it. Anything the script adds to a part at load must be
-  a function `enhance()` also calls, or a swapped-in part loses it. The tab links keep their
+  a function `enhance()` also calls, or a swapped-in part loses it. `swap()` opens again what the
+  reader had open and gives back the focus, finding both by table row or project card. The tab links keep their
   listeners: only their labels are copied. A new page whose `aph-assets` fingerprint or set
   of parts differs cannot be patched, so the page reloads. "Refresh now" still reloads.
 
 - **A desktop notice is for a new fault only.** `buildAlarms()` keys each by commit or
   tag; `serve.mjs` pops up a key that was not in the previous run's list, through
   `notify-send`. The first run after a start records what is already wrong and announces
-  none of it.
+  none of it, and a repo or push first read later has its faults recorded the same way. A key whose repo or push could not be read is held on (`newNotices()` in
+  `lib/notices.mjs`), so a failed read never makes an old fault new. A run that read no project
+  at all announces nothing, posts nothing, stores nothing, and is tried again after 5, 10, 20, 40
+  and then every 60 minutes. A notice's body
+  is markup to the desktop, so it goes through `noticeText()`.
+
+- **The server answers only its own page and the tray.** Any page open in the browser can send
+  requests to `127.0.0.1`, so `serve.mjs` answers 403 unless `Host` is `127.0.0.1` or
+  `localhost` with its own port, and to a POST whose `Origin` is another site. The tray sends no
+  `Origin`, so a missing one passes. Keep both checks ahead of every route.
 
 - **Each new fault goes to its project's session inbox once** (the user's choice of
   2026-11-09). `lib/inbox.mjs` covers open issues and pull requests, a failed build, and a
@@ -192,12 +212,16 @@ by calling `generate()` itself.
   caption behind "About these figures" and names the table from its scroll region instead.
   The Builds tab's explanation is a `<details>` in the page itself. The Site visitors
   "floor, not a total" note stays in view. A zero that is the usual case is dimmed with
-  `quiet()`; a notification's "Fix:" sentence goes on its own line through `fixLine()`.
+  `quiet()`; a notification's remedy is a field of its
+  own (`fix` in `attentionItems()`), put on its own line by `fixLine()`; never look for it in the
+  text, which can hold a stranger's words.
 
 - **Sorting is progressive enhancement.** `dashboard.js` turns each `table.sortable` header
   into a `<button>` and toggles `aria-sort`; every table also ships pre-sorted by its most
   useful column. Sort keys come from
   `data-sort` attributes emitted with each cell — don't switch to parsing the rendered text.
+  A cell whose sort key means nothing to a reader (a date, a rank) carries `data-csv`, its text
+  in a saved spreadsheet; never change the sort key for that.
   Mark a column `data-nosort` when it holds no rankable value (Trend, Top referrers).
   **A chosen sort is remembered across reloads**, in `localStorage` under
   `aph-sort:<data-table>`. Every sortable table carries a `data-table` name, and a new one
@@ -213,9 +237,17 @@ by calling `generate()` itself.
   `build.mjs` never imports it. It is the mirror
   of `src/assets/analytics.js`, the *write* half, and neither can switch the other on.
 
-`npm test` covers the stats dashboard — the port contract in
-`.claude/rules/stats-dashboard.md`, the history store and its charts
-(`test/store.test.mjs`), and the Builds tab's file and alarm judgements
-(`test/builds.test.mjs`), plus the release-file and side-release rules it shares with
-the site build (`test/releases.test.mjs`). It uses `node --test` and Python's `unittest`;
-the rest of the site build has no tests. It runs in the pre-push gate, **not in CI**.
+`npm test` runs `node --test` and Python's `unittest`, in the pre-push gate, **not in CI**. By
+what each file covers:
+
+- `dashboard`: what the page and the store say when a read failed. `run`: whole full and watch
+  runs, in a scratch copy of the repo.
+- `store`: the history database, its backups and charts. `ga`: the Google Analytics reader.
+- `builds`: the Builds tab's file and alarm judgements. `releases`: the release-file rules shared
+  with the site build.
+- `notices`: desktop notices and the retry wait. `inbox`: the session-inbox notes. `queue`: the
+  Queue tab's parsing.
+- `port` and `tray_port`: the server and the tray agree on the port, and the server's guards.
+- `weekly-post`, `scripts`, `posts`: the weekly post, the other scripts and the blog posts.
+
+Each is `test/<name>.test.mjs`, except `test/tray_port_test.py`.

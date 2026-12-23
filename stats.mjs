@@ -13,7 +13,7 @@
 // 60 calls/hour, under what a full run needs, and the traffic figures are owner-only, so
 // an anonymous run still works but skips traffic.
 
-import { readFile, writeFile, mkdir, readdir, copyFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir, chmod, readdir, copyFile, rename, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
@@ -21,11 +21,13 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { esc, ORIGIN } from "./lib/templates.mjs";
 import { collectAnalytics, collectDownloadClicks, collectPostViews, gaError } from "./lib/ga.mjs";
+import { daysSince, localDay } from "./lib/days.mjs";
 import { loadPosts } from "./lib/posts.mjs";
 import { openStore, closeStore, loadHistory, saveRun, readTrends, backup } from "./lib/store.mjs";
 import {
   ghRequest,
   ghCached,
+  ghPages,
   assetPlatform,
   pickAsset,
   pickLatestRelease,
@@ -120,6 +122,14 @@ const AUTH_LABEL = {
 };
 
 const num = (n) => (n ?? 0).toLocaleString("en-GB");
+// A figure that could not be read is null, and never prints as a zero. In a table it sorts below
+// every real figure.
+const NO_DATA = '<span class="dim">no data</span>';
+const orNoData = (n, show = num) => (n == null ? NO_DATA : show(n));
+// A cell's words as one line for a saved spreadsheet, where the cell sorts by something else: a
+// date, a rank. The HTML is escaped already, so what is left can go in an attribute as it is.
+const csvText = (html) => html.replace(/<(span|br)\b[^>]*>/g, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+const countCell = (n, show = num) => `<td class="n" data-sort="${n ?? -1}">${orNoData(n, show)}</td>`;
 // A two-letter country code as its flag emoji (regional indicator letters). Decorative —
 // the country's name follows it — so hidden from screen readers. GA's "(not set)" and
 // anything else that is not a code gets no flag.
@@ -130,9 +140,6 @@ const flag = (code) =>
       )}</span>`
     : "";
 const isPublished = (p) => Boolean(p.repo) && p.status !== "soon";
-// Never negative: the builds watch reads a release newer than the full run's `now`, and that
-// release is "today", not "-1 days ago".
-const daysSince = (iso, now) => (iso ? Math.max(0, Math.floor((now - Date.parse(iso)) / DAY)) : null);
 const dayKey = (ts) => new Date(ts).toISOString().slice(0, 10);
 
 // ------------------------------------------------------------------ collection
@@ -187,10 +194,13 @@ export async function shownIssues(issues, owner, readComments) {
   return kept.filter(Boolean);
 }
 
+// GitHub refused because of the number of requests, not for lack of permission.
+const isRateLimited = (res) => res.status === 429 || (res.status === 403 && res.remaining === 0);
+
 // Everything we need about one project, in as few API calls as possible. Traffic is
 // skipped without a token: it would 403 anyway, and skipping keeps an unauthenticated run
 // inside the 60/hour ceiling so the rest of the dashboard still fills in.
-async function collectProject(p) {
+export async function collectProject(p) {
   const base = { slug: p.slug, name: p.name, repo: p.repo, project: p };
   // A fork's own pull requests are the ones sent to the project it came from, so ask that
   // repo for the open ones this account wrote. Search, not the pulls list: a big upstream
@@ -198,7 +208,8 @@ async function collectProject(p) {
   const owner = p.repo.split("/")[0];
   const [repoRes, relRes, openRes, upRes] = await Promise.all([
     ghRequest(`/repos/${p.repo}`),
-    ghRequest(`/repos/${p.repo}/releases?per_page=100`),
+    // Every page: all-time downloads are the sum over all of them.
+    ghPages(`/repos/${p.repo}/releases`),
     // GitHub's issues list holds pull requests too; they are split apart below.
     ghRequest(`/repos/${p.repo}/issues?state=open&per_page=100`),
     p.upstream
@@ -210,11 +221,12 @@ async function collectProject(p) {
   // as "zero downloads" — it would understate the page and, worse, write a bogus zero into
   // the permanent history, poisoning every future delta.
   base.ok = relRes.ok;
-  base.rateLimited = [repoRes, relRes].some((r) => r.status === 403 && r.remaining === 0);
+  base.rateLimited = [repoRes, relRes].some(isRateLimited);
 
+  // The other calls can fail while the releases arrive. Each figure they feed is then null,
+  // which is stored as nothing and shown as "no data".
   const repo = repoRes.data || {};
   const releases = appReleases(relRes.data);
-  const latest = pickLatestRelease(releases);
   const open = Array.isArray(openRes.data) ? openRes.data : [];
   const prList = open.filter((x) => x.pull_request).map(issueRow);
   const issueList = await shownIssues(
@@ -222,7 +234,7 @@ async function collectProject(p) {
     owner,
     async (n) => (await ghRequest(`/repos/${p.repo}/issues/${n}/comments?per_page=100`)).data
   );
-  const openPrs = prList.length;
+  const openPrs = openRes.ok ? prList.length : null;
   // null when the search failed, so a failure is never read as "none open".
   const upstreamPrs = !upRes
     ? []
@@ -254,27 +266,14 @@ async function collectProject(p) {
   // fetched, but not the app — and including it inflated every headline figure and trend.
   const total = OS_KEYS.reduce((s, k) => s + downloads[k], 0);
 
-  // Does every platform the project claims actually ship a file? A claimed OS with no
-  // matching asset is a download button silently falling back to the source code.
-  const missingAssets = (p.platforms || [])
-    .filter((pl) => OS_KEYS.includes(pl))
-    .filter((pl) => !latest || !pickAsset(latest.assets || [], pl, p.assetMatch));
-  // Of those, the ones an EARLIER release did ship. That is a regression — a release cut
-  // without its build — and it is the only kind that is broken. A project that has never
-  // shipped a file for an OS is source-only by design until it does, and its button says
-  // "Download source", which is true.
-  const lostAssets = missingAssets.filter((pl) =>
-    releases.some((r) => r !== latest && pickAsset(r.assets || [], pl, p.assetMatch))
-  );
-
   const traffic = hasToken ? await collectTraffic(p.repo) : null;
   // Skipped without a token for the same reason as traffic: two more calls per repo would
   // spend an unauthenticated run's 60 calls before the downloads were read.
   // `pushBranch` names the branch to watch where the default one is not the project's own
   // work, as on a fork whose default branch is a frozen copy of the upstream.
   const branch = p.pushBranch || repo.default_branch;
-  const push = hasToken && branch ? await collectPush(p.repo, branch) : null;
-  const latestFiles = latest ? (Array.isArray(latest.assets) ? latest.assets : []) : null;
+  // No branch means the repo call failed, which is not the same as being logged out (null).
+  const push = !hasToken ? null : branch ? await collectPush(p.repo, branch) : { error: `HTTP ${repoRes.status}` };
 
   return {
     ...base,
@@ -282,15 +281,14 @@ async function collectProject(p) {
     total,
     perRelease,
     unexplained: [...unexplained].sort((a, b) => b[1] - a[1]).slice(0, 3),
-    missingAssets,
-    lostAssets,
-    releasesUrl: latest?.html_url || `https://github.com/${p.repo}/releases`,
+    ...releaseFields(p, releases),
     traffic,
-    stars: repo.stargazers_count ?? 0,
-    forks: repo.forks_count ?? 0,
-    watchers: repo.subscribers_count ?? 0,
-    // GitHub's open_issues_count counts pull requests as issues; subtract them back out.
-    issues: Math.max(0, (repo.open_issues_count ?? 0) - openPrs),
+    stars: repo.stargazers_count ?? null,
+    forks: repo.forks_count ?? null,
+    watchers: repo.subscribers_count ?? null,
+    // GitHub's open_issues_count counts pull requests as issues; subtract them back out. That
+    // takes both calls, so without either there is no figure.
+    issues: repo.open_issues_count == null || openPrs == null ? null : Math.max(0, repo.open_issues_count - openPrs),
     prs: openPrs,
     prList,
     issueList,
@@ -299,14 +297,39 @@ async function collectProject(p) {
     upstreamPrs,
     pushedAt: repo.pushed_at || null,
     archived: Boolean(repo.archived),
+    releaseCount: releases.length,
+    push,
+  };
+}
+
+// Everything the page says about a project's newest release, from its releases, newest first.
+// Both the full run and the builds watch use it, so a tag never arrives without the rest.
+// `was` is what the last read made of the same project, for a `releases` that stops short of the
+// oldest: a file only an older release had is known from there.
+export function releaseFields(p, releases, was = {}) {
+  const latest = pickLatestRelease(releases);
+  const ships = (r, pl) => Boolean(pickAsset(r.assets || [], pl, p.assetMatch));
+  // Does every platform the project claims actually ship a file? A claimed OS with no
+  // matching asset is a download button silently falling back to the source code.
+  const missingAssets = (p.platforms || [])
+    .filter((pl) => OS_KEYS.includes(pl))
+    .filter((pl) => !latest || !ships(latest, pl));
+  const everShipped = OS_KEYS.filter((pl) => was.everShipped?.includes(pl) || releases.some((r) => ships(r, pl)));
+  return {
     latestTag: latest?.tag_name || null,
     latestAt: latest?.published_at || null,
     // null when there is no release; an empty list is a release with nothing attached.
     // GitHub's own source-code archives are not assets and are never counted here.
-    latestFiles: latestFiles && latestFiles.map((a) => a.name),
-    filesBefore: hadFilesBefore(releases, latest),
-    releaseCount: releases.length,
-    push,
+    latestFiles: latest ? (latest.assets || []).map((a) => a.name) : null,
+    filesBefore: was.filesBefore === true || hadFilesBefore(releases, latest),
+    releasesUrl: latest?.html_url || `https://github.com/${p.repo}/releases`,
+    everShipped,
+    missingAssets,
+    // Of the missing ones, those an EARLIER release did ship. That is a regression — a release
+    // cut without its build — and it is the only kind that is broken. A project that has never
+    // shipped a file for an OS is source-only by design until it does, and its button says
+    // "Download source", which is true. Read it with stillAttaching(), below.
+    lostAssets: missingAssets.filter((pl) => everShipped.includes(pl)),
   };
 }
 
@@ -319,8 +342,12 @@ export const checkedPush = (push) => push?.ci || push?.lastChecked || null;
 // it is "waiting for files". An hour is a guess at the slowest release build, not a measure.
 const RELEASE_GRACE = 60 * 60_000;
 
+// Is the newest release young enough that its build may still be attaching files? Until it is
+// not, a file it lacks is neither lost nor found.
+export const stillAttaching = (r, now) => Boolean(r.latestAt) && now - Date.parse(r.latestAt) < RELEASE_GRACE;
+
 // Did any release before the newest one have files attached? A project that never has is
-// source-only by design, as missingAssets above already treats it.
+// source-only by design, as lostAssets above already treats it.
 const hadFilesBefore = (releases, latest) =>
   releases.some((x) => x !== latest && Array.isArray(x.assets) && x.assets.length > 0);
 
@@ -331,7 +358,7 @@ export function filesState(r, now) {
   if (!r.latestFiles) return null;
   if (r.latestFiles.length) return "ok";
   if (r.filesBefore === false) return "source";
-  return r.latestAt && now - Date.parse(r.latestAt) < RELEASE_GRACE ? "pending" : "none";
+  return stillAttaching(r, now) ? "pending" : "none";
 }
 
 // What the stats server pops up a desktop notice for: a failed build and a release past its
@@ -390,7 +417,8 @@ function ciResult(runs) {
 // The newest commit on the default branch, and what its push's checks said. A commit whose
 // push ran no checks (a docs-only change a workflow ignores) is "not checked", and the newest
 // push that was checked is reported beside it. Returns { error } when GitHub could not be
-// read, which renders as "could not be read" — never as passed.
+// read, which renders as "could not be read" — never as passed. The branch goes with it, so the
+// builds watch can try again.
 // `others` lists the failed runs no push started (otherFailures), or is null when that list
 // could not be read.
 // `get` is ghRequest for a full run, and ghCached for the builds watch.
@@ -401,9 +429,9 @@ async function collectPush(repo, branch, get = ghRequest) {
   const [headRes, runsRes, ...otherRes] = await Promise.all([
     get(`/repos/${repo}/commits/${b}`),
     get(`/repos/${repo}/actions/runs?branch=${b}&event=push&per_page=50&exclude_pull_requests=true`),
-    ...[...OTHER_EVENTS].map((e) => get(`/repos/${repo}/actions/runs?event=${e}&per_page=10&exclude_pull_requests=true`)),
+    ...[...OTHER_EVENTS].map((e) => get(`/repos/${repo}/actions/runs?event=${e}&per_page=30&exclude_pull_requests=true`)),
   ]);
-  if (!headRes.ok || !runsRes.ok) return { error: `HTTP ${headRes.ok ? runsRes.status : headRes.status}` };
+  if (!headRes.ok || !runsRes.ok) return { error: `HTTP ${headRes.ok ? runsRes.status : headRes.status}`, branch };
   // The push runs go in too, so a later push that passes clears a workflow's failure.
   const others = otherRes.every((res) => res.ok)
     ? otherFailures(
@@ -449,7 +477,7 @@ export function otherFailures(runs) {
     }));
 }
 
-async function collectTraffic(repo) {
+export async function collectTraffic(repo) {
   const [views, clones, referrers, paths] = await Promise.all([
     ghRequest(`/repos/${repo}/traffic/views`),
     ghRequest(`/repos/${repo}/traffic/clones`),
@@ -458,16 +486,17 @@ async function collectTraffic(repo) {
   ]);
   // 403 = the token lacks push access to this repo. Report it rather than showing zeros,
   // which would read as "nobody visited".
-  if (!views.ok && views.status === 403) return { denied: true };
+  if (views.status === 403 && !isRateLimited(views)) return { denied: true };
+  // Any other failure leaves its figures null: not read, which is not the same as none.
   return {
-    views: views.data?.count ?? 0,
-    uniques: views.data?.uniques ?? 0,
-    clones: clones.data?.count ?? 0,
-    cloneUniques: clones.data?.uniques ?? 0,
+    views: views.data?.count ?? null,
+    uniques: views.data?.uniques ?? null,
+    clones: clones.data?.count ?? null,
+    cloneUniques: clones.data?.uniques ?? null,
     daily: views.data?.views || [],
     dailyClones: clones.data?.clones || [],
-    referrers: (referrers.data || []).slice(0, 5),
-    paths: (paths.data || []).slice(0, 5),
+    referrers: referrers.data?.slice(0, 5) ?? null,
+    paths: paths.data?.slice(0, 5) ?? null,
   };
 }
 
@@ -486,15 +515,17 @@ async function obsJson(path) {
   return res.json();
 }
 
+// Only a 404 says it is not there; any other failure is a read that failed.
 async function obsExists(path) {
   const res = await fetch(OBS + path, { method: "HEAD", signal: AbortSignal.timeout(20000) });
+  if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
   return res.ok;
 }
 
 // One project's openSUSE figures, or null when it has no package on the Build Service. The
 // package is named after the slug or the repo (fin-break ships as finbreak). A failed call
 // returns { error }, shown as "no data", never as zero.
-async function collectObs(p) {
+export async function collectObs(p) {
   const names = [...new Set([p.slug, p.repo.split("/")[1].toLowerCase()])];
   try {
     for (const name of names) {
@@ -513,6 +544,8 @@ async function collectObs(p) {
       const { id } = await obsJson(`/rest/package/${encodeURIComponent(name)}`);
       const [s] = (await obsJson(`/rest/package/${id}/stat_download`)).data || [];
       if (!s) throw new Error("no figures returned");
+      // Number(null) is 0, which would be stored as a real zero.
+      if ([s.cnt_1d, s.cnt_7d, s.cnt_30d].some((n) => n == null)) throw new Error("a figure is missing");
       return {
         slug: p.slug,
         name: p.name,
@@ -582,8 +615,8 @@ async function readWeekly() {
   let text;
   try {
     text = await readFile(WEEKLY, "utf8");
-  } catch {
-    return null;
+  } catch (err) {
+    return err.code === "ENOENT" ? null : { unreadable: true };
   }
   try {
     const run = JSON.parse(text);
@@ -594,17 +627,17 @@ async function readWeekly() {
 }
 
 // Each roadmap backup job's record: { job, label, unit, attempt, success, error }. A missing
-// file means the job has never run on this machine (missing: true); a file without an
-// attempt line is unreadable. Neither is treated as a failure of the job itself.
-async function readBackups() {
+// file means the job has never run on this machine (missing: true); a file that is
+// there but cannot be read, or has no attempt line, is unreadable. Neither is treated as a failure of the job itself.
+export async function readBackups() {
   return Promise.all(
     BACKUP_JOBS.map(async (b) => {
       const path = join(BACKUP_DIR, `roadmap-backup-${b.job}.state`);
       let text;
       try {
         text = await readFile(path, "utf8");
-      } catch {
-        return { ...b, path, missing: true };
+      } catch (err) {
+        return { ...b, path, [err.code === "ENOENT" ? "missing" : "unreadable"]: true };
       }
       const rec = {};
       for (const line of text.split("\n")) {
@@ -618,10 +651,7 @@ async function readBackups() {
 }
 
 function agoText(iso, now) {
-  const when = new Date(iso);
-  const days = Math.floor((now - when) / DAY);
-  const ago = days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
-  return `${ago} (<time datetime="${esc(iso)}">${esc(when.toLocaleString("en-GB"))}</time>)`;
+  return `${ago(daysSince(iso, now))} (<time datetime="${esc(iso)}">${esc(new Date(iso).toLocaleString("en-GB"))}</time>)`;
 }
 
 function backupLines(backups, now) {
@@ -638,7 +668,7 @@ function backupLines(backups, now) {
       const last = b.success ? `last success ${agoText(b.success, now)}` : "no success yet";
       const result = b.error
         ? `<strong>⚠ failed</strong> — ${esc(b.error)}`
-        : `<strong>ok</strong>`;
+        : `<strong>${b.success ? "ok" : "result unknown"}</strong>`;
       return `<p class="note">${esc(b.label)}, ${last}; last run ${agoText(b.attempt, now)}:
         ${result}</p>`;
     })
@@ -655,12 +685,8 @@ function weeklyLine(run, now) {
     return `<p class="note">Weekly post: the run record in <code>.stats/weekly-post.json</code>
       could not be read.</p>`;
   }
-  const when = new Date(run.at);
-  const days = Math.floor((now - when) / DAY);
-  const ago = days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
   const mode = run.mode && run.mode !== "publish" ? ` (${esc(run.mode)})` : "";
-  return `<p class="note">Weekly post, last run ${esc(ago)}
-    (<time datetime="${esc(run.at)}">${esc(when.toLocaleString("en-GB"))}</time>)${mode}:
+  return `<p class="note">Weekly post, last run ${agoText(run.at, now)}${mode}:
     <strong>${esc(WEEKLY_LABEL[run.outcome] || run.outcome)}</strong> — ${esc(run.detail || "")}</p>`;
 }
 
@@ -836,7 +862,7 @@ export function compareWeeks(points = []) {
 // for them is the local date.
 function trendSeries(history, trends, now) {
   const todayUtc = dayKey(now);
-  const todayLocal = new Date(now).toLocaleDateString("en-CA");
+  const todayLocal = localDay(now);
   const series = {};
 
   // All-time downloads: each project's newest count on or before the day, so a project whose
@@ -900,6 +926,18 @@ function trendSeries(history, trends, now) {
   series.posts = gaSeries(trends.ga.posts, trends.ga.read.posts, (r) => r.value);
   series.clicks = gaSeries(trends.ga.clicks, trends.ga.read.clicks, (r) => r.value);
   return series;
+}
+
+// Until this day only a project's newest 100 releases were read. The first full reading of a
+// longer list adds what the older ones had already counted, and nothing in the stored readings
+// can tell that from new downloads. So the figures stand, and each tab that shows the rise says
+// so, once, for 30 days.
+const ALL_RELEASES_SINCE = Date.parse("2026-12-24T00:00:00Z");
+
+function allReleasesNote(now) {
+  if (now >= ALL_RELEASES_SINCE + 30 * DAY) return "";
+  const since = new Date(ALL_RELEASES_SINCE).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `<p class="note">Counts from before ${since} left out releases past a project's newest 100. The first reading that includes them shows one rise that is old downloads, not new ones.</p>`;
 }
 
 const DAILY_NOTE =
@@ -1041,7 +1079,7 @@ const lastSeen = (history, slug) =>
 // window short for any project that couldn't be fetched this run, and report the shortfall as
 // a quiet week. The far end is the reading NEAREST the cut-off rather than the first one past
 // it — snapshots land a few hours apart, and nearest is the smallest error available.
-function windowDownloads(history, slug, days) {
+export function windowDownloads(history, slug, days) {
   const seen = history.snapshots.filter((s) => s.projects[slug]);
   if (seen.length < 2) return null;
   const latest = seen[seen.length - 1];
@@ -1062,6 +1100,7 @@ function windowDownloads(history, slug, days) {
         ? latest.projects[slug].other - anchor.projects[slug].other
         : null,
     covered,
+    days,
     at: Date.parse(latest.at),
   };
 }
@@ -1080,15 +1119,20 @@ function recordSpan(history) {
 // Readings land about a day apart, so the reading nearest a cut-off can sit most of a day from
 // it for every project at once, and that alone is not a short record.
 const isShort = (w, reach) => !w || w.covered < reach - 1;
+// The other way round: after days with no run, the reading nearest a cut-off can lie well before
+// it, and the figure then holds more days than its heading says.
+const isLong = (w) => w.covered > w.days + 1;
+// The label such a figure carries where it stands alone under its heading.
+const overNote = (w) => (w && isLong(w) ? ` <span class="dim">over ${Math.round(w.covered)} d</span>` : "");
 
 // Site-wide downloads over a window, counting only the projects whose record covers the whole
-// of it. Mixing a full fortnight with someone's first three days produces a number that is
-// smaller than the truth and looks exactly like a quiet week.
-function windowTotal(rows, history, days) {
+// of it and little more. Mixing a full fortnight with someone's first three days produces a
+// number that is smaller than the truth and looks exactly like a quiet week.
+export function windowTotal(rows, history, days) {
   const reach = Math.min(days, recordSpan(history));
   const ws = rows
     .map((r) => windowDownloads(history, r.slug, days))
-    .filter((w) => !isShort(w, reach));
+    .filter((w) => !isShort(w, reach) && !isLong(w));
   return ws.length
     ? { count: ws.reduce((s, w) => s + w.count, 0), of: ws.length, all: rows.length }
     : null;
@@ -1117,13 +1161,16 @@ function recentDownloads(rows, history, now) {
     // a lack of interest.
     const note = isShort(w, Math.min(days, span))
       ? `<br><span class="dim">${Math.round(w.covered)} d only</span>`
-      : "";
+      : isLong(w)
+        ? `<br><span class="dim">over ${Math.round(w.covered)} d</span>`
+        : "";
     // A counter can fall — an asset deleted or re-uploaded takes its downloads with it. Say so
     // rather than printing a negative download count and leaving the reader to guess.
     const fell = w.count < 0 ? `<br><span class="dim">an asset was removed</span>` : "";
     const shown = w.count < 0 ? `−${num(-w.count)}` : quiet(w.count);
     const bar = days === WINDOWS[0] && w.count > 0 ? ` databar" style="--w:${share(w.count, topWeek)}` : "";
-    return `<td class="n${bar}" data-sort="${w.count}">${shown}${note}${fell}</td>`;
+    // Saved as the plain figure: the script takes a negative data-sort for "no figure".
+    return `<td class="n${bar}" data-sort="${w.count}"${w.count < 0 ? ` data-csv="${w.count}"` : ""}>${shown}${note}${fell}</td>`;
   };
 
   const body = data
@@ -1172,7 +1219,9 @@ function recentDownloads(rows, history, now) {
       dashboard didn’t run costs nothing — unlike the repo-traffic archive further down, this
       figure survives a gap. A project watched for less time than the rest carries what its own
       record covers, and is left out of the totals row rather than folded in short: that
-      smaller number is a shorter window, not a quieter one. All time counts every download
+      smaller number is a shorter window, not a quieter one. After days with no run the nearest
+      reading can be older than the column says; that figure carries its real length, and is left
+      out of the totals too. All time counts every download
       since the project’s first release, including long before this dashboard existed.</caption>
     <thead><tr><th scope="col">Project</th>
       ${WINDOWS.map(
@@ -1197,20 +1246,23 @@ function trafficSection(rows) {
   const live = rows.filter((r) => r.traffic && !r.traffic.denied);
   if (!live.length) {
     return `<p class="note">Your token can't read traffic for any of these repos. It needs
-      the <strong>repo</strong> scope (classic) or <strong>Administration: read</strong>
+      the <strong>public_repo</strong> scope (classic) or <strong>Administration: read</strong>
       (fine-grained), and you must own or have push access to the repo.</p>`;
   }
   const body = live
-    .sort((a, b) => b.traffic.views - a.traffic.views)
+    .sort((a, b) => (b.traffic.views ?? -1) - (a.traffic.views ?? -1))
     .map(
       (r) => `<tr>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}</th>
-        <td class="n" data-sort="${r.traffic.views}">${num(r.traffic.views)}</td>
-        <td class="n" data-sort="${r.traffic.uniques}">${num(r.traffic.uniques)}</td>
-        <td class="n" data-sort="${r.traffic.clones}">${num(r.traffic.clones)}</td>
-        <td class="n" data-sort="${r.traffic.cloneUniques}">${num(r.traffic.cloneUniques)}</td>
-        <td class="ref">${
-          r.traffic.referrers.length
+        ${["views", "uniques", "clones", "cloneUniques"].map((k) => countCell(r.traffic[k])).join("")}
+        <td class="ref"${
+          r.traffic.referrers?.length
+            ? ` data-csv="${r.traffic.referrers.map((f) => `${esc(f.referrer)} ${f.count}`).join("; ")}"`
+            : ""
+        }>${
+          !r.traffic.referrers
+            ? NO_DATA
+            : r.traffic.referrers.length
             ? r.traffic.referrers
                 .map((f) => `${esc(f.referrer)} <span class="dim">${num(f.count)}</span>`)
                 .join("<br>")
@@ -1238,20 +1290,22 @@ function trafficSection(rows) {
 
 const ARCHIVE_WINDOW = 14;
 
+// Each traffic figure, and what the page calls it.
+const TRAFFIC_KEYS = { views: "views", uniques: "visitors", clones: "clones", cloneUniques: "cloners" };
+
 // Sum one project's archived buckets across a date window, counting only the days actually
-// recorded. A missing day is a gap — the dashboard wasn't run, or GitHub didn't answer — and
+// recorded, for each figure on its own: GitHub can report a day's clones and not its views. A missing day is a gap — the dashboard wasn't run, or GitHub didn't answer — and
 // folding it in as a zero would understate the window and read the next run's recovery as a
 // spike. Same discipline the download snapshots keep.
-function windowSum(bucket, from, to) {
-  const out = { views: 0, uniques: 0, clones: 0, cloneUniques: 0, days: 0 };
+export function windowSum(bucket, from, to) {
+  const out = Object.fromEntries(Object.keys(TRAFFIC_KEYS).map((k) => [k, { total: 0, days: 0 }]));
   for (let t = from; t <= to; t += DAY) {
     const d = bucket[dayKey(t)];
-    if (!d) continue;
-    out.days += 1;
-    out.views += d.views || 0;
-    out.uniques += d.uniques || 0;
-    out.clones += d.clones || 0;
-    out.cloneUniques += d.cloneUniques || 0;
+    for (const k of Object.keys(out)) {
+      if (d?.[k] == null) continue;
+      out[k].days += 1;
+      out[k].total += d[k];
+    }
   }
   return out;
 }
@@ -1297,25 +1351,25 @@ function archiveTraffic(rows, history, now) {
       cur: windowSum(k.bucket, curFrom, end),
       prev: windowSum(k.bucket, prevFrom, prevTo),
     }))
-    .sort((a, b) => b.cur.views - a.cur.views)
+    .sort((a, b) => (b.cur.views.days ? b.cur.views.total : -1) - (a.cur.views.days ? a.cur.views.total : -1))
     .map(({ r, bucket, cur, prev }) => {
       const own = Object.keys(bucket).sort();
       // Two windows covering a different number of days can't be set against each other: the
       // shorter one reads as a quiet fortnight, so the change would report a trend that is
       // really a hole in the record. Say nothing rather than something untrue.
-      const fair = cur.days > 0 && cur.days === prev.days;
+      const keys = Object.keys(TRAFFIC_KEYS);
+      const fair = (key) => cur[key].days > 0 && cur[key].days === prev[key].days;
+      const unfair = keys.filter((key) => !fair(key));
+      const which = unfair.length < keys.length ? ` for ${unfair.map((k) => TRAFFIC_KEYS[k]).join(", ")}` : "";
+      const note = unfair.length ? ` · no comparison${which}` : "";
       const cell = (key) =>
-        cur.days === 0
-          ? `<td class="n" data-sort="-1"><span class="dim">no data</span></td>`
-          : `<td class="n" data-sort="${cur[key]}">${num(cur[key])}${
-              fair ? deltaLine(cur[key], prev[key]) : ""
-            }</td>`;
+        countCell(cur[key].days ? cur[key].total : null, (n) => num(n) + (fair(key) ? deltaLine(n, prev[key].total) : ""));
       return `<tr>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}</th>
-        ${["views", "uniques", "clones", "cloneUniques"].map(cell).join("")}
-        <td class="n">${sparkline(own.map((d) => bucket[d].views || 0))}</td>
+        ${keys.map(cell).join("")}
+        <td class="n">${sparkline(own.map((d) => bucket[d].views).filter((v) => v != null))}</td>
         <td class="n" data-sort="${own.length}">${own.length} d<br>
-          <span class="dim">since ${dayLabel(own[0])}${fair ? "" : " \u00b7 no comparison"}</span></td>
+          <span class="dim">since ${dayLabel(own[0])}${note}</span></td>
       </tr>`;
     })
     .join("");
@@ -1333,8 +1387,10 @@ function archiveTraffic(rows, history, now) {
     `<table class="tbl sortable" data-table="traffic-archive">
     <caption>The ${ARCHIVE_WINDOW} days to ${dayLabel(span[span.length - 1])}, from your own
       archive, set against the ${ARCHIVE_WINDOW} before them. A change is shown only where both windows recorded the
-      same number of days — otherwise the older one is short of data, not short of visitors,
-      and the row says so. Trend is every day held for that project, gaps closed up.</caption>
+      same number of days for that figure — otherwise the older one is short of data, not short
+      of visitors, and the row says so. Visitors and Cloners here are each day's count added up,
+      so somebody who came on three days counts three times. Trend is every day held for that
+      project, gaps closed up.</caption>
     <thead><tr><th scope="col">Project</th>
       <th scope="col" class="n" aria-sort="descending">Views</th>
       <th scope="col" class="n">Visitors</th><th scope="col" class="n">Clones</th>
@@ -1353,23 +1409,20 @@ function activityTable(rows, now) {
   // and the order it keeps when the script never runs. A reader's own choice is remembered
   // client-side and replaces this on load; see the sort block in JS.
   const body = [...rows]
-    .sort((a, b) => b.stars - a.stars)
+    .sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1))
     .map((r) => {
       const commitAge = daysSince(r.pushedAt, now);
       const relAge = daysSince(r.latestAt, now);
       const stale = commitAge != null && commitAge >= 90;
       // Unknown ages sort as -1 so "never released" groups together rather than pretending
-      // to be brand new (0 days).
+      // to be brand new (0 days). A tag sorts with one "v" before it, so "0.10" is compared as
+      // a version and not as the number 0.1.
       return `<tr>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}${
         r.archived ? ' <span class="flag">archived</span>' : ""
       }</th>
-        <td class="n" data-sort="${r.stars}">${quiet(r.stars)}</td>
-        <td class="n" data-sort="${r.forks}">${quiet(r.forks)}</td>
-        <td class="n" data-sort="${r.watchers}">${quiet(r.watchers)}</td>
-        <td class="n" data-sort="${r.issues}">${quiet(r.issues)}</td>
-        <td class="n" data-sort="${r.prs}">${quiet(r.prs)}</td>
-        <td class="n" data-sort="${esc(r.latestTag || "")}">${
+        ${[r.stars, r.forks, r.watchers, r.issues, r.prs].map((n) => countCell(n, quiet)).join("")}
+        <td class="n" data-sort="${r.latestTag ? `v${esc(r.latestTag.replace(/^v/i, ""))}` : ""}" data-csv="${esc(r.latestTag || "none")}">${
         r.latestTag ? esc(r.latestTag) : '<span class="dim">none</span>'
       }</td>
         <td class="n" data-sort="${relAge ?? -1}">${
@@ -1420,6 +1473,7 @@ function duration(seconds) {
 // published before GA recorded anything has an unknown first week, never a zero one; a post
 // younger than a week says how many days its figure covers.
 function blogTable(posts, pv, now) {
+  if (!posts) return `<p class="note">The posts in <code>src/posts/</code> could not be read, so none are listed here.</p>`;
   if (!posts.length) return `<p class="note">No blog posts yet.</p>`;
   if (!pv || pv.error) {
     return `<p class="note">Blog readership could not be read${
@@ -1485,12 +1539,14 @@ function clicksTable(clicks, projects) {
   const bySlug = new Map(projects.map((p) => [p.slug, p.name]));
   // GA returns one row per page per day; a page's clicks are the sum of its days.
   const perPage = {};
-  for (const r of clicks.rows) perPage[r.pagePath] = (perPage[r.pagePath] || 0) + r.eventCount;
+  // Both /p/<slug> and /p/<slug>.html reach a project's page, so they are summed by its name.
+  for (const r of clicks.rows) {
+    const slug = /^\/p\/([^/]+?)(?:\.html)?$/.exec(r.pagePath)?.[1];
+    const label = bySlug.get(slug) || r.pagePath;
+    perPage[label] = (perPage[label] || 0) + r.eventCount;
+  }
   const rows = Object.entries(perPage)
-    .map(([path, n]) => {
-      const slug = /^\/p\/([^/]+?)(?:\.html)?$/.exec(path)?.[1];
-      return { label: bySlug.get(slug) || path, n };
-    })
+    .map(([label, n]) => ({ label, n }))
     .sort((a, b) => b.n - a.n);
   if (!rows.length) {
     return `<p class="note">No Download clicks in the last ${clicks.days} days. Counting
@@ -1570,9 +1626,13 @@ function analyticsSection(ga, propertyId, blog) {
         <tbody>${ga.pages
           .map(
             (r) => `<tr>
-            <th scope="row" data-sort="${esc(r.pagePath)}"><a href="${esc(
-              ORIGIN + r.pagePath
-            )}" target="_blank" rel="noopener">${esc(r.pagePath)}</a></th>
+            <th scope="row" data-sort="${esc(r.pagePath)}">${
+              // Anybody can report a page path to Google Analytics. One without the slash would
+              // join the site's name and make a link to somewhere else.
+              r.pagePath.startsWith("/")
+                ? `<a href="${esc(ORIGIN + r.pagePath)}" target="_blank" rel="noopener">${esc(r.pagePath)}</a>`
+                : esc(r.pagePath)
+            }</th>
             <td class="n" data-sort="${r.screenPageViews}">${num(r.screenPageViews)}</td>
             <td class="n" data-sort="${r.activeUsers}">${num(r.activeUsers)}</td>
             <td class="n" data-sort="${
@@ -1622,7 +1682,7 @@ function analyticsSection(ga, propertyId, blog) {
         <tbody>${ga.countries
           .map(
             (r) => `<tr>
-            <th scope="row" data-sort="${esc(r.country || "zzz")}">${
+            <th scope="row" data-sort="${esc(r.country || "zzz")}"${r.country ? "" : ' data-csv="Not yet resolved"'}>${
               r.country ? flag(r.countryId) + esc(r.country) : '<span class="dim">Not yet resolved</span>'
             }</th>
             <td class="n" data-sort="${r.activeUsers}">${num(r.activeUsers)}</td>
@@ -1654,48 +1714,50 @@ function analyticsSection(ga, propertyId, blog) {
 // only reinforce something already legible in greyscale.
 //
 // Each item names the fix, not just the fault, and carries a key per problem it reports so the
-// page can say how long each has been open (history.attention, below). `html` is a function of
-// that age label because the label is only known once history has been read.
-function attentionItems(rows, health) {
+// page can say how long each has been open (history.attention, below). The remedy is a field of
+// its own, never found by searching the text: a commit or issue title in it is a stranger's, and
+// "Fix: ..." is an ordinary title. A `fault` that dates each thing it names itself is a function
+// of the age label; the page dates any other.
+export function attentionItems(rows, health) {
   const items = [];
   // `n` is how many things this line is really about, not how many lines there are: "no
   // screenshots" is one bullet covering thirteen projects, and a group heading reading "(1)"
   // said thirteen projects' worth of work was one thing to do.
-  const add = (now, rank, n, keys, html) => items.push({ now, rank, n, keys, html });
+  const add = (now, rank, n, keys, fault, fix = "") => items.push({ now, rank, n, keys, fault, fix });
   const link = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const osList = (pls) => pls.map((p) => OS_LABEL[p]).join(", ");
 
   // Worst thing on the page: a release went out without a build an earlier release had, so a
   // button that used to start the app now hands the visitor source code. Every one of these is
   // losing a download today.
-  for (const r of rows.filter((x) => x.lostAssets.length)) {
+  for (const r of rows.filter((x) => x.lostAssets.length && !stillAttaching(x, Date.now()))) {
     const tag = r.latestTag || "the latest release";
     add(
       true,
       1,
       r.lostAssets.length,
       r.lostAssets.map((pl) => `dl-lost:${r.slug}:${pl}`),
-      (since) =>
-        `<strong>${esc(r.name)}</strong>: ${esc(tag)} has no ${osList(r.lostAssets)} file, though
+      `<strong>${esc(r.name)}</strong>: ${esc(tag)} has no ${osList(r.lostAssets)} file, though
          an earlier release had one — so that button now hands visitors
-         ${r.project.homepage ? "the project's homepage" : "the source code"} instead of the app.
-         Fix: attach the ${osList(r.lostAssets)} build to ${link(r.releasesUrl, tag)}. ${since}`
+         ${r.project.homepage ? "the project's homepage" : "the source code"} instead of the app.`,
+      `attach the ${osList(r.lostAssets)} build to ${link(r.releasesUrl, tag)}.`
     );
   }
   // The newest release has no files at all, so every download button on its page falls back.
   for (const r of rows.filter((x) => filesState(x, Date.now()) === "none")) {
-    add(true, 1, 1, [`nofiles:${r.slug}`], (since) =>
+    add(true, 1, 1, [`nofiles:${r.slug}`],
       `<strong>${esc(r.name)}</strong>: release ${link(r.releasesUrl, r.latestTag)} has no files
-       attached, so there is nothing to download from it. Fix: attach the builds to it. ${since}`);
+       attached, so there is nothing to download from it.`,
+      "attach the builds to it.");
   }
   // The newest push to a repo's default branch failed its checks. Nothing a visitor sees yet,
   // but the next release would be cut from it.
   for (const r of [...rows, ...(health.unreleased || [])].filter((x) => checkedPush(x.push)?.state === "failed")) {
     const ci = checkedPush(r.push);
-    add(true, 2, 1, [`ci:${r.slug}`], (since) =>
+    add(true, 2, 1, [`ci:${r.slug}`],
       `<strong>${esc(r.name)}</strong>: the last push to ${esc(r.push.branch)}
-       (“${esc(ci.message)}”) failed ${ci.failed.map((f) => link(f.url, f.name)).join(", ")}.
-       Fix: open the failed run, fix the cause, push again. ${since}`);
+       (“${esc(ci.message)}”) failed ${ci.failed.map((f) => link(f.url, f.name)).join(", ")}.`,
+      "open the failed run, fix the cause, push again.");
   }
   // A live page failing the visitors least able to work around it. The build doesn't stop for
   // this: it substitutes "<project> screenshot", which describes nothing, so the image is
@@ -1706,11 +1768,10 @@ function attentionItems(rows, health) {
       2,
       health.missingAlt.length,
       health.missingAlt.map((s) => `alt:${s}`),
-      (since) =>
-        `<strong>Missing alt text</strong> on ${health.missingAlt.length} screenshot(s) — the
+      `<strong>Missing alt text</strong> on ${health.missingAlt.length} screenshot(s) — the
          page ships a generic description instead, which tells a screen-reader visitor nothing:
-         ${health.missingAlt.map(esc).join("; ")}. Fix: give each an <code>alt</code> in
-         <code>src/projects.json</code> saying what it shows. ${since}`
+         ${health.missingAlt.map(esc).join("; ")}.`,
+      "give each an <code>alt</code> in <code>src/projects.json</code> saying what it shows."
     );
   }
   // Reachable only from GitHub. Costing you something, but nobody arrived expecting them.
@@ -1720,12 +1781,11 @@ function attentionItems(rows, health) {
       3,
       r.unexplained.length,
       r.unexplained.map(([n]) => `extra:${r.slug}:${n}`),
-      (since) =>
-        `<strong>${esc(r.name)}</strong> ships release files that are neither an OS download
+      `<strong>${esc(r.name)}</strong> ships release files that are neither an OS download
          nor a signature/checksum/source archive, so nobody can get them from the site:
-         ${r.unexplained.map(([n, c]) => `${esc(n)} (${num(c)})`).join(", ")}. Fix: put the OS in
-         the file name, or teach <code>ASSET_PAT</code> / <code>isCompanionFile</code> in
-         <code>lib/github.mjs</code> what it is. ${since}`
+         ${r.unexplained.map(([n, c]) => `${esc(n)} (${num(c)})`).join(", ")}.`,
+      `put the OS in the file name, or teach <code>ASSET_PAT</code> / <code>isCompanionFile</code>
+       in <code>lib/github.mjs</code> what it is.`
     );
   }
   // The weekly post did not go out. Nothing is lost that the next run won't cover, so it
@@ -1734,13 +1794,13 @@ function attentionItems(rows, health) {
   const run = health.weekly;
   if (run && !run.unreadable) {
     if (run.outcome === "stopped") {
-      add(true, 4, 1, ["weekly:stopped"], (since) =>
-        `<strong>The weekly post stopped</strong>: ${esc(run.detail || "no reason recorded")}.
-         Fix: clear that, then run <code>scripts/weekly-post.sh</code>. ${since}`);
+      add(true, 4, 1, ["weekly:stopped"],
+        `<strong>The weekly post stopped</strong>: ${esc(run.detail || "no reason recorded")}.`,
+        "clear that, then run <code>scripts/weekly-post.sh</code>.");
     } else if (Date.now() - new Date(run.at) > 8 * DAY) {
-      add(true, 4, 1, ["weekly:stale"], (since) =>
+      add(true, 4, 1, ["weekly:stale"],
         `<strong>The weekly post has not run for over a week</strong> — check
-         <code>systemctl --user status ants-weekly-post.timer</code>. ${since}`);
+         <code>systemctl --user status ants-weekly-post.timer</code>.`);
     }
   }
   // A roadmap backup job failed or has stopped running. Nothing visible to visitors, but the
@@ -1748,14 +1808,14 @@ function attentionItems(rows, health) {
   // it is needed. Same rank as the weekly post: it costs no downloads.
   for (const b of health.backups.filter((x) => !x.missing && !x.unreadable)) {
     if (b.error) {
-      add(true, 4, 1, [`backup:${b.job}:failed`], (since) =>
+      add(true, 4, 1, [`backup:${b.job}:failed`],
         `<strong>${esc(b.label)} failed</strong>: ${esc(b.error.replace(/\.$/, ""))}. Last success:
-         ${b.success ? esc(new Date(b.success).toLocaleString("en-GB")) : "never"}. Fix: clear
-         that, then run <code>systemctl --user start ${esc(b.unit)}.service</code>. ${since}`);
-    } else if (Date.now() - new Date(b.success) > BACKUP_STALE) {
-      add(true, 4, 1, [`backup:${b.job}:stale`], (since) =>
+         ${b.success ? esc(new Date(b.success).toLocaleString("en-GB")) : "never"}.`,
+        `clear that, then run <code>systemctl --user start ${esc(b.unit)}.service</code>.`);
+    } else if (Date.now() - new Date(b.success || b.attempt) > BACKUP_STALE) {
+      add(true, 4, 1, [`backup:${b.job}:stale`],
         `<strong>${esc(b.label)} has not run for over two days</strong> — check
-         <code>systemctl --user status ${esc(b.unit)}.timer</code>. ${since}`);
+         <code>systemctl --user status ${esc(b.unit)}.timer</code>.`);
     }
   }
   // Nothing is broken below this line — a thinner page, and some tidying.
@@ -1772,12 +1832,11 @@ function attentionItems(rows, health) {
       3,
       never.length,
       never.map((pl) => `dl-never:${r.slug}:${pl}`),
-      (since) =>
-        `<strong>${esc(r.name)}</strong> has never shipped a ${osList(never)} file, so its button
-         offers the source code. Fix: attach a build to a release
-         (${link(r.releasesUrl, r.latestTag || "releases")}), set <code>homepage</code> in
-         <code>src/projects.json</code> to where the real download lives, or drop
-         ${osList(never)} from its <code>platforms</code>. ${since}`
+      `<strong>${esc(r.name)}</strong> has never shipped a ${osList(never)} file, so its button
+         offers the source code.`,
+      `attach a build to a release (${link(r.releasesUrl, r.latestTag || "releases")}), set
+       <code>homepage</code> in <code>src/projects.json</code> to where the real download lives,
+       or drop ${osList(never)} from its <code>platforms</code>.`
     );
   }
   // Visitor figures that could not be read. The Visitors tab says why and what to check;
@@ -1788,11 +1847,19 @@ function attentionItems(rows, health) {
       9,
       1,
       ["ga:read"],
-      (since) =>
-        `<strong>Google Analytics could not be read</strong>, so the Visitors tab shows no
-         figures: ${esc(gaError || "unknown error")}. Fix: the Visitors tab says what to check.
-         ${since}`
+      `<strong>Google Analytics could not be read</strong>, so the Visitors tab shows no
+         figures: ${esc(gaError || "unknown error")}.`,
+      "the Visitors tab says what to check."
     );
+  }
+  // Lists that could not be read, so a tile or a tab showing none is not taken for "none open".
+  const all = [...rows, ...(health.unreleased || [])];
+  const unread = all.filter((x) => x.issuesOk === false || x.upstreamPrs === null);
+  if (unread.length) {
+    add(true, 9, unread.length, unread.map((r) => `lists:${r.slug}`),
+      `<strong>Open issues and pull requests could not be read</strong> for
+       ${unread.map((r) => esc(r.name)).join(", ")}, so any there are missing from this page.`,
+      "press Refresh now in a few minutes; if it stays, check <code>gh auth status</code>.");
   }
   if (health.noShots.length) {
     add(
@@ -1800,11 +1867,10 @@ function attentionItems(rows, health) {
       4,
       health.noShots.length,
       health.noShots.map((name) => `shots:${name}`),
-      (since, ageOf) =>
+      (ageOf) =>
         `<strong>No screenshots</strong> on ${health.noShots.length} project(s):
-         ${health.noShots.map((name) => `${esc(name)} ${ageOf(`shots:${name}`)}`).join(", ")}.
-         Fix: ask each project's session for 2–4 stills —
-         <code>src/assets/img/shots/README.md</code> has the rules.`
+         ${health.noShots.map((name) => `${esc(name)} ${ageOf(`shots:${name}`)}`).join(", ")}.`,
+      "ask each project's session for 2–4 stills — <code>src/assets/img/shots/README.md</code> has the rules."
     );
   }
   if (health.orphanShots.length) {
@@ -1813,33 +1879,31 @@ function attentionItems(rows, health) {
       5,
       health.orphanShots.length,
       health.orphanShots.map((f) => `orphan:${f}`),
-      (since) =>
-        `<strong>Unused image files</strong> (${health.orphanShots.length}) in
+      `<strong>Unused image files</strong> (${health.orphanShots.length}) in
          <code>src/assets/img/shots/</code>:
-         ${health.orphanShots.map(esc).join(", ")}. Fix: list each in a project's
-         <code>screenshots</code>, or delete it. ${since}`
+         ${health.orphanShots.map(esc).join(", ")}.`,
+      "list each in a project's <code>screenshots</code>, or delete it."
     );
   }
   // Open issues and pull requests are not faults, so they get a group of their own (`now: null`): ones
   // others have sent to the project wait on you, and a fork's own sent to the original wait
   // on its maintainer.
   const prLinks = (list) => list.map((x) => link(x.url, `#${x.n} ${x.title}`)).join("; ");
-  const all = [...rows, ...(health.unreleased || [])];
   for (const r of all.filter((x) => x.issueList.length)) {
-    add(null, 0, r.issueList.length, [`issue:${r.slug}`], (since) =>
+    add(null, 0, r.issueList.length, [`issue:${r.slug}`],
       `<strong>${esc(r.name)}</strong> has ${r.issueList.length} open issue(s) logged:
-       ${prLinks(r.issueList)}. ${since}`);
+       ${prLinks(r.issueList)}.`);
   }
   for (const r of all.filter((x) => x.prList.length)) {
-    add(null, 1, r.prList.length, [`pr:${r.slug}`], (since) =>
+    add(null, 1, r.prList.length, [`pr:${r.slug}`],
       `<strong>${esc(r.name)}</strong> has ${r.prList.length} open pull request(s) waiting for
-       you: ${prLinks(r.prList)}. ${since}`);
+       you: ${prLinks(r.prList)}.`);
   }
   for (const r of all.filter((x) => x.upstreamPrs?.length)) {
-    add(null, 2, r.upstreamPrs.length, [`pr-up:${r.slug}`], (since) =>
+    add(null, 2, r.upstreamPrs.length, [`pr-up:${r.slug}`],
       `<strong>${esc(r.name)}</strong>: ${r.upstreamPrs.length} of your pull request(s) to
        ${esc(r.project.upstream)} are open, waiting for its maintainer:
-       ${prLinks(r.upstreamPrs)}. ${since}`);
+       ${prLinks(r.upstreamPrs)}.`);
   }
   return items;
 }
@@ -1849,9 +1913,10 @@ function attentionItems(rows, health) {
 // reported nothing either way, so its download and release-file keys are carried over rather
 // than dropped: a failed fetch must not read as a fix, the same discipline the download
 // snapshots keep.
-function updateAttention(history, items, rows, now) {
+export function updateAttention(history, items, rows, now) {
   const prev = history.attention || {};
   const fetched = new Set(rows.filter((r) => r.ok).map((r) => r.slug));
+  const listFailed = new Set(rows.filter((r) => r.issuesOk === false).map((r) => r.slug));
   const searchFailed = new Set(rows.filter((r) => r.ok && r.upstreamPrs === null).map((r) => r.slug));
   // A push result that could not be read (or was skipped, logged out) is not a fixed build.
   const pushFailed = new Set(rows.filter((r) => !r.push || r.push.error).map((r) => r.slug));
@@ -1860,19 +1925,22 @@ function updateAttention(history, items, rows, now) {
   for (const [key, at] of Object.entries(prev)) {
     const [kind, slug] = key.split(":");
     if (["dl-lost", "dl-never", "extra", "issue", "pr", "pr-up", "nofiles", "ci"].includes(kind) && !fetched.has(slug)) next[key] ??= at;
+    if (["issue", "pr"].includes(kind) && listFailed.has(slug)) next[key] ??= at;
     if (kind === "pr-up" && searchFailed.has(slug)) next[key] ??= at;
     if (kind === "ci" && pushFailed.has(slug)) next[key] ??= at;
   }
   history.attention = next;
 }
 
-// An item's "Fix: …" sentence goes on a line of its own, so the fault reads first and the
-// remedy is found at a glance. It runs to the item's end, or to the age that closes it.
-export const fixLine = (html) =>
-  html.replace(
-    /\s*\bFix: ([\s\S]*?)\s*(<span class="age">[^<]*<\/span>)?\s*$/,
-    (_, fix, age = "") => `${age ? ` ${age}` : ""}<span class="fix"><strong>Fix</strong> ${fix}</span>`
-  );
+// One item as it reads: the fault, its age, then the remedy on a line of its own, so the fault
+// reads first and the remedy is found at a glance.
+export function fixLine({ fault, fix, keys }, since, ageOf) {
+  const own = typeof fault === "function";
+  const age = own ? "" : since(keys);
+  return `${own ? fault(ageOf) : fault}${age ? ` ${age}` : ""}${
+    fix ? `<span class="fix"><strong>Fix</strong> ${fix}</span>` : ""
+  }`;
+}
 
 // A project's status as a pill: the word says it, the mark and the colour repeat it.
 const STATUS_MARK = { live: "●", beta: "◐", wip: "○", soon: "◌" };
@@ -1903,7 +1971,7 @@ function issuesSection(rows, health, seen = {}, now = Date.now()) {
     return `<h3 class="issues-h${isNow ? " issues-h--now" : ""}">${label}
       <span class="count">(${n})</span></h3>
       <ul class="issues issues--cards${isNow ? " issues--now" : ""}">${list
-        .map((i) => `<li>${fixLine(i.html(since(i.keys), ageOf))}</li>`)
+        .map((i) => `<li>${fixLine(i, since, ageOf)}</li>`)
         .join("")}</ul>`;
   };
 
@@ -1956,44 +2024,62 @@ const QUEUE_BODY = `<p class="note" id="queue-off">This list is read live, so it
       stats server is running and scripts are on.</p>
     <div id="queue-live" hidden>
       <p class="queue__bar"><button type="button" id="queue-pause" class="btn-refresh">Pause</button>
-        <span id="queue-state"></span></p>
+        <span id="queue-state"></span><span id="queue-said" class="sr-only" role="status"></span></p>
       <div id="queue-list"></div>
     </div>`;
 
-function page({ rows, history, trends, base, health, projects, now, elapsed, ga, propertyId, posts, postViews, clicks, obs }) {
+export function page({ rows, history, trends, base, health, projects, now, elapsed, ga, propertyId, posts, postViews, clicks, obs }) {
   const ok = rows.filter((r) => r.ok);
   const grand = ok.reduce((s, r) => s + r.total, 0);
-  const stars = ok.reduce((s, r) => s + r.stars, 0);
-  const views = ok.reduce((s, r) => s + (r.traffic?.views || 0), 0);
+  // A tile's figure is the sum of what was read, and says how many projects are missing from it.
+  const summed = (get) => {
+    const known = ok.map(get).filter((n) => n != null);
+    const missing = ok.length - known.length;
+    return {
+      value: known.length ? num(known.reduce((s, n) => s + n, 0)) : "—",
+      sub: missing ? `${missing} project${missing === 1 ? "" : "s"} not read` : "",
+    };
+  };
+  const stars = summed((r) => r.stars);
+  const views = summed((r) => r.traffic?.views);
   // Say "earlier today" rather than rounding a 40-minute-old baseline up to "1 day ago".
-  const baseGap = base ? now - Date.parse(base.at) : null;
-  const baseAge =
-    baseGap == null ? null : baseGap < DAY ? "earlier today" : ago(Math.round(baseGap / DAY));
+  const baseDays = base ? daysSince(base.at, now) : null;
+  const baseAge = baseDays == null ? null : baseDays === 0 ? "earlier today" : ago(baseDays);
   // Only projects whose record covers the whole week; the tile says so when that isn't all
   // of them, because a total quietly missing a project reads as a quiet week.
   const week = windowTotal(rows, history, 7);
+  // Why there is no figure: too little on record yet, or days with no run around a week ago.
+  const noWeek =
+    history.snapshots.length < 2 ? "needs two runs"
+    : recordSpan(history) < 0.5 ? "needs runs half a day apart"
+    : "no reading close enough to 7 days ago";
   // The same repos and lists Notifications reads, so a tile and that tab never disagree.
   const repos = [...ok, ...(health.unreleased || [])];
   const count = (key) => repos.reduce((s, r) => s + (r[key]?.length || 0), 0);
   const upstream = count("upstreamPrs");
+  // A repo whose open list could not be read adds nothing to the count, so the tile says so.
+  const unread = repos.filter((r) => r.issuesOk === false).length;
+  const listTile = (key) => (unread && unread === repos.length ? "—" : num(count(key)));
+  const listSub = unread ? `${unread} repo${unread === 1 ? "" : "s"} not read` : "";
+  const subs = (...parts) => parts.filter(Boolean).join(" · ");
   const series = trendSeries(history, trends, now);
   const spark = (key) =>
     sparkline((series[key] || []).slice(-30).map((p) => p.value).filter((v) => v != null));
   // Each tile opens the tab that explains it; without the script it is a jump to that heading.
   const tiles = [
-    ["Total downloads", num(grand), base ? delta(grand, sumOf(base, osTotal)) : "", "dl", spark("downloads")],
+    ["Total downloads", num(grand), base ? deltaSince(ok, base, (r) => r.total, osTotal) : "", "dl", spark("downloads")],
     [
       "Downloads (7d)",
       week ? num(week.count) : "—",
-      week ? (week.of < week.all ? `${week.of} of ${week.all} projects on record` : "") : "needs two runs",
+      week ? (week.of < week.all ? `${week.of} of ${week.all} projects on record` : "") : noWeek,
       "dl",
       spark("dlDaily"),
     ],
-    ["Stars", num(stars), base ? delta(stars, sumOf(base, "stars")) : "", "act"],
-    ["Repo views (14d)", hasToken ? num(views) : "—", "", "tr", spark("views")],
+    ["Stars", stars.value, subs(base ? deltaSince(ok, base, (r) => r.stars, (p) => p.stars) : "", stars.sub), "act"],
+    ["Repo views (14d)", hasToken ? views.value : "—", hasToken ? views.sub : "", "tr", spark("views")],
     ["Projects", String(projects.length), `${health.byStatus.live || 0} live`, "proj"],
-    ["Open issues", num(count("issueList")), "", "att"],
-    ["Open PRs", num(count("prList")), upstream ? `+${upstream} of yours upstream` : "", "att"],
+    ["Open issues", listTile("issueList"), listSub, "att"],
+    ["Open PRs", listTile("prList"), subs(upstream ? `+${upstream} of yours upstream` : "", listSub), "att"],
   ]
     .map(
       ([label, value, sub, tab, line = ""]) =>
@@ -2019,12 +2105,13 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
       }.`;
   const banners = `${gapBanner(history, now)}
   ${incompleteBanner(rows)}`;
+  const rise = allReleasesNote(now);
   // Each tab's heading and body, rendered once so its live() fingerprint is of what is shown.
   const body = {
     ov: overviewSection({ rows, ok, history, base, baseAge, health, now, ga, obs, series }),
-    proj: projectsSection(rows, history, obs, now),
+    proj: rise + projectsSection(rows, history, obs, now),
     att: issuesSection(ok, health, history.attention, now),
-    dl: cols(
+    dl: rise + cols(
       `<h3>All time, by operating system</h3>${downloadsTable(rows, history, base)}`,
       `<h3>The last 7 and 30 days</h3>${recentDownloads(rows, history, now)}
        <h3>openSUSE installs and updates</h3>${obsTable(obs)}`
@@ -2037,7 +2124,7 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
     act: activityTable(ok, now),
     rel: releasesTable(ok),
     ci: buildsTable(ok, health.unreleased || [], Date.now()),
-    trend: `<p class="note">Each figure day by day, from the history this dashboard keeps. Today is left
+    trend: `${rise}<p class="note">Each figure day by day, from the history this dashboard keeps. Today is left
       out until it is over; a gap is a day with no figure, never a zero.</p>
     ${trendsSection(history, trends, now)}`,
     queue: QUEUE_BODY,
@@ -2078,6 +2165,7 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
   </div>
   <button type="button" id="refresh" class="btn-refresh" data-took="${elapsed}" hidden>Refresh now</button>
   <span id="refresh-msg" class="refresh-msg" role="status"></span>
+  <span id="refresh-secs" class="refresh-msg" aria-hidden="true"></span>
 </nav>
 <main class="wrap">
   <header class="head">
@@ -2088,6 +2176,7 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
   <div ${live("banners", banners)}>${banners}</div>
 
   <section class="summary" aria-labelledby="h-sum"><h2 id="h-sum" class="sr-only">Summary</h2>
+    <div ${live("rise", rise)}>${rise}</div>
     <div class="tiles" ${live("tiles", tiles)}>${tiles}</div></section>
 
   ${tab("ov", "Overview")}
@@ -2203,7 +2292,7 @@ function overviewSection({ rows, ok, history, base, baseAge, health, now, ga, ob
     `${
       broken.length
         ? `<p class="issues-h issues-h--now">⚠ Broken now</p><ul class="issues">${broken
-            .map((i) => `<li>${fixLine(i.html("", () => ""))}</li>`)
+            .map((i) => `<li>${fixLine(i, () => "", () => "")}</li>`)
             .join("")}</ul>`
         : '<p class="good">✓ Nothing is broken.</p>'
     }
@@ -2227,7 +2316,7 @@ function overviewSection({ rows, ok, history, base, baseAge, health, now, ga, ob
         .map(
           (x) => `<li><span class="bars__name">${esc(x.r.name)}</span>
           <span class="bars__track" aria-hidden="true"><span style="width:${share(x.w.count, topWeek)}"></span></span>
-          <span class="bars__value">${num(x.w.count)}${isShort(x.w, Math.min(7, span)) ? ` <span class="dim">(${Math.round(x.w.covered)} d)</span>` : ""}</span>
+          <span class="bars__value">${num(x.w.count)}${isShort(x.w, Math.min(7, span)) || isLong(x.w) ? ` <span class="dim">(${Math.round(x.w.covered)} d)</span>` : ""}</span>
           ${swept(x) ? `<span class="bars__note">+${num(x.w.other)} other files too</span>` : ""}</li>`
         )
         .join("")}</ul>
@@ -2290,7 +2379,7 @@ function overviewSection({ rows, ok, history, base, baseAge, health, now, ga, ob
   const first = history.snapshots[0];
   const facts = [
     top && ["Most downloaded ever", `${esc(top.name)}, ${num(top.total)}`],
-    weekly[0] && ["Busiest this week", `${esc(weekly[0].r.name)}, ${num(weekly[0].w.count)}`],
+    weekly[0] && ["Busiest this week", `${esc(weekly[0].r.name)}, ${num(weekly[0].w.count)}${overNote(weekly[0].w)}`],
     oldRelease && ["Longest since a release", `${esc(oldRelease.name)}, ${ago(daysSince(oldRelease.latestAt, now))}`],
     oldCommit && ["Longest since a commit", `${esc(oldCommit.name)}, ${ago(daysSince(oldCommit.pushedAt, now))}`],
     quiet.length && [
@@ -2343,10 +2432,11 @@ function projectsSection(rows, history, obs, now) {
       }
       const [w7, w30] = WINDOWS.map((d) => windowDownloads(history, r.slug, d));
       const trend = history.snapshots.map((s) => (s.projects[r.slug] ? osTotal(s.projects[r.slug]) : null)).filter((v) => v != null);
-      const windowed = (w) => (w ? (w.count < 0 ? `−${num(-w.count)}` : num(w.count)) : '<span class="dim">no data</span>');
+      const windowed = (w) =>
+        w ? (w.count < 0 ? `−${num(-w.count)}` : num(w.count)) + overNote(w) : '<span class="dim">no data</span>';
       const o = obsOf[r.slug];
       return `<article class="pcard" data-name="${esc(r.name.toLowerCase())}" data-total="${r.total}" data-week="${w7?.count ?? -1}"
-        data-stars="${r.stars}" data-rel="${r.latestAt ? Date.parse(r.latestAt) : 0}" data-commit="${r.pushedAt ? Date.parse(r.pushedAt) : 0}">
+        data-stars="${r.stars ?? -1}" data-rel="${r.latestAt ? Date.parse(r.latestAt) : 0}" data-commit="${r.pushedAt ? Date.parse(r.pushedAt) : 0}">
         <header class="pcard__head"><h3>${siteLink}</h3>
           ${statusPill(r.project?.status)}${r.archived ? '<span class="flag">archived</span>' : ""}
           <span class="pcard__ver">${r.latestTag ? esc(r.latestTag) : '<span class="dim">no release</span>'}</span></header>
@@ -2359,13 +2449,13 @@ function projectsSection(rows, history, obs, now) {
         ${osShare(r.downloads)}
         <dl class="facts facts--tight">
           <div><dt>Released</dt><dd>${age(r.latestAt)}</dd></div>
-          <div><dt>Last commit</dt><dd>${age(r.pushedAt)}</dd></div>
-          <div><dt>Repo views, 14 days</dt><dd>${r.traffic ? num(r.traffic.views) : '<span class="dim">no data</span>'}</dd></div>
+          <div><dt>Last commit</dt><dd>${orNoData(r.pushedAt, age)}</dd></div>
+          <div><dt>Repo views, 14 days</dt><dd>${orNoData(r.traffic?.views)}</dd></div>
           ${o?.d30 != null ? `<div><dt>openSUSE, 30 days</dt><dd>${num(o.d30)}</dd></div>` : ""}
-          ${r.stars || r.forks ? `<div><dt>Stars · forks</dt><dd>${num(r.stars)} · ${num(r.forks)}</dd></div>` : ""}
+          ${r.stars == null || r.stars || r.forks ? `<div><dt>Stars · forks</dt><dd>${orNoData(r.stars, () => `${num(r.stars)} · ${num(r.forks)}`)}</dd></div>` : ""}
           ${
-            r.issueList.length || r.prList.length
-              ? `<div><dt>Issues · pull requests</dt><dd>${num(r.issueList.length)} · ${num(r.prList.length)}</dd></div>`
+            r.issuesOk === false || r.issueList.length || r.prList.length
+              ? `<div><dt>Issues · pull requests</dt><dd>${r.issuesOk === false ? NO_DATA : `${num(r.issueList.length)} · ${num(r.prList.length)}`}</dd></div>`
               : ""
           }
         </dl>
@@ -2392,7 +2482,8 @@ function projectsSection(rows, history, obs, now) {
 // days for good — the machine was off, or nobody ran it. Say so plainly rather than let a
 // hole appear silently in the history.
 function gapBanner(history, now) {
-  const prior = history.snapshots.slice(0, -1);
+  // The readings from before this run, which may or may not have stored one of its own.
+  const prior = history.snapshots.filter((s) => Date.parse(s.at) < now);
   if (!prior.length) return "";
   const gapDays = Math.floor((now - Date.parse(prior[prior.length - 1].at)) / DAY);
   if (gapDays <= 14) return "";
@@ -2425,10 +2516,14 @@ function osTotal(p) {
   return OS_KEYS.reduce((s, k) => s + (p?.[k] || 0), 0);
 }
 
-// `pick` is a field name, or a function for a figure that has to be derived (osTotal).
-function sumOf(snapshot, pick) {
-  const get = typeof pick === "function" ? pick : (p) => p[pick] || 0;
-  return Object.values(snapshot.projects).reduce((s, p) => s + get(p), 0);
+// The change in one figure since the baseline, over the projects both hold it for. One missing
+// from either side would otherwise show its whole figure as a gain or a fall.
+export function deltaSince(rows, base, now, then) {
+  const pairs = rows
+    .map((r) => [now(r), base.projects[r.slug] && then(base.projects[r.slug])])
+    .filter(([a, b]) => a != null && b != null);
+  const sum = (i) => pairs.reduce((s, p) => s + p[i], 0);
+  return delta(sum(0), sum(1));
 }
 
 function obsTable(obs) {
@@ -2552,11 +2647,11 @@ function buildsTable(rows, others, now) {
         name: r.name,
         html: `<tr${failed || noFiles ? ' class="row--alert"' : ""}>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}<span class="repo">${esc(where)}</span></th>
-        <td data-sort="${head?.at ? Date.parse(head.at) : 0}">${
+        <td data-sort="${head?.at ? Date.parse(head.at) : 0}" data-csv="${head ? `${(head.at || "").slice(0, 10)} ${esc(head.message || head.sha.slice(0, 7))}` : "—"}">${
           head ? `${when(head.at)}<span class="repo">${link(head.url, head.message || head.sha.slice(0, 7))}</span>` : '<span class="dim">—</span>'
         }</td>
-        <td data-sort="${rank}">${checkHtml}</td>
-        <td data-sort="${r.latestAt ? Date.parse(r.latestAt) : 0}">${
+        <td data-sort="${rank}" data-csv="${csvText(checkHtml)}">${checkHtml}</td>
+        <td data-sort="${r.latestAt ? Date.parse(r.latestAt) : 0}" data-csv="${r.latestTag ? `${esc(r.latestTag)} ${(r.latestAt || "").slice(0, 10)}` : "no releases"}">${
           r.latestTag ? `${link(r.releasesUrl, r.latestTag)}<span class="repo">${when(r.latestAt)}</span>` : '<span class="dim">no releases</span>'
         }</td>
         <td data-sort="${files ? files.length : -1}">${
@@ -2568,7 +2663,8 @@ function buildsTable(rows, others, now) {
                 ? '<span class="state state--warn">● Waiting for files</span>'
               : fstate === "source"
                 ? '<span class="dim">Source only</span>'
-              : `<span title="${esc(files.join("\n"))}">${num(files.length)}</span>`
+              : `<details class="files"><summary>${num(files.length)}</summary>
+                 <ul class="plain">${files.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></details>`
         }</td></tr>`,
         alert: failed || noFiles,
       };
@@ -2581,7 +2677,7 @@ function buildsTable(rows, others, now) {
     said about it. A row is marked when its build failed or its newest release has no files
     to download; a release less than an hour old is "waiting for files" instead, since its
     build may still be attaching them. Files count only what was attached; GitHub's automatic
-    source-code archives are not files. Hover a file count to read the names. While the
+    source-code archives are not files. Open a file count to read the names. While the
     dashboard service runs it checks this every ${BUILDS_EVERY}, and an open page updates the
     parts that changed by itself, without reloading.</p></details>
   ${scrollTable(
@@ -2664,7 +2760,8 @@ const JS = `(function () {
       if (has(a) !== has(b)) return has(a) ? -1 : 1;
       if (!has(a)) return 0;
       var x = key(a.cells[index]), y = key(b.cells[index]);
-      var c = x.n !== null && y.n !== null ? x.n - y.n : x.s.localeCompare(y.s);
+      // numeric: v0.10 comes after v0.9.
+      var c = x.n !== null && y.n !== null ? x.n - y.n : x.s.localeCompare(y.s, undefined, { numeric: true });
       return c * dir;
     });
     rows.forEach(function (r) { body.appendChild(r); });
@@ -2693,10 +2790,10 @@ const JS = `(function () {
   setInterval(tick, 30000);
 
   // Live update. serve.mjs rewrites the page when the builds watch sees a change, and answers
-  // GET /updated with the page's write time. The first answer is this page's; a later,
-  // different one means a newer page. The script then fetches it and swaps in only the parts
-  // whose fingerprint changed (the data-live blocks, see live() in stats.mjs), so the open
-  // tab, the scroll position, Find and every unchanged part stay as they are. Not while the
+  // GET /updated with the page's write time. One not yet compared with this page may mean a newer
+  // one; the first answer counts too, since the page can be rewritten while it loads. The
+  // script then fetches it and swaps in only the parts whose fingerprint changed (the data-live
+  // blocks, see live() in stats.mjs), so the open tab, the scroll position, Find and every unchanged part stay as they are. Not while the
   // reader is typing, has the shortcut list open or a refresh is running: the next check
   // does it instead. A hidden tab is not checked. Served pages only, like the Refresh
   // button: a page opened from disk has nothing to ask.
@@ -2715,6 +2812,41 @@ const JS = `(function () {
     each(root, "table.sortable[data-table]", csvButton);
     each(root, "svg.chart__svg[data-points]", chart);
     if (root.querySelector("#pcards")) cards();
+  }
+  // Swapping a part replaces its elements, so what was open and what had the focus is noted
+  // first and found again after. An element is known by its table row or project card and its
+  // place in that, since a swap can reorder the rows.
+  function rowOf(part, el) {
+    var row = el.closest("tr, .pcard");
+    return row && part.contains(row) ? row : null;
+  }
+  function rowName(row) {
+    var table = row.closest("table");
+    return (table ? table.getAttribute("data-table") : "") + "|" +
+      (row.dataset.name || (row.cells && row.cells[0] && row.cells[0].dataset.sort) || "");
+  }
+  function placeOf(part, el) {
+    var row = rowOf(part, el);
+    var peers = (row || part).querySelectorAll(el.tagName);
+    return { row: row && rowName(row), tag: el.tagName, at: Array.prototype.indexOf.call(peers, el) };
+  }
+  function findPlace(part, place) {
+    var box = part;
+    if (place.row !== null) {
+      box = Array.prototype.filter.call(part.querySelectorAll("tr, .pcard"), function (r) { return rowName(r) === place.row; })[0];
+    }
+    return box ? box.querySelectorAll(place.tag)[place.at] : null;
+  }
+  function swap(cur, next) {
+    var open = [];
+    each(cur, "details[open]", function (d) { open.push(placeOf(cur, d)); });
+    var el = document.activeElement;
+    var focus = el && el !== cur && cur.contains(el) ? placeOf(cur, el) : null;
+    cur.innerHTML = next.innerHTML;
+    enhance(cur);
+    open.forEach(function (p) { var d = findPlace(cur, p); if (d) d.open = true; });
+    var back = focus && findPlace(cur, focus);
+    if (back) back.focus({ preventScroll: true });
   }
   // Returns the number of parts swapped, or -1 when the new page cannot be patched in.
   function patch(doc) {
@@ -2737,8 +2869,7 @@ const JS = `(function () {
           if (twin) a.innerHTML = twin.innerHTML;
         });
       } else {
-        cur.innerHTML = next.innerHTML;
-        enhance(cur);
+        swap(cur, next);
       }
       cur.setAttribute("data-rev", next.getAttribute("data-rev"));
     });
@@ -2759,7 +2890,6 @@ const JS = `(function () {
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
           if (!d) return;
-          if (seenAt === null) { seenAt = d.at; return; }
           if (d.at === seenAt) return;
           var el = document.activeElement;
           var typing = el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
@@ -2792,6 +2922,8 @@ const JS = `(function () {
   // that would silently do nothing.
   var refresh = document.getElementById("refresh");
   var msg = document.getElementById("refresh-msg");
+  // The seconds sit beside the status and not in it, or a screen reader would say each one.
+  var secs = document.getElementById("refresh-secs");
   if (refresh && location.protocol !== "file:") {
     refresh.hidden = false;
     refresh.addEventListener("click", function () {
@@ -2799,9 +2931,9 @@ const JS = `(function () {
       var started = Date.now();
       var took = Math.round(Number(refresh.dataset.took)) || 0;
       var progress = function () {
-        msg.textContent = "Fetching… " + Math.floor((Date.now() - started) / 1000) + " s" +
-          (took ? " (the last run took " + took + " s)" : "");
+        secs.textContent = Math.floor((Date.now() - started) / 1000) + " s";
       };
+      msg.textContent = "Fetching…" + (took ? " (the last run took " + took + " s)" : "");
       progress();
       var counting = setInterval(progress, 1000);
       fetch("refresh", { method: "POST" })
@@ -2813,6 +2945,7 @@ const JS = `(function () {
         .catch(function (e) {
           clearInterval(counting);
           refresh.disabled = false;
+          secs.textContent = "";
           msg.textContent = "Refresh failed — " + e.message;
         });
     });
@@ -2826,6 +2959,7 @@ const JS = `(function () {
   var QUEUE_EVERY = 10000;
   var queueLive = document.getElementById("queue-live");
   var queueState = document.getElementById("queue-state");
+  var queueSaid = document.getElementById("queue-said"); // for a screen reader: see queueSay()
   var queueButton = document.getElementById("queue-pause");
   var queueServed = !!queueLive && location.protocol !== "file:" && !!window.fetch;
   var queuePaused = false;
@@ -2928,6 +3062,10 @@ const JS = `(function () {
     if (find && find.value.trim()) applyFind();
   }
   function queueSay(problem) {
+    // queue-state changes every ten seconds, so it is not announced. This says only that the
+    // reading stopped, failed or came back.
+    var said = problem ? "Could not read the queue: " + problem + "." : queuePaused ? "Paused." : "Checking every 10 seconds.";
+    if (queueSaid.textContent !== said) queueSaid.textContent = said;
     queueState.textContent = (problem ? "Could not read the queue: " + problem + ". " : "") +
       (queuePaused ? "Paused. " : "Checking every 10 seconds. ") +
       (queueRead ? "Last read at " + queueRead + "." : queuePaused ? "Press Resume to read the queue." : "");
@@ -2980,6 +3118,15 @@ const JS = `(function () {
     });
   }
 
+  // The sticky bar wraps with the window's width and the text size, and the style sheet's
+  // scroll-padding-top has to follow its height, plus a little air.
+  var topnav = document.querySelector(".topnav");
+  if (topnav && window.ResizeObserver) {
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty("--topnav-h", topnav.offsetHeight + 8 + "px");
+    }).observe(topnav, { box: "border-box" });
+  }
+
   // Tabs. Without this script the nav's links are ordinary anchors down one long page; with
   // it each link shows its own section and hides the rest. The banners sit outside every
   // section, so they show above whichever tab is open; the summary tiles sit outside too, and
@@ -2992,7 +3139,7 @@ const JS = `(function () {
   // section's tab and is swapped for the tab form.
   var TAB_KEY = "aph-tab";
   var links = Array.prototype.slice.call(document.querySelectorAll(".topnav__list a[data-sec]"));
-  var panes = {};
+  var panes = Object.create(null); // no inherited names, so "#tab-constructor" is not a tab
   Array.prototype.forEach.call(document.querySelectorAll("section[data-sec]"), function (s) {
     panes[s.getAttribute("data-sec")] = s;
   });
@@ -3260,8 +3407,11 @@ const JS = `(function () {
       var number = Number(raw);
       // data-sort holds the plain name or figure. The exceptions read better as shown: -1, which
       // stands for "no figure", and a date's millisecond count.
+      // Where neither reads well the cell carries its own words in data-csv.
       var usable = raw !== undefined && raw !== "" && (isNaN(number) || (number >= 0 && number < 1e11));
-      var text = usable ? raw : cell.textContent.trim().split(/\\s+/).join(" ");
+      var text = cell.dataset.csv !== undefined ? cell.dataset.csv : usable ? raw : cell.textContent.split(/\\s+/).join(" ");
+      // A spreadsheet runs a cell opening with one of these as a formula, spaces before it or not.
+      text = text.trim();
       if (isNaN(Number(text)) && "=+-@".indexOf(text.charAt(0)) !== -1) text = "'" + text;
       return '"' + text.split('"').join('""') + '"';
     };
@@ -3444,8 +3594,13 @@ body.admin::after { display: none; }
 /* Amber plus the word "ago" carries the meaning — never colour alone. */
 #updated.stale, #queue-state.stale { color: var(--amber); }
 
-/* Anchor jumps must clear the sticky bar. */
-.sec h2 { scroll-margin-top: 5rem; }
+/* Anchor jumps, and a link scrolled into view by the keyboard, must clear the sticky bar.
+   dashboard.js keeps --topnav-h at the bar's real height, which grows as it wraps; 5rem is for a
+   page without the script. */
+html { scroll-padding-top: var(--topnav-h, 5rem); }
+/* The bar's own controls are always in view, and with the padding in force focusing one would
+   scroll the page. */
+html:has(.topnav:focus-within) { scroll-padding-top: 0; }
 /* Tabs (dashboard.js adds .tabbed): one section shows at a time, so the last two no longer
    share a grid and each takes the full column. */
 .tabbed .cols--tail { display: block; }
@@ -3686,6 +3841,11 @@ th[aria-sort="descending"] .sort-btn::after { content: " ▼"; }
 .state--ok { color: var(--teal); }
 .tbl tr.row--alert > * { background: color-mix(in srgb, var(--rose) 8%, transparent); }
 .tbl tr.row--alert > th { box-shadow: inset .25rem 0 0 var(--rose); }
+.row--alert .dim, .row--alert .repo { color: var(--text-muted); }
+.files summary { cursor: pointer; }
+.files li { overflow-wrap: anywhere; }
+/* The site's links have no underline; beside other text these need one, not colour alone. */
+.issues a, .repo a, .pcard__links a, .more { text-decoration: underline; }
 .repo { display: block; font-weight: 400; font-size: .82rem; color: var(--text-dim); }
 
 .d { font-size: .82rem; white-space: nowrap; }
@@ -3767,7 +3927,6 @@ th[aria-sort="descending"] .sort-btn::after { content: " ▼"; }
 .note.ok { color: var(--teal); }
 .banner { border-color: var(--amber); color: var(--text); margin-bottom: 1rem; }
 .banner strong { color: var(--amber); }
-.row--missing th { opacity: .75; }
 .flag { font-size: .8rem; color: var(--amber); border: 1px solid var(--amber);
   border-radius: .4rem; padding: 0 .3rem; vertical-align: middle; }
 .chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0; }
@@ -3800,18 +3959,52 @@ kbd { font: inherit; font-size: .88em; font-weight: 700; padding: .05rem .4rem; 
 // The newest full run's page arguments and the repos the Builds tab lists. The watch updates
 // those repos' push and release fields in place and renders the page again from the same
 // arguments, so every tab, the Notifications badge included, agrees with Builds.
+// `shown` is each repo's judgement as the page last written gives it, and `written` that page's
+// file time.
 let last = null;
 
-// One pass of the builds watch: re-read each repo's last push, its checks and its newest
-// release, and rewrite the page if any of it changed. Downloads, traffic and the history
-// database are left to the full run; nothing here is stored. A read that fails keeps the
-// repo's previous figures rather than blanking them, and is logged.
+// What the page says of one repo that the watch can change. Time alone changes it too: a release
+// with no files is "waiting" for its first hour, and broken after it.
+const buildsShown = (r, now) =>
+  JSON.stringify([r.push, r.latestTag, r.latestFiles, filesState(r, now), stillAttaching(r, now) || r.lostAssets]);
+
+// Written whole under another name first, so nobody ever reads half a page. Returns its file time.
+async function writePage(html) {
+  await writeFile(`${PAGE}.tmp`, html);
+  await rename(`${PAGE}.tmp`, PAGE);
+  return pageTime();
+}
+const pageTime = () => stat(PAGE).then((s) => s.mtimeMs, () => 0);
+
+// Re-read each repo's last push, its checks and its newest release, in place. A read that fails
+// keeps the repo's previous figures rather than blanking them, and is logged. `get` is ghCached
+// or a stand-in for it.
+export async function rereadBuilds(repos, get) {
+  for (const r of repos) {
+    // No branch means the full run could not read the repo at all, or was logged out.
+    if (!r.push?.branch) continue;
+    const [push, relRes] = await Promise.all([
+      collectPush(r.repo, r.push.branch, get),
+      get(`/repos/${r.repo}/releases?per_page=100`),
+    ]);
+    if (push.error) console.warn(`! ${r.slug}: builds watch could not read the push (${push.error})`);
+    else r.push = push;
+    // A page short of full is every release there is, so nothing is carried over from before:
+    // a release since withdrawn would otherwise pass for an earlier one that had its file.
+    if (relRes.ok && Array.isArray(relRes.data))
+      Object.assign(r, releaseFields(r.project, appReleases(relRes.data), relRes.data.length === 100 ? r : {}));
+  }
+}
+
+// One pass of the builds watch: re-read what Builds shows, and rewrite the page if any of it
+// changed. Downloads, traffic and the history database are left to the full run; nothing here
+// is stored.
 export async function watchBuilds() {
   // Before the first full run there is nothing to watch, and no alarms to report: an empty
   // list here would read to serve.mjs as "nothing is wrong" and set its baseline to that.
-  if (!last) return { changed: 0, alarms: null };
-  if (!hasToken) return { changed: 0, alarms: buildAlarms(last.repos, Date.now()) };
-  let changed = 0;
+  // The same goes for a run that could read no repo at all.
+  if (!last?.repos.length) return { changed: 0, alarms: null };
+  if (!hasToken) return { changed: 0, alarms: buildAlarms(last.repos, Date.now()), repos: last.repos };
   // `spent` counts answers GitHub charged for; a 304 "unchanged" is free.
   const calls = { spent: 0, free: 0 };
   const get = async (path) => {
@@ -3819,28 +4012,19 @@ export async function watchBuilds() {
     calls[res.status === 304 ? "free" : "spent"]++;
     return res;
   };
-  for (const r of last.repos) {
-    if (!r.push || r.push.error || !r.push.branch) continue;
-    const [push, relRes] = await Promise.all([
-      collectPush(r.repo, r.push.branch, get),
-      get(`/repos/${r.repo}/releases?per_page=20`),
-    ]);
-    const before = JSON.stringify([r.push, r.latestTag, r.latestFiles]);
-    if (push.error) console.warn(`! ${r.slug}: builds watch could not read the push (${push.error})`);
-    else r.push = push;
-    if (relRes.ok && Array.isArray(relRes.data)) {
-      const latest = pickLatestRelease(appReleases(relRes.data));
-      r.latestTag = latest?.tag_name || null;
-      r.latestAt = latest?.published_at || null;
-      r.latestFiles = latest ? (latest.assets || []).map((a) => a.name) : null;
-      r.filesBefore = hadFilesBefore(appReleases(relRes.data), latest);
-      r.releasesUrl = latest?.html_url || `https://github.com/${r.repo}/releases`;
-    }
-    if (JSON.stringify([r.push, r.latestTag, r.latestFiles]) !== before) changed++;
-  }
+  await rereadBuilds(last.repos, get);
   const now = Date.now();
-  if (changed) await writeFile(PAGE, page(last.args));
-  return { changed, calls, alarms: buildAlarms(last.repos, now), repos: last.repos };
+  const shown = last.repos.map((r) => buildsShown(r, now));
+  let changed = shown.filter((s, i) => s !== last.shown[i]).length;
+  // A run started by hand (npm run stats) writes the page from its own process. Its page is
+  // newer than the figures held here, so it is left alone, and `stale` asks for a full run.
+  const stale = (await pageTime()) > last.written;
+  if (stale) changed = 0;
+  if (changed) {
+    last.written = await writePage(page(last.args));
+    last.shown = shown;
+  }
+  return { changed, stale, calls, alarms: buildAlarms(last.repos, now), repos: last.repos };
 }
 
 export async function generate() {
@@ -3872,7 +4056,8 @@ export async function generate() {
     try {
       rows.push(await collectProject(p));
     } catch (err) {
-      console.warn(`! ${p.slug}: stats fetch failed (${err.message}) — skipped`);
+      console.warn(`! ${p.slug}: stats fetch failed (${err.message}) — shown as no data`);
+      rows.push({ slug: p.slug, name: p.name, repo: p.repo, project: p, ok: false, total: 0 });
     }
   }
   rows.sort((a, b) => b.total - a.total);
@@ -3897,8 +4082,12 @@ export async function generate() {
   // local copy matches Google for that window rather than drifting from it.
   const ga = await collectAnalytics(propertyId);
   if (propertyId && !ga) console.warn(`! Google Analytics: ${gaError} — visitor figures skipped`);
-  const posts = await loadPosts(join(ROOT, "src/posts"));
-  const postViews = posts.length
+  // The site build stops on a bad post; here it costs only the blog table. null is "not read".
+  const posts = await loadPosts(join(ROOT, "src/posts")).catch((err) => {
+    console.warn(`! Blog posts could not be read (${err.message}) — table skipped`);
+    return null;
+  });
+  const postViews = posts?.length
     ? await collectPostViews(propertyId, posts[posts.length - 1].dateISO)
     : null;
   if (postViews?.error) console.warn(`! Blog readership: ${postViews.error} — table skipped`);
@@ -3917,6 +4106,11 @@ export async function generate() {
   // The first open imports history.json, which is never written again; a database that cannot
   // be read throws here and stops the run rather than starting again from empty.
   await mkdir(OUT, { recursive: true });
+  // The page names private repos' issues, so other accounts on this machine may not open the
+  // folder. mkdir's own mode would leave a folder that is already there as it is.
+  await chmod(OUT, 0o700);
+  // A run that read no project at all stores nothing, and reports no faults.
+  const readNone = rows.length > 0 && !rows.some((r) => r.ok);
   const store = openStore(OUT, { importFrom: HISTORY });
   let history;
   let trends;
@@ -3924,8 +4118,10 @@ export async function generate() {
   try {
     const prior = loadHistory(store);
     base = baselineSnapshot(prior, now);
-    updateAttention(prior, attentionItems(rows.filter((r) => r.ok), health), [...rows, ...unreleased], now);
-    saveRun(store, { now, rows, obs, ga, postViews, clicks, attention: prior.attention });
+    if (!readNone) {
+      updateAttention(prior, attentionItems(rows.filter((r) => r.ok), health), [...rows, ...unreleased], now);
+      saveRun(store, { now, rows, obs, ga, postViews, clicks, attention: prior.attention });
+    }
     history = loadHistory(store);
     trends = readTrends(store);
     try {
@@ -3947,8 +4143,9 @@ export async function generate() {
   await writeFile(join(OUT, "favicon.svg"), ICON);
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
   const args = { rows, history, trends, base, health, projects, now, elapsed, ga, propertyId, posts, postViews, clicks, obs };
-  await writeFile(PAGE, page(args));
-  last = { args, repos: [...rows.filter((r) => r.ok), ...health.unreleased] };
+  const written = await writePage(page(args));
+  const repos = [...rows.filter((r) => r.ok), ...health.unreleased];
+  last = readNone ? null : { args, repos, shown: repos.map((r) => buildsShown(r, now)), written };
 
   const failed = rows.filter((r) => !r.ok);
   console.log(
@@ -3968,8 +4165,8 @@ export async function generate() {
     ok: rows.length - failed.length,
     total: published.length,
     failed,
-    alarms: buildAlarms(last.repos, now),
-    repos: last.repos,
+    alarms: last && buildAlarms(last.repos, now),
+    repos: last?.repos ?? null,
   };
 }
 

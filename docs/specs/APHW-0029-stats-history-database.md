@@ -124,8 +124,9 @@ in `ga_read` for that table with no row is a zero; a day not listed is a gap.
 `generate()` collects as now, then makes one `saveRun()` call, inside one
 transaction:
 
+- **A run that could read no project** stores nothing at all.
 - **GitHub:** one `gh_snapshot` row per project whose fetch succeeded
-  (`r.ok`). Traffic rows are upserted column by column, so a clones-only
+  (`r.ok`). A figure in it whose own call failed is NULL. Traffic rows are upserted column by column, so a clones-only
   bucket keeps its stored views.
 - **openSUSE:** one `obs_snapshot` row per `collectObs()` result carrying
   `d1`, `d7` and `d30`. An `error`, `uncounted` or `shared` result writes
@@ -142,16 +143,21 @@ Nothing else is ever deleted.
 
 ### 4.4 Opening, importing and backing up
 
-- **Open:** `.stats/stats.db`, created if absent, with `busy_timeout` set so
+- **Open:** `.stats/stats.db`, created if absent or empty while
+  `.stats/backup/` holds no dated backup. Beside a backup, an absent or empty
+  file is a lost history, and stops the run (below). Opened with `busy_timeout` set so
   a CLI run and the service wait for each other rather than fail.
 - **Import:** when `meta` has no `history_json_imported` key and
   `history.json` exists, every snapshot, traffic bucket and attention key is
   copied in, in one transaction, and the key is set. `history.json` is left
   in place, unchanged, as a backup.
 - **Backup:** after a successful write, if no backup exists for today (UTC),
-  `VACUUM INTO .stats/backup/stats-<YYYY-MM-DD>.db`. Then the newest 14
-  backups are kept and older ones deleted. A failed `VACUUM INTO` deletes
-  nothing, and the run, already saved, carries on with a warning.
+  `VACUUM INTO .stats/backup/stats.<process id>.part` (a part file over an
+  hour old is deleted first), then a rename to
+  `stats-<YYYY-MM-DD>.db`, so a copy cut short is never taken for a backup.
+  Then the newest 14 backups are kept and older ones deleted. A failed
+  `VACUUM INTO` deletes no backup, and the run, already saved, carries on with
+  a warning.
 - **A store that cannot be opened or read stops the run** with an error
   naming the file. It never starts again from empty (§2 item 4).
 
@@ -213,11 +219,13 @@ cannot run yet.
   *Breaks when:* any write to `HISTORY` survives the change.
 
 - **INV-3** — A failed fetch is never stored. A row with `ok: false`, a
-  `null` GA result and an errored openSUSE package each write no row.
+  `null` GA result and an errored openSUSE package each write no row. Where the
+  releases were read and another call failed, that call's figures are NULL.
   *Test:* `test/store.test.mjs`, "a failed fetch writes nothing" — one run
   with one failed and one good project; the failed slug has no `gh_snapshot`
-  row.
-  *Breaks when:* a failed project is stored with zeros.
+  row. And `test/dashboard.test.mjs`, "a figure whose call failed is no data,
+  never zero, in the store too" — the repo call, then the issues call, fails.
+  *Breaks when:* a failed project, or one figure of it, is stored as zero.
 
 - **INV-4** — Re-reading a GA day overwrites it; a day outside the read
   window keeps its value.
@@ -238,8 +246,10 @@ cannot run yet.
   unchanged afterwards.
   *Test:* `test/store.test.mjs`, "an unreadable store is never replaced" —
   write junk bytes to the database path, open it, expect a throw, compare the
-  bytes.
-  *Breaks when:* an open or read error falls back to an empty history.
+  bytes. The same for an empty file and an absent one beside a dated backup,
+  either of which SQLite would replace with a new database.
+  *Breaks when:* an open or read error falls back to an empty history, or
+  SQLite makes a new database where a backup shows there was one.
 
 - **INV-7** — A missing day draws a gap, never a zero.
   *Test:* `test/store.test.mjs`, "a missing day is a gap" — `lineChart()`
@@ -260,11 +270,13 @@ cannot run yet.
   *Breaks when:* the build imports `lib/store.mjs` or copies `.stats/`.
 
 - **INV-10** — At most one backup per UTC day, and only the newest 14 are
-  kept. A failed backup deletes nothing.
+  kept. A failed backup deletes no backup, and leaves nothing that counts as one.
   *Test:* `test/store.test.mjs`, "backups rotate" — 16 dated backup files
   plus a run leave the newest 14; a run whose `VACUUM INTO` fails leaves
-  all 16.
-  *Breaks when:* rotation runs before the new backup is confirmed.
+  all 16. And "a backup cut short is not taken for today's backup" — a file-size
+  limit stops the copy part-way.
+  *Breaks when:* rotation runs before the new backup is confirmed, or the copy
+  is written straight to the backup's own name.
 
 ## 6. Failure modes
 
@@ -274,8 +286,8 @@ cannot run yet.
 - **Database locked** by a second run: `busy_timeout` waits; if it expires,
   the run fails and writes nothing. The next run catches up, since GitHub
   keeps traffic for 14 days and GA and MirrorCache are re-read.
-- **Database corrupt:** the run stops (INV-6). The user restores the newest
-  file from `.stats/backup/`.
+- **Database corrupt, emptied or gone:** the run stops (INV-6). The user
+  restores the newest file from `.stats/backup/`.
 - **Disk full during a write:** the transaction rolls back; the database keeps
   the previous run.
 - **`history.json` unreadable on first open:** the import fails, the key is
@@ -287,9 +299,9 @@ cannot run yet.
 ## 7. Tests
 
 `test/store.test.mjs`, run by `npm test` (`node --test test/*.test.mjs`) in
-the pre-push gate. Each test uses a database in a fresh temporary directory,
+the pre-push gate, with `test/dashboard.test.mjs` for INV-3's second test. Each test uses a database in a fresh temporary directory,
 never `.stats/`. It locks INV-1, INV-3, INV-4, INV-5, INV-6, INV-7, INV-8 and
-INV-10, one test each, named in §10. INV-2 and INV-9 are the grep commands in
+INV-10, by the tests named in §10. INV-2 and INV-9 are the grep commands in
 §5. Each test must be seen failing against a stub
 store before the real one is written.
 
@@ -321,14 +333,14 @@ store before the real one is written.
 |------|----------------------|
 | INV-1 | `test/store.test.mjs` "imports history.json once" |
 | INV-2 | **nothing** automatic — the grep in §5, run by hand |
-| INV-3 | `test/store.test.mjs` "a failed fetch writes nothing" |
+| INV-3 | `test/store.test.mjs` "a failed fetch writes nothing"; `test/dashboard.test.mjs` "a figure whose call failed is no data, never zero, in the store too" |
 | INV-4 | `test/store.test.mjs` "GA days are overwritten, not added" |
 | INV-5 | `test/store.test.mjs` "no snapshot cap" |
 | INV-6 | `test/store.test.mjs` "an unreadable store is never replaced" |
 | INV-7 | `test/store.test.mjs` "a missing day is a gap" |
 | INV-8 | `test/store.test.mjs` "every point is in the table" |
 | INV-9 | **nothing** automatic — the grep in §5, run by hand |
-| INV-10 | `test/store.test.mjs` "backups rotate" |
+| INV-10 | `test/store.test.mjs` "backups rotate" and "a backup cut short is not taken for today's backup" |
 | WCAG AA contrast on charts | **nothing** automatic — checked by hand at build time, per `CLAUDE.md` § Accessibility |
 
 ## 11. Cross-doc impact

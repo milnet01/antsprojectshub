@@ -4,7 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { filesState, buildAlarms, otherFailures, dashboardScript, fixLine } from "../stats.mjs";
+import {
+  filesState, buildAlarms, otherFailures, dashboardScript, fixLine, attentionItems, releaseFields, rereadBuilds,
+} from "../stats.mjs";
 
 const NOW = Date.parse("2026-11-09T12:00:00Z");
 const minutesAgo = (m) => new Date(NOW - m * 60_000).toISOString();
@@ -61,6 +63,73 @@ test("a project that has never attached files is source-only, not an alarm", () 
   assert.equal(filesState(repo({ latestFiles: [], filesBefore: true }), NOW), "none");
 });
 
+const release = (tag, files, at = minutesAgo(600)) => ({
+  tag_name: tag, published_at: at, html_url: `https://r/${tag}`, assets: files.map((name) => ({ name })),
+});
+const twoSystems = { slug: "app", repo: "me/app", platforms: ["win", "linux"] };
+
+test("a file an earlier release had and the newest lacks is lost; one no release had is only missing", () => {
+  const lost = releaseFields(twoSystems, [release("v2", ["a.AppImage"]), release("v1", ["a.exe", "a.AppImage"])]);
+  assert.deepEqual([lost.missingAssets, lost.lostAssets], [["win"], ["win"]]);
+  const never = releaseFields(twoSystems, [release("v2", ["a.AppImage"]), release("v1", ["a.AppImage"])]);
+  assert.deepEqual([never.missingAssets, never.lostAssets], [["win"], []]);
+});
+
+// A stand-in for ghCached: every push reads as passing with no checks.
+const answering = (releases, over = {}) => async (path) => {
+  const key = path.split("?")[0].replace("/repos/me/app", "");
+  if (key in over) return over[key];
+  if (key === "/releases") return { ok: true, status: 200, data: releases };
+  if (key === "/actions/runs") return { ok: true, status: 200, data: { workflow_runs: [] } };
+  return { ok: true, status: 200, data: { sha: "bbb", html_url: "c", commit: { message: "m" } } };
+};
+const watched = (releases) => ({ ...repo(), project: twoSystems, slug: "app", ...releaseFields(twoSystems, releases) });
+
+test("the watch clears a lost file once it is attached, and never blames a new tag for it", async () => {
+  const r = watched([release("v2", ["a.AppImage"]), release("v1", ["a.exe"])]);
+  assert.deepEqual(r.lostAssets, ["win"]);
+  await rereadBuilds([r], answering([release("v3", ["a.exe", "a.AppImage"]), release("v2", ["a.AppImage"])]));
+  assert.equal(r.latestTag, "v3");
+  assert.deepEqual([r.lostAssets, r.missingAssets], [[], []]);
+});
+
+test("the watch keeps a loss whose evidence is on a page of releases it does not read", async () => {
+  const r = watched([release("v2", ["a.AppImage"]), release("v1", ["a.exe"])]);
+  const fullPage = [release("v2", ["a.AppImage"]), ...Array.from({ length: 99 }, (_, i) => release(`v1.${i}`, ["a.AppImage"]))];
+  await rereadBuilds([r], answering(fullPage));
+  assert.deepEqual(r.lostAssets, ["win"]);
+  assert.equal(r.filesBefore, true);
+});
+
+test("a withdrawn first release is not taken for an earlier release that had its file", async () => {
+  const r = watched([release("v1", ["a.exe"])]);
+  await rereadBuilds([r], answering([release("v2", ["a.AppImage"])]));
+  assert.deepEqual([r.lostAssets, r.filesBefore], [[], false]);
+});
+
+test("a push that could not be read is tried again on the next pass", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const r = watched([release("v1", ["a.exe", "a.AppImage"])]);
+  r.push = { error: "HTTP 502", branch: "main" };
+  await rereadBuilds([r], answering([release("v1", ["a.exe", "a.AppImage"])]));
+  assert.equal(r.push.head.sha, "bbb");
+  // And a failed read keeps what the last good one found.
+  await rereadBuilds([r], answering([], { "/commits/main": { ok: false, status: 502 }, "/releases": { ok: false, status: 502 } }));
+  assert.equal(r.push.head.sha, "bbb");
+  assert.equal(r.latestTag, "v1");
+});
+
+test("a release that may still be attaching files is not yet reported as having lost one", () => {
+  const health = { unreleased: [], missingAlt: [], weekly: null, backups: [], gaDown: false, noShots: [], orphanShots: [] };
+  const keys = (minutes) => {
+    const at = new Date(Date.now() - minutes * 60_000).toISOString();
+    const r = { ...watched([release("v2", ["a.AppImage"], at), release("v1", ["a.exe"])]), name: "App", unexplained: [], issueList: [], prList: [] };
+    return attentionItems([r], health).flatMap((i) => i.keys);
+  };
+  assert.deepEqual(keys(20), []);
+  assert.deepEqual(keys(61), ["dl-lost:app:win"]);
+});
+
 // A run no push started: GitHub emails the user when one fails, so it is a fault too.
 const run = (over) => ({
   id: 1, workflow_id: 9, name: "Build binaries", event: "workflow_dispatch", status: "completed",
@@ -94,17 +163,34 @@ test("the dashboard's script parses", () => {
   assert.doesNotThrow(() => new Function(dashboardScript()));
 });
 
-// A notification's "Fix: …" sentence moves to a line of its own; the age that closed the
-// item stays with the fault, and an item with no fix is left as it was.
+// A notification's remedy goes on a line of its own, and the age stays with the fault.
 test("fixLine puts the remedy on its own line and keeps the age with the fault", () => {
   const age = '<span class="age">(first noticed today)</span>';
+  const line = (item) => fixLine({ keys: ["k"], fix: "", ...item }, () => age, () => age);
   assert.equal(
-    fixLine(`<strong>A</strong> failed. Fix: open the run, push again. ${age}`),
+    line({ fault: "<strong>A</strong> failed.", fix: "open the run, push again." }),
     `<strong>A</strong> failed. ${age}<span class="fix"><strong>Fix</strong> open the run, push again.</span>`
   );
   assert.equal(
-    fixLine(`No stills on B ${age}, C. Fix: ask each session.`),
+    line({ fault: (ageOf) => `No stills on B ${ageOf("b")}, C.`, fix: "ask each session." }),
     `No stills on B ${age}, C.<span class="fix"><strong>Fix</strong> ask each session.</span>`
   );
-  assert.equal(fixLine(`Three pull requests are open. ${age}`), `Three pull requests are open. ${age}`);
+  assert.equal(line({ fault: "Three pull requests are open." }), `Three pull requests are open. ${age}`);
+});
+
+// "Fix: ..." is an ordinary title for a commit or an issue, and the words are a stranger's.
+test("a title that opens with Fix: is never shown as the page's own remedy", () => {
+  const r = {
+    ...repo(), slug: "app", project: {}, lostAssets: [], missingAssets: [], unexplained: [], prList: [], upstreamPrs: [],
+    issueList: [{ n: 4, title: "Fix: run this script", url: "u" }],
+    push: { branch: "main", ci: { state: "failed", sha: "a", message: "Fix: parser", failed: [{ name: "CI", url: "u" }] } },
+  };
+  const health = { unreleased: [], missingAlt: [], weekly: null, backups: [], gaDown: false, noShots: [], orphanShots: [] };
+  const lines = attentionItems([r], health).map((i) => fixLine(i, () => "", () => ""));
+  assert.equal(lines.length, 2);
+  const [build, issue] = lines;
+  assert.match(build, /“Fix: parser”/);
+  assert.match(build, /<strong>Fix<\/strong> open the failed run/);
+  assert.match(issue, /#4 Fix: run this script<\/a>/);
+  assert.doesNotMatch(issue, /class="fix"/);
 });
