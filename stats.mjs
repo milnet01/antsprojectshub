@@ -3767,7 +3767,7 @@ h2 { font-size: 1.3rem; font-weight: 700; margin: 1.5rem 0 .8rem; color: var(--t
   align-items: start; }
 /* A note above a table sits flush against the caption's first line, because .note carries no
    bottom margin and a caption has no top padding. */
-.note + .tbl-scroll { margin-top: .75rem; }
+.note + .tbl-scroll, [data-live="rise"]:not(:empty) + .tiles { margin-top: .75rem; }
 .tbl-scroll:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 /* Few columns — nothing to crush, so no floor and nothing to scroll. */
 .tbl--plain { min-width: 0; }

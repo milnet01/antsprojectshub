@@ -22,6 +22,12 @@ test("real downloads are not mistaken for licence notices", () => {
   assert.equal(isCompanionFile("licensed-app-linux.AppImage"), false);
 });
 
+test("a signed self-update notice is a companion file, an updater program is not", () => {
+  assert.ok(isCompanionFile("SNATCH-UPDATE"));
+  assert.equal(isCompanionFile("app-update.exe"), false);
+  assert.equal(isCompanionFile("App-UPDATE-linux.AppImage"), false);
+});
+
 test("only version-tagged, non-draft releases are the app", () => {
   const tags = appReleases([
     { tag_name: "v1.0.0" },
