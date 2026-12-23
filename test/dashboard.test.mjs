@@ -251,3 +251,17 @@ test("the one-time rise is named once on each tab it shows on, for 30 days", () 
   assert.equal(said("2027-01-23T12:00:00Z").page, 0);
   assert.doesNotMatch(render({ now: Date.parse("2027-01-01T00:00:00Z") }), /class="note banner"/);
 });
+
+test("after a gap in runs the week figures say how far they reach", () => {
+  const read = (daysAgo, linux) => snap(daysAgo, { app: { linux } });
+  const row = { slug: "app", name: "App", repo: "me/app", project, ok: true, total: 30, downloads: { win: 0, mac: 0, linux: 30 },
+    stars: 0, forks: 0, issueList: [], prList: [], upstreamPrs: [], perRelease: [], unexplained: [], lostAssets: [], missingAssets: [], releasesUrl: "u", latestAt: null, pushedAt: null };
+  const page = (snapshots) => render({ rows: [row], history: history(snapshots) });
+  const card = (html) => html.slice(html.indexOf('<article class="pcard"'), html.indexOf('class="facts facts--tight"'));
+  // No reading lies close enough to a week ago: the newest before this one is a month old.
+  assert.equal(tile(page([read(30, 10), read(20, 20), read(0, 30)]), "Downloads (7d)"), "— no reading close enough to 7 days ago");
+  assert.equal(tile(page([read(0, 30)]), "Downloads (7d)"), "— needs two runs");
+  const long = page([read(12, 10), read(0, 30)]);
+  assert.match(card(long), /20 <span class="dim">over 12 d<\/span><\/strong><span>7 days/);
+  assert.match(long, /Busiest this week<\/dt><dd>App, 20 <span class="dim">over 12 d<\/span>/);
+});

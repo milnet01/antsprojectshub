@@ -1122,6 +1122,8 @@ const isShort = (w, reach) => !w || w.covered < reach - 1;
 // The other way round: after days with no run, the reading nearest a cut-off can lie well before
 // it, and the figure then holds more days than its heading says.
 const isLong = (w) => w.covered > w.days + 1;
+// The label such a figure carries where it stands alone under its heading.
+const overNote = (w) => (w && isLong(w) ? ` <span class="dim">over ${Math.round(w.covered)} d</span>` : "");
 
 // Site-wide downloads over a window, counting only the projects whose record covers the whole
 // of it and little more. Mixing a full fortnight with someone's first three days produces a
@@ -2046,6 +2048,11 @@ export function page({ rows, history, trends, base, health, projects, now, elaps
   // Only projects whose record covers the whole week; the tile says so when that isn't all
   // of them, because a total quietly missing a project reads as a quiet week.
   const week = windowTotal(rows, history, 7);
+  // Why there is no figure: too little on record yet, or days with no run around a week ago.
+  const noWeek =
+    history.snapshots.length < 2 ? "needs two runs"
+    : recordSpan(history) < 0.5 ? "needs runs half a day apart"
+    : "no reading close enough to 7 days ago";
   // The same repos and lists Notifications reads, so a tile and that tab never disagree.
   const repos = [...ok, ...(health.unreleased || [])];
   const count = (key) => repos.reduce((s, r) => s + (r[key]?.length || 0), 0);
@@ -2064,7 +2071,7 @@ export function page({ rows, history, trends, base, health, projects, now, elaps
     [
       "Downloads (7d)",
       week ? num(week.count) : "—",
-      week ? (week.of < week.all ? `${week.of} of ${week.all} projects on record` : "") : "needs two runs",
+      week ? (week.of < week.all ? `${week.of} of ${week.all} projects on record` : "") : noWeek,
       "dl",
       spark("dlDaily"),
     ],
@@ -2372,7 +2379,7 @@ function overviewSection({ rows, ok, history, base, baseAge, health, now, ga, ob
   const first = history.snapshots[0];
   const facts = [
     top && ["Most downloaded ever", `${esc(top.name)}, ${num(top.total)}`],
-    weekly[0] && ["Busiest this week", `${esc(weekly[0].r.name)}, ${num(weekly[0].w.count)}`],
+    weekly[0] && ["Busiest this week", `${esc(weekly[0].r.name)}, ${num(weekly[0].w.count)}${overNote(weekly[0].w)}`],
     oldRelease && ["Longest since a release", `${esc(oldRelease.name)}, ${ago(daysSince(oldRelease.latestAt, now))}`],
     oldCommit && ["Longest since a commit", `${esc(oldCommit.name)}, ${ago(daysSince(oldCommit.pushedAt, now))}`],
     quiet.length && [
@@ -2425,7 +2432,8 @@ function projectsSection(rows, history, obs, now) {
       }
       const [w7, w30] = WINDOWS.map((d) => windowDownloads(history, r.slug, d));
       const trend = history.snapshots.map((s) => (s.projects[r.slug] ? osTotal(s.projects[r.slug]) : null)).filter((v) => v != null);
-      const windowed = (w) => (w ? (w.count < 0 ? `−${num(-w.count)}` : num(w.count)) : '<span class="dim">no data</span>');
+      const windowed = (w) =>
+        w ? (w.count < 0 ? `−${num(-w.count)}` : num(w.count)) + overNote(w) : '<span class="dim">no data</span>';
       const o = obsOf[r.slug];
       return `<article class="pcard" data-name="${esc(r.name.toLowerCase())}" data-total="${r.total}" data-week="${w7?.count ?? -1}"
         data-stars="${r.stars ?? -1}" data-rel="${r.latestAt ? Date.parse(r.latestAt) : 0}" data-commit="${r.pushedAt ? Date.parse(r.pushedAt) : 0}">
