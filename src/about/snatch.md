@@ -134,5 +134,6 @@ the right to. It also says Snatch is not affiliated with YouTube, Google or yt-d
 
 The screenshots show Blender open movies. Big Buck Bunny is © Blender Foundation,
 under [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) ([peach.blender.org](https://peach.blender.org)).
-CHARGE is © Blender Foundation, under
-[CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([studio.blender.org](https://studio.blender.org/films/charge/)).
+The OVERGROWN teaser and the other films in the search results are © Blender
+Foundation, under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+([studio.blender.org](https://studio.blender.org/projects/overgrown/)).

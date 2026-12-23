@@ -427,15 +427,23 @@
         },
         {
           "src": "shots/snatch-search.png",
-          "alt": "The Search tab after searching Blender Studio's channel for \"charge open movie\": a numbered list of results with channel, running time and views, the first one selected and showing its upload date. Below, the film CHARGE (© Blender Foundation, CC-BY 4.0) plays in the built-in player: a bearded man in a woollen hat among lit candles. This is the Classic layout, the window Snatch had before 1.6.0."
+          "alt": "The Search page after searching Blender Studio's channel for \"blender open movie\". On the left is a list of results, each with a picture, title, length and views, the first one, a playlist, selected. On the right the teaser for OVERGROWN (© Blender Foundation, CC-BY 4.0) plays in the built-in player: a raccoon with a staff and a smaller animal in a leafy hat on a stone wall. Below the player are the Choose quality and Add to queue buttons."
         },
         {
           "src": "shots/snatch-history.png",
-          "alt": "The History tab listing five made-up downloads, Big Buck Bunny, Spring, Elephants Dream, Tears of Steel and Sintel, with the date, the format such as MP4 1080p or MP3 audio, and where each file was saved, plus buttons to open the file or its folder. This is the Classic layout, the window Snatch had before 1.6.0."
+          "alt": "The History page listing five made-up downloads, Big Buck Bunny, Spring, Elephants Dream, Tears of Steel and Sintel, with the date, the format such as MP4 1080p or MP3 audio, and where each file was saved, plus buttons to open the file or its folder."
         },
         {
           "src": "shots/snatch-media-info.png",
-          "alt": "The Media Info tab after analysing a Big Buck Bunny MP4 file: a text list of what is inside it, including its length of 10 minutes 34 seconds, 1920x1080 picture at 60 frames a second, and stereo sound. This is the Classic layout, the window Snatch had before 1.6.0."
+          "alt": "The Media info page after analysing a Big Buck Bunny MP4 file: a text list of what is inside it, including its length of 10 minutes 34 seconds, 1920x1080 picture at 60 frames a second, and 5.1 surround sound."
+        },
+        {
+          "src": "shots/snatch-side-by-side.png",
+          "alt": "The Side by side layout, with three columns. On the left are the page names. In the middle, Big Buck Bunny is found (© Blender Foundation, CC-BY 3.0), with a table of its sizes from 4K at 694.5 MB down to 144p at 14.1 MB. On the right, the Downloads list shows one film downloading and two waiting."
+        },
+        {
+          "src": "shots/snatch-one-list.png",
+          "alt": "The One box, one list layout: a single box at the top for a link or a search, and below it one list of videos. Sprite Fright is downloading, 22%, about 16 seconds left; two are waiting; five made-up ones are finished, each with links to open the file, open its folder or see what is inside."
         }
       ],
       "video": {

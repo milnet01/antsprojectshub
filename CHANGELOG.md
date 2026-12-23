@@ -23,8 +23,8 @@ so dated sections stand in for versions. Planned work lives in
   makes the Core Downloader name the system each core runs.
 
 - **Snatch's page covers 1.6.0: a simpler window that takes one step at a time, and other
-  layouts to choose from.** A new picture shows the Download page. The other pictures and
-  the trailer show the older window, and say so.
+  layouts to choose from.** Six new pictures show the new window and two of its other
+  layouts. The trailer shows the older window, and its caption says so.
 
 - **OneUp's page covers 2.3.0: your own colour themes, and a choice of how often the tray icon checks.** Two new pictures show the Appearance settings and the Your themes window.
 
