@@ -73,8 +73,8 @@ test("the rejection names the bad value and the range", () => {
  * before that wait ends.
  */
 const DEADLINE_MS = 60_000;
-function serve(env) {
-  const child = spawn(process.execPath, [SERVE], {
+function serve(env, nodeArgs = []) {
+  const child = spawn(process.execPath, [...nodeArgs, SERVE], {
     env: {
       ...process.env,
       GITHUB_TOKEN: "",
@@ -199,14 +199,21 @@ test("a request meant for another host, or posted by another site, is refused", 
   }
 });
 
-test("a refresh interval longer than a timer can hold does not run without a pause", async () => {
-  const child = serve({ PORT: String(await freePort()), STATS_REFRESH_HOURS: "600", STATS_BUILDS_SECONDS: "9000000" });
-  let err = "";
-  child.stderr.on("data", (c) => (err += c));
+// Loaded ahead of serve.mjs: each interval is only reported, never started. A real one that lost
+// its cap would fire at once, and that is a full run, with the network, on the real .stats/.
+const NO_INTERVALS = "data:text/javascript,globalThis.setInterval = (run, ms) => console.log(`interval ${ms}`);";
+
+test("a refresh interval longer than a timer can hold is cut to the longest it can", async () => {
+  const env = { PORT: String(await freePort()), STATS_REFRESH_HOURS: "600", STATS_BUILDS_SECONDS: "9000000" };
+  const child = serve(env, ["--import", NO_INTERVALS]);
   try {
-    for await (const chunk of child.stdout) if (String(chunk).includes("no GitHub login yet")) break;
-    await sleep(200);
-    assert.doesNotMatch(err, /TimeoutOverflowWarning/);
+    let out = "";
+    for await (const chunk of child.stdout) {
+      out += chunk;
+      if (out.includes("no GitHub login yet")) break;
+    }
+    const waits = [...out.matchAll(/^interval (\d+)$/gm)].map((m) => Number(m[1]));
+    assert.deepEqual(waits, [2 ** 31 - 1, 2 ** 31 - 1]);
   } finally {
     child.kill("SIGKILL");
   }
