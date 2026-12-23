@@ -2,8 +2,11 @@
 paths:
   - "stats.mjs"
   - "serve.mjs"
+  - "lib/days.mjs"
   - "lib/ga.mjs"
   - "lib/github.mjs"
+  - "lib/inbox.mjs"
+  - "lib/notices.mjs"
   - "lib/port.mjs"
   - "lib/queue.mjs"
   - "lib/store.mjs"
@@ -215,7 +218,7 @@ by calling `generate()` itself.
 
 `npm test` covers the stats dashboard — the port contract in
 `.claude/rules/stats-dashboard.md`, the history store and its charts
-(`test/store.test.mjs`), and the Builds tab's file and alarm judgements
+(`test/store.test.mjs`), the Google Analytics reader's dates (`test/ga.test.mjs`), and the Builds tab's file and alarm judgements
 (`test/builds.test.mjs`), plus the release-file and side-release rules it shares with
 the site build (`test/releases.test.mjs`). It uses `node --test` and Python's `unittest`;
 the rest of the site build has no tests. It runs in the pre-push gate, **not in CI**.
