@@ -259,7 +259,7 @@
       "screenshots": [
         {
           "src": "shots/perch-tray-menu.png",
-          "alt": "Perch's right-click tray menu. Its greyed-out first line shows the active profile and layout, \"Perch — docked / coding\". Below are Layouts, Snap focused window, a Pause Perch checkbox, Reapply rules now, Configure Perch, Open config folder, Donate, Report an issue, About Perch and Quit Perch. The Snap focused window submenu is open beside it, listing Maximize on this monitor, left and right halves, the four quarters, Centre (keep size), Centre (60%) and a custom preset called \"Reading column\"."
+          "alt": "Perch's right-click tray menu. Its greyed-out first line shows the active profile and layout, \"Perch — docked / coding\". Below are Layouts, Snap focused window, Windows, a Pause Perch checkbox, Reapply rules now, Configure Perch, Open config folder, Donate, Report an issue, About Perch and Quit Perch. The Snap focused window submenu is open beside it, listing Maximize on this monitor, left and right halves, the four quarters, Centre (keep size), Centre (60%) and a custom preset called \"workbench\"."
         },
         {
           "src": "shots/perch-windows.png",
@@ -271,7 +271,7 @@
         },
         {
           "src": "shots/perch-rules.png",
-          "alt": "Perch's Rules page, noting that rules are checked from top to bottom, the first match wins, and a row can be dragged to change the order. A table lists five example rules, each with the window it matches and where it goes: the browser fills the big screen, the terminal goes on the left, chat goes on the laptop screen, the editor takes a set size when docked, and small settings dialogs are centred."
+          "alt": "Perch's Rules page, noting that rules are checked from top to bottom, the first match wins, and a row can be dragged or moved with buttons to change the order. A table lists three example rules, each with the window it matches and where it goes: Firefox fills the external screen, the Konsole terminal takes the left half, and the code editor takes a set size when docked with the coding layout. Below are Add rule, Edit, Delete rule, Move up and Move down buttons, a \"Dry run\" checkbox that shows what rules would do without moving windows, and a Show rules trace button."
         },
         {
           "src": "shots/perch-profiles.png",

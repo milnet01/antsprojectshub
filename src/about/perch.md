@@ -36,8 +36,9 @@ switches to your desk setup.
 
 Perch ships as a single AppImage file. There is nothing to install, no
 dependencies to chase and no Python to set up: download it, make it executable,
-run it. It also comes as a Flatpak, on the same download list. On openSUSE Tumbleweed and Fedora you can install it from a package
-repository instead, and it updates with the rest of your system.
+run it. It also comes as a Flatpak, on the same download list. On openSUSE Tumbleweed, Fedora 44 and Fedora 45 you can
+[install it from a package repository](https://github.com/milnet01/perch#opensuse-and-fedora-install-the-package)
+instead, and it updates with the rest of your system.
 
 The first time it runs, a short setup guide explains that there is nothing you
 have to configure. Then it sits in your tray. Right-click the icon for snap
