@@ -19,7 +19,7 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
-- **OneUp's page covers 2.3.0: your own colour themes, and a choice of how often the tray icon checks.**
+- **OneUp's page covers 2.3.0: your own colour themes, and a choice of how often the tray icon checks.** Two new pictures show the Appearance settings and the Your themes window.
 
 - **Local Web Server Manager's page covers 0.9.0: ready to be translated, and better with large text on a small screen.** Only English exists so far.
 

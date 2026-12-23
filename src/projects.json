@@ -817,8 +817,12 @@
           "alt": "The details window opened from a package's \"i\" button, for MozillaFirefox 146.0 to 146.0.1: an About section saying what the package is, and a What changed section listing the packager's dated change notes, with a Close button."
         },
         {
-          "src": "shots/oneup-2.0-settings-appearance.png",
-          "alt": "OneUp's Settings on its Appearance tab, one of three tabs beside Automatic behaviour and This machine. Four rows each explain a setting beside its button: the colour theme (Follow system), the window layout (Rows), text size (Normal) and high contrast (off)."
+          "src": "shots/oneup-2.3-settings-appearance.png",
+          "alt": "OneUp's Settings on its Appearance tab, one of three tabs beside Automatic behaviour and This machine. Five rows each explain a setting beside its button: the colour theme (Midnight), Your themes for making or adding a theme of your own, the window layout (Rows), text size (Normal) and high contrast (off)."
+        },
+        {
+          "src": "shots/oneup-2.3-your-themes.png",
+          "alt": "OneUp's Your themes window, listing two imported themes, Harbour and Teal lines, each with a Remove button. A line at the top says to save the theme in use as a file, change its colours in a text editor, and import it. Below are Import a theme, Save this theme as a file, How to make a theme, and Close buttons."
         }
       ],
       "video": {
