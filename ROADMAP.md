@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: APHW=30 -->
+<!-- ants-roadmap-id-high-water: APHW=31 -->
 # Ants Projects Hub — Roadmap
 
 > **What this is:** the planned work for
@@ -637,6 +637,22 @@ stays in its phase block.
   **Layman:** A trailer comparing DOOM Ants' five views side by side, waiting on footage from the DOOM Ants session.
   Kind: marketing.
   Source: user-request-2026-10-30.
+
+- 🚧 [APHW-0031] **Make a What's new video for each project that has changed a lot since its last one.**
+  Asked for clips 2026-12-23: finbreak, Games Hub, RetroDB, Groundwork,
+  Tinbox, demoreel, MAME Curator, Ants Terminal, Pressless and Slipcase.
+  Clips land in /mnt/Games/Trailers/incoming/<slug>-whats-new/. Each video
+  goes on its page only after the user approves it.
+  Snatch 1.6 is filmed; its plan is in
+  /mnt/Games/Trailers/work/snatch-whats-new-1.6/. It plays on the site
+  only, never on YouTube, which removed Snatch's last trailer.
+  Waiting-on: user (approve the Snatch 1.6 video? Recommended: watch it,
+  then put it on the page under the full trailer, 2026-12-23)
+  **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
+  Kind: marketing.
+  Source: user-request-2026-12-23.
+  Priority: 2.
+  Lanes: projects.json, assets/video.
 
 ## How to add an item
 
