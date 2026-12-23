@@ -5,6 +5,7 @@ paths:
   - "lib/ga.mjs"
   - "lib/github.mjs"
   - "lib/port.mjs"
+  - "lib/queue.mjs"
   - "lib/store.mjs"
   - "tray/**"
   - "test/**"
@@ -101,6 +102,14 @@ by calling `generate()` itself.
   stores nothing. A failed read keeps the repo's previous figures. The open page polls
   `GET /updated`. When the page's write time changes it fetches the new page and swaps in
   only the parts that changed, never while the reader is typing.
+
+- **The Queue tab shows `quiet-machine queue`, read only while somebody looks.** The open page
+  asks `GET /queue` every ten seconds (the user's choice of 2026-12-23), and only while that
+  tab is open, the page is in view and Pause is off. `serve.mjs` never runs the command on its
+  own. Pause is stored in `localStorage` under `aph-queue-paused`, so a reload does not undo
+  it. `lib/queue.mjs` parses the text; a line it does not understand makes the page show the
+  text whole, never a shorter queue. A failed read keeps the last list and says so. The tab's
+  HTML is the same on every run, so a live update never swaps the list out.
 
 - **A part the open page can swap carries `live()`.** `page()` in `stats.mjs` gives the tab
   list, the "Last updated" line, the banners, the tiles, each tab and the footer's line

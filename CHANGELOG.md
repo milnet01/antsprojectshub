@@ -21,6 +21,8 @@ so dated sections stand in for versions. Planned work lives in
 
 - **OneUp's page plays a new trailer, made for version 2.**
 
+- **The private stats dashboard has a Queue tab.** It lists the heavy jobs running and waiting on the computer, checks every 10 seconds, and has a Pause button.
+
 ### Changed
 
 - **Album Builder's page covers 1.3.0: a mini player, playlists that fill themselves, favourites, and a Windows installer that updates itself.** Its Linux download button is back, and it has three new pictures.

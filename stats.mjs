@@ -84,6 +84,7 @@ const NAV = [
   ["rel", "h-rel", "Releases"],
   ["ci", "h-ci", "Builds"],
   ["trend", "h-trend", "Trends"],
+  ["queue", "h-queue", "Queue"],
 ];
 
 // One line icon per tab, drawn beside its heading. Decoration only: the heading names the tab.
@@ -100,6 +101,7 @@ const TAB_ICON = {
   rel: icon('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'),
   ci: icon('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>'),
   trend: icon('<path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/>'),
+  queue: icon('<path d="M9 6h12"/><path d="M9 12h12"/><path d="M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'),
 };
 
 // Release files that legitimately aren't OS downloads, so listing them as "a missing
@@ -1948,6 +1950,16 @@ function tallyList(obj) {
     .join("");
 }
 
+// The Queue tab, filled in by dashboard.js from GET /queue. It is the same on every run, so a
+// live update never swaps it out and the list on show stays.
+const QUEUE_BODY = `<p class="note" id="queue-off">This list is read live, so it shows only while the
+      stats server is running and scripts are on.</p>
+    <div id="queue-live" hidden>
+      <p class="queue__bar"><button type="button" id="queue-pause" class="btn-refresh">Pause</button>
+        <span id="queue-state"></span></p>
+      <div id="queue-list"></div>
+    </div>`;
+
 function page({ rows, history, trends, base, health, projects, now, elapsed, ga, propertyId, posts, postViews, clicks, obs }) {
   const ok = rows.filter((r) => r.ok);
   const grand = ok.reduce((s, r) => s + r.total, 0);
@@ -2028,6 +2040,7 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
     trend: `<p class="note">Each figure day by day, from the history this dashboard keeps. Today is left
       out until it is over; a gap is a day with no figure, never a zero.</p>
     ${trendsSection(history, trends, now)}`,
+    queue: QUEUE_BODY,
   };
   const tab = (sec, title) => {
     const inner = `<header class="sec__head"><span class="sec__icon" aria-hidden="true">${TAB_ICON[sec]}</span>
@@ -2099,6 +2112,8 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
 
   ${tab("trend", "Trends")}
 
+  ${tab("queue", "Heavy jobs on this computer")}
+
   <footer class="foot"><span ${live("meta", meta)}>${meta}</span> Local file — never published.
     Regenerate with <code>npm run stats</code>.</footer>
 </main>
@@ -2106,6 +2121,7 @@ function page({ rows, history, trends, base, health, projects, now, elapsed, ga,
   <h2 id="help-h">Keyboard shortcuts</h2>
   <dl class="keys">
     <dt><kbd>1</kbd> to <kbd>9</kbd>, <kbd>0</kbd></dt><dd>Open that tab, counting from the left; <kbd>0</kbd> is the tenth</dd>
+    <dt><kbd>q</kbd></dt><dd>Open the Queue tab</dd>
     <dt><kbd>/</kbd></dt><dd>Find a project; <kbd>Esc</kbd> clears it</dd>
     <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Larger or smaller text</dd>
     <dt><kbd>r</kbd></dt><dd>Refresh the figures</dd>
@@ -2802,6 +2818,119 @@ const JS = `(function () {
     });
   }
 
+  // The Queue tab: what "quiet-machine queue" prints, asked for every ten seconds (the user's
+  // choice of 2026-12-23) while the tab is open and the page is in view. Pause stops the asking
+  // and is remembered, so a reload does not start it again. Job names come from other projects,
+  // so they go in as text, never as HTML.
+  var QUEUE_KEY = "aph-queue-paused";
+  var QUEUE_EVERY = 10000;
+  var queueLive = document.getElementById("queue-live");
+  var queueState = document.getElementById("queue-state");
+  var queueButton = document.getElementById("queue-pause");
+  var queueServed = !!queueLive && location.protocol !== "file:" && !!window.fetch;
+  var queuePaused = false;
+  try { queuePaused = localStorage.getItem(QUEUE_KEY) === "1"; } catch (e) {}
+  var queueTimer = null;
+  var queueAsk = 0; // the newest request; an older answer, or one that lands after Pause, is dropped
+  var queueRead = "";
+  var queueShown = null;
+  function make(tag, text, cls) {
+    var el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  }
+  function queueTable(title, jobs, timeHead, numbered) {
+    var box = make("div");
+    box.appendChild(make("h3", title));
+    if (!jobs.length) { box.appendChild(make("p", "Nothing.", "note")); return box; }
+    var table = make("table", "", "tbl");
+    table.setAttribute("aria-label", title);
+    var head = table.createTHead().insertRow();
+    (numbered ? ["Place"] : []).concat(["Project", "Job", timeHead]).forEach(function (h) {
+      var th = make("th", h, h === "Place" || h === timeHead ? "n" : "");
+      th.scope = "col";
+      head.appendChild(th);
+    });
+    var body = table.createTBody();
+    jobs.forEach(function (job, i) {
+      var row = body.insertRow();
+      if (numbered) row.appendChild(make("td", String(i + 1), "n"));
+      var name = make("th", job.project);
+      name.scope = "row";
+      row.appendChild(name);
+      row.appendChild(make("td", job.reason));
+      row.appendChild(make("td", job.time, "n"));
+    });
+    box.appendChild(table);
+    return box;
+  }
+  function queueShow(q) {
+    if (q.raw === queueShown) return;
+    queueShown = q.raw;
+    var list = document.getElementById("queue-list");
+    list.textContent = "";
+    if (!q.understood) { list.appendChild(make("pre", q.raw)); return; }
+    if (q.held) list.appendChild(make("p", "The whole machine is " + q.held, "note"));
+    var pair = make("div", "", "cols");
+    pair.appendChild(queueTable("Running now: " + q.slots, q.running, "Running for", false));
+    pair.appendChild(queueTable("Waiting, next one first: " + q.waiting.length, q.waiting, "Waiting for", true));
+    list.appendChild(pair);
+    if (find && find.value.trim()) applyFind();
+  }
+  function queueSay(problem) {
+    queueState.textContent = (problem ? "Could not read the queue: " + problem + ". " : "") +
+      (queuePaused ? "Paused. " : "Checking every 10 seconds. ") +
+      (queueRead ? "Last read at " + queueRead + "." : queuePaused ? "Press Resume to read the queue." : "");
+    queueState.className = problem ? "stale" : "";
+    queueButton.textContent = queuePaused ? "Resume" : "Pause";
+  }
+  function queueCheck() {
+    var ask = ++queueAsk;
+    // Gives up before the next check is due, so a server that stops answering is reported.
+    fetch("queue", { cache: "no-store", signal: AbortSignal.timeout(QUEUE_EVERY - 1000) })
+      .then(function (r) {
+        return r.json().then(function (d) {
+          if (!r.ok) throw new Error(d.error || "server said " + r.status);
+          return d;
+        });
+      })
+      .then(function (q) {
+        if (ask !== queueAsk) return;
+        queueRead = new Date().toLocaleTimeString("en-GB");
+        queueShow(q);
+        queueSay("");
+      })
+      .catch(function (e) { if (ask === queueAsk) queueSay(e.message); });
+  }
+  // Start or stop the checks to match what is on screen: run on every tab change, when the page
+  // is hidden or shown, and by the button.
+  function queueWatch() {
+    if (!queueServed) return;
+    clearInterval(queueTimer);
+    queueAsk++;
+    queueSay("");
+    if (queuePaused || document.hidden || document.body.getAttribute("data-open") !== "queue") return;
+    queueCheck();
+    queueTimer = setInterval(queueCheck, QUEUE_EVERY);
+  }
+  if (queueServed) {
+    queueLive.hidden = false;
+    document.getElementById("queue-off").hidden = true;
+    queueButton.addEventListener("click", function () {
+      queuePaused = !queuePaused;
+      try { localStorage.setItem(QUEUE_KEY, queuePaused ? "1" : "0"); } catch (e) {}
+      queueWatch();
+    });
+    document.addEventListener("visibilitychange", queueWatch);
+    // Pause or Resume pressed in another window of this page.
+    window.addEventListener("storage", function (e) {
+      if (e.key !== QUEUE_KEY) return;
+      queuePaused = e.newValue === "1";
+      queueWatch();
+    });
+  }
+
   // Tabs. Without this script the nav's links are ordinary anchors down one long page; with
   // it each link shows its own section and hides the rest. The banners sit outside every
   // section, so they show above whichever tab is open; the summary tiles sit outside too, and
@@ -2837,6 +2966,7 @@ const JS = `(function () {
       // The summary tiles show on the first tab only; the style sheet reads this.
       document.body.setAttribute("data-open", k);
       findStatus();
+      queueWatch();
       if (save) {
         try { localStorage.setItem(TAB_KEY, k); } catch (e) {}
       }
@@ -2946,7 +3076,7 @@ const JS = `(function () {
   var tools = document.getElementById("tools");
   var find = document.getElementById("find");
   var findMsg = document.getElementById("find-msg");
-  var FINDABLE = ".sec table.sortable tbody tr, .pcard, .rcard, .issues li, .filterable li";
+  var FINDABLE = ".sec table.sortable tbody tr, .pcard, .rcard, .issues li, .filterable li, #queue-list tbody tr";
   function findStatus() {
     if (!find || !findMsg) return;
     if (!find.value.trim()) { findMsg.textContent = ""; return; }
@@ -3010,6 +3140,9 @@ const JS = `(function () {
     else if (k === "+" || k === "=") { applySize(1); }
     else if (k === "-") { applySize(-1); }
     else if (k === "r" && refresh && !refresh.hidden && !refresh.disabled) { refresh.click(); }
+    else if (k === "q") {
+      links.forEach(function (a) { if (a.getAttribute("data-sec") === "queue") a.click(); });
+    }
     else if (k >= "0" && k <= "9" && links[(Number(k) + 9) % 10]) { links[(Number(k) + 9) % 10].click(); }
   });
 
@@ -3199,6 +3332,7 @@ body.admin::after { display: none; }
 [data-sec="rel"] { --accent: #a5b4fc; }
 [data-sec="ci"]  { --accent: #b4b5fd; }
 [data-sec="trend"] { --accent: #c4b5fd; }
+[data-sec="queue"] { --accent: #d3b4fd; }
 
 /* Sticky bar, its contents lined up with the centred column. Near-solid with no blur: a
    blurred bar is redrawn on every scroll frame, which at 4K keeps the graphics card busy. */
@@ -3240,6 +3374,8 @@ body.admin::after { display: none; }
   border: 0; border-radius: 999px; padding: .38rem 1rem; cursor: pointer; font-weight: 700; }
 .btn-refresh:hover { filter: brightness(1.1); }
 .btn-refresh:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.queue__bar { display: flex; align-items: center; gap: 1rem; margin: 0 0 .4rem; }
+#queue-list pre { white-space: pre-wrap; }
 .btn-refresh[disabled] { opacity: .6; cursor: progress; }
 .btn-link { font: inherit; color: var(--text); background: none; border: 0; padding: 0;
   cursor: pointer; text-decoration: underline; text-underline-offset: .15em; }
@@ -3247,7 +3383,7 @@ body.admin::after { display: none; }
 .btn-link:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 #updated { color: var(--text); font-weight: 600; }
 /* Amber plus the word "ago" carries the meaning — never colour alone. */
-#updated.stale { color: var(--amber); }
+#updated.stale, #queue-state.stale { color: var(--amber); }
 
 /* Anchor jumps must clear the sticky bar. */
 .sec h2 { scroll-margin-top: 5rem; }
