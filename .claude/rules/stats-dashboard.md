@@ -108,7 +108,8 @@ by calling `generate()` itself.
   tab is open, the page is in view and Pause is off. `serve.mjs` never runs the command on its
   own. Pause is stored in `localStorage` under `aph-queue-paused`, so a reload does not undo
   it. `lib/queue.mjs` parses the text, and splits off how far a running job is for the Progress
-  column, whose bar shows only a whole-job percentage, never one step's; a line it does not understand makes the page show the
+  column, whose bar shows the whole job's percentage. Where only one step's is known, a thinner dashed
+  bar shows that, worded "this step only"; a line it does not understand makes the page show the
   text whole, never a shorter queue. A failed read keeps the last list and says so. The tab's
   HTML is the same on every run, so a live update never swaps the list out.
 

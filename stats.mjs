@@ -2843,14 +2843,20 @@ const JS = `(function () {
   // The bar repeats the words under it, so a screen reader is given only the words.
   function queueProgress(job) {
     var cell = make("td");
-    if (job.percent !== null) {
-      var bar = make("progress", "", "queue__progress");
+    var words = job.progress || "not known yet";
+    var stepOnly = job.percent === null && job.stepPercent !== null;
+    // With no figure for the whole job, the bar is the step's: the words lead with that, and it looks different.
+    if (stepOnly) words = words.replace(/^(?:(.*); )?this step: (.*)$/, function (all, rest, step) {
+      return "this step only: " + step + (rest ? "; " + rest : "");
+    });
+    if (job.percent !== null || stepOnly) {
+      var bar = make("progress", "", "queue__progress" + (stepOnly ? " queue__progress--step" : ""));
       bar.max = 100;
-      bar.value = job.percent;
+      bar.value = stepOnly ? job.stepPercent : job.percent;
       bar.setAttribute("aria-hidden", "true");
       cell.appendChild(bar);
     }
-    cell.appendChild(make("span", job.progress || "not known yet"));
+    cell.appendChild(make("span", words));
     return cell;
   }
   function queueTable(title, jobs, timeHead, numbered) {
@@ -3395,6 +3401,9 @@ body.admin::after { display: none; }
 .queue__progress::-webkit-progress-bar { background: #0b0b12; }
 .queue__progress::-webkit-progress-value { background: var(--teal); }
 .queue__progress::-moz-progress-bar { background: var(--teal); }
+.queue__progress--step { height: .5rem; border-style: dashed; }
+.queue__progress--step::-webkit-progress-value { background: var(--accent); }
+.queue__progress--step::-moz-progress-bar { background: var(--accent); }
 .btn-refresh[disabled] { opacity: .6; cursor: progress; }
 .btn-link { font: inherit; color: var(--text); background: none; border: 0; padding: 0;
   cursor: pointer; text-decoration: underline; text-underline-offset: .15em; }

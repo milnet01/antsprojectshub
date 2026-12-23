@@ -11,7 +11,7 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Added
 
-- **The private dashboard's Queue tab has a Progress column.** It shows how far each running job is, such as "2 of 3 tasks completed", with a bar above the words.
+- **The private dashboard's Queue tab has a Progress column.** It shows how far each running job is, such as "2 of 3 tasks completed", with a bar above the words. A job that gives only one step's progress gets a thinner, dashed bar marked "this step only".
 
 ## 2026-12-23
 

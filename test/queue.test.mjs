@@ -24,8 +24,8 @@ test("running and waiting jobs are read in order", () => {
   assert.equal(q.understood, true);
   assert.equal(q.slots, "2 of 3 slots in use");
   assert.deepEqual(q.running, [
-    { time: "1 h 14 min", project: "BoneDry", reason: "bonedry-gate", progress: "", percent: null },
-    { time: "45 min", project: "DOOM_Ants", reason: "doom batches 32-34 gate", progress: "", percent: null },
+    { time: "1 h 14 min", project: "BoneDry", reason: "bonedry-gate", progress: "", percent: null, stepPercent: null },
+    { time: "45 min", project: "DOOM_Ants", reason: "doom batches 32-34 gate", progress: "", percent: null, stepPercent: null },
   ]);
   assert.deepEqual(q.waiting, [
     { time: "1 h 14 min", project: "Games_Hub", reason: "ghub-0466-build" },
@@ -50,7 +50,7 @@ test("a line it cannot read, or a missing part, is never passed off as the whole
 test("a name with an accent, which the command pads by bytes, still ends where it should", () => {
   const padded = execFileSync("bash", ["-c", "printf '%-26s' Café"], { encoding: "utf8" });
   const q = parseQueue(BUSY.replace("BoneDry                    bonedry-gate", `${padded} gate about 10 min`));
-  assert.deepEqual(q.running[0], { time: "1 h 14 min", project: "Café", reason: "gate about 10 min", progress: "", percent: null });
+  assert.deepEqual(q.running[0], { time: "1 h 14 min", project: "Café", reason: "gate about 10 min", progress: "", percent: null, stepPercent: null });
 });
 
 test("how far a running job is comes apart from its name, in each form the command prints", () => {
@@ -72,6 +72,15 @@ test("how far a running job is comes apart from its name, in each form the comma
   // Text it does not know stays with the name, so nothing the command printed is lost.
   const other = parseQueue(BUSY.replace("bonedry-gate", "gate  nearly there"));
   assert.deepEqual([other.running[0].reason, other.running[0].progress], ["gate  nearly there", ""]);
+});
+
+test("one step's progress is kept apart from the whole job's", () => {
+  const read = (progress) => parseQueue(BUSY.replace("bonedry-gate", `gate  ${progress}`)).running[0];
+  const of = (progress) => [read(progress).percent, read(progress).stepPercent];
+  assert.deepEqual(of("no task count given; this step: 1 of 2"), [null, 50]);
+  assert.deepEqual(of("over its time, usually 9 min; no task count given; this step: 99%"), [null, 99]);
+  assert.deepEqual(of("1 of 4 tasks completed (25%); this step: 45 of 300"), [25, 15]);
+  assert.deepEqual(of("no task count given"), [null, null]);
 });
 
 test("a stuck run is stopped with everything it started", async () => {
