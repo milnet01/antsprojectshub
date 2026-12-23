@@ -195,7 +195,9 @@ by calling `generate()` itself.
   caption behind "About these figures" and names the table from its scroll region instead.
   The Builds tab's explanation is a `<details>` in the page itself. The Site visitors
   "floor, not a total" note stays in view. A zero that is the usual case is dimmed with
-  `quiet()`; a notification's "Fix:" sentence goes on its own line through `fixLine()`.
+  `quiet()`; a notification's remedy is a field of its
+  own (`fix` in `attentionItems()`), put on its own line by `fixLine()`; never look for it in the
+  text, which can hold a stranger's words.
 
 - **Sorting is progressive enhancement.** `dashboard.js` turns each `table.sortable` header
   into a `<button>` and toggles `aria-sort`; every table also ships pre-sorted by its most

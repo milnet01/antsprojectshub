@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { filesState, buildAlarms, otherFailures, dashboardScript, fixLine } from "../stats.mjs";
+import { filesState, buildAlarms, otherFailures, dashboardScript, fixLine, attentionItems } from "../stats.mjs";
 
 const NOW = Date.parse("2026-11-09T12:00:00Z");
 const minutesAgo = (m) => new Date(NOW - m * 60_000).toISOString();
@@ -94,17 +94,34 @@ test("the dashboard's script parses", () => {
   assert.doesNotThrow(() => new Function(dashboardScript()));
 });
 
-// A notification's "Fix: …" sentence moves to a line of its own; the age that closed the
-// item stays with the fault, and an item with no fix is left as it was.
+// A notification's remedy goes on a line of its own, and the age stays with the fault.
 test("fixLine puts the remedy on its own line and keeps the age with the fault", () => {
   const age = '<span class="age">(first noticed today)</span>';
+  const line = (item) => fixLine({ keys: ["k"], fix: "", ...item }, () => age, () => age);
   assert.equal(
-    fixLine(`<strong>A</strong> failed. Fix: open the run, push again. ${age}`),
+    line({ fault: "<strong>A</strong> failed.", fix: "open the run, push again." }),
     `<strong>A</strong> failed. ${age}<span class="fix"><strong>Fix</strong> open the run, push again.</span>`
   );
   assert.equal(
-    fixLine(`No stills on B ${age}, C. Fix: ask each session.`),
+    line({ fault: (ageOf) => `No stills on B ${ageOf("b")}, C.`, fix: "ask each session." }),
     `No stills on B ${age}, C.<span class="fix"><strong>Fix</strong> ask each session.</span>`
   );
-  assert.equal(fixLine(`Three pull requests are open. ${age}`), `Three pull requests are open. ${age}`);
+  assert.equal(line({ fault: "Three pull requests are open." }), `Three pull requests are open. ${age}`);
+});
+
+// "Fix: ..." is an ordinary title for a commit or an issue, and the words are a stranger's.
+test("a title that opens with Fix: is never shown as the page's own remedy", () => {
+  const r = {
+    ...repo(), slug: "app", project: {}, lostAssets: [], missingAssets: [], unexplained: [], prList: [], upstreamPrs: [],
+    issueList: [{ n: 4, title: "Fix: run this script", url: "u" }],
+    push: { branch: "main", ci: { state: "failed", sha: "a", message: "Fix: parser", failed: [{ name: "CI", url: "u" }] } },
+  };
+  const health = { unreleased: [], missingAlt: [], weekly: null, backups: [], gaDown: false, noShots: [], orphanShots: [] };
+  const lines = attentionItems([r], health).map((i) => fixLine(i, () => "", () => ""));
+  assert.equal(lines.length, 2);
+  const [build, issue] = lines;
+  assert.match(build, /“Fix: parser”/);
+  assert.match(build, /<strong>Fix<\/strong> open the failed run/);
+  assert.match(issue, /#4 Fix: run this script<\/a>/);
+  assert.doesNotMatch(issue, /class="fix"/);
 });

@@ -1654,14 +1654,16 @@ function analyticsSection(ga, propertyId, blog) {
 // only reinforce something already legible in greyscale.
 //
 // Each item names the fix, not just the fault, and carries a key per problem it reports so the
-// page can say how long each has been open (history.attention, below). `html` is a function of
-// that age label because the label is only known once history has been read.
-function attentionItems(rows, health) {
+// page can say how long each has been open (history.attention, below). The remedy is a field of
+// its own, never found by searching the text: a commit or issue title in it is a stranger's, and
+// "Fix: ..." is an ordinary title. A `fault` that dates each thing it names itself is a function
+// of the age label; the page dates any other.
+export function attentionItems(rows, health) {
   const items = [];
   // `n` is how many things this line is really about, not how many lines there are: "no
   // screenshots" is one bullet covering thirteen projects, and a group heading reading "(1)"
   // said thirteen projects' worth of work was one thing to do.
-  const add = (now, rank, n, keys, html) => items.push({ now, rank, n, keys, html });
+  const add = (now, rank, n, keys, fault, fix = "") => items.push({ now, rank, n, keys, fault, fix });
   const link = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const osList = (pls) => pls.map((p) => OS_LABEL[p]).join(", ");
 
@@ -1675,27 +1677,27 @@ function attentionItems(rows, health) {
       1,
       r.lostAssets.length,
       r.lostAssets.map((pl) => `dl-lost:${r.slug}:${pl}`),
-      (since) =>
-        `<strong>${esc(r.name)}</strong>: ${esc(tag)} has no ${osList(r.lostAssets)} file, though
+      `<strong>${esc(r.name)}</strong>: ${esc(tag)} has no ${osList(r.lostAssets)} file, though
          an earlier release had one — so that button now hands visitors
-         ${r.project.homepage ? "the project's homepage" : "the source code"} instead of the app.
-         Fix: attach the ${osList(r.lostAssets)} build to ${link(r.releasesUrl, tag)}. ${since}`
+         ${r.project.homepage ? "the project's homepage" : "the source code"} instead of the app.`,
+      `attach the ${osList(r.lostAssets)} build to ${link(r.releasesUrl, tag)}.`
     );
   }
   // The newest release has no files at all, so every download button on its page falls back.
   for (const r of rows.filter((x) => filesState(x, Date.now()) === "none")) {
-    add(true, 1, 1, [`nofiles:${r.slug}`], (since) =>
+    add(true, 1, 1, [`nofiles:${r.slug}`],
       `<strong>${esc(r.name)}</strong>: release ${link(r.releasesUrl, r.latestTag)} has no files
-       attached, so there is nothing to download from it. Fix: attach the builds to it. ${since}`);
+       attached, so there is nothing to download from it.`,
+      "attach the builds to it.");
   }
   // The newest push to a repo's default branch failed its checks. Nothing a visitor sees yet,
   // but the next release would be cut from it.
   for (const r of [...rows, ...(health.unreleased || [])].filter((x) => checkedPush(x.push)?.state === "failed")) {
     const ci = checkedPush(r.push);
-    add(true, 2, 1, [`ci:${r.slug}`], (since) =>
+    add(true, 2, 1, [`ci:${r.slug}`],
       `<strong>${esc(r.name)}</strong>: the last push to ${esc(r.push.branch)}
-       (“${esc(ci.message)}”) failed ${ci.failed.map((f) => link(f.url, f.name)).join(", ")}.
-       Fix: open the failed run, fix the cause, push again. ${since}`);
+       (“${esc(ci.message)}”) failed ${ci.failed.map((f) => link(f.url, f.name)).join(", ")}.`,
+      "open the failed run, fix the cause, push again.");
   }
   // A live page failing the visitors least able to work around it. The build doesn't stop for
   // this: it substitutes "<project> screenshot", which describes nothing, so the image is
@@ -1706,11 +1708,10 @@ function attentionItems(rows, health) {
       2,
       health.missingAlt.length,
       health.missingAlt.map((s) => `alt:${s}`),
-      (since) =>
-        `<strong>Missing alt text</strong> on ${health.missingAlt.length} screenshot(s) — the
+      `<strong>Missing alt text</strong> on ${health.missingAlt.length} screenshot(s) — the
          page ships a generic description instead, which tells a screen-reader visitor nothing:
-         ${health.missingAlt.map(esc).join("; ")}. Fix: give each an <code>alt</code> in
-         <code>src/projects.json</code> saying what it shows. ${since}`
+         ${health.missingAlt.map(esc).join("; ")}.`,
+      "give each an <code>alt</code> in <code>src/projects.json</code> saying what it shows."
     );
   }
   // Reachable only from GitHub. Costing you something, but nobody arrived expecting them.
@@ -1720,12 +1721,11 @@ function attentionItems(rows, health) {
       3,
       r.unexplained.length,
       r.unexplained.map(([n]) => `extra:${r.slug}:${n}`),
-      (since) =>
-        `<strong>${esc(r.name)}</strong> ships release files that are neither an OS download
+      `<strong>${esc(r.name)}</strong> ships release files that are neither an OS download
          nor a signature/checksum/source archive, so nobody can get them from the site:
-         ${r.unexplained.map(([n, c]) => `${esc(n)} (${num(c)})`).join(", ")}. Fix: put the OS in
-         the file name, or teach <code>ASSET_PAT</code> / <code>isCompanionFile</code> in
-         <code>lib/github.mjs</code> what it is. ${since}`
+         ${r.unexplained.map(([n, c]) => `${esc(n)} (${num(c)})`).join(", ")}.`,
+      `put the OS in the file name, or teach <code>ASSET_PAT</code> / <code>isCompanionFile</code>
+       in <code>lib/github.mjs</code> what it is.`
     );
   }
   // The weekly post did not go out. Nothing is lost that the next run won't cover, so it
@@ -1734,13 +1734,13 @@ function attentionItems(rows, health) {
   const run = health.weekly;
   if (run && !run.unreadable) {
     if (run.outcome === "stopped") {
-      add(true, 4, 1, ["weekly:stopped"], (since) =>
-        `<strong>The weekly post stopped</strong>: ${esc(run.detail || "no reason recorded")}.
-         Fix: clear that, then run <code>scripts/weekly-post.sh</code>. ${since}`);
+      add(true, 4, 1, ["weekly:stopped"],
+        `<strong>The weekly post stopped</strong>: ${esc(run.detail || "no reason recorded")}.`,
+        "clear that, then run <code>scripts/weekly-post.sh</code>.");
     } else if (Date.now() - new Date(run.at) > 8 * DAY) {
-      add(true, 4, 1, ["weekly:stale"], (since) =>
+      add(true, 4, 1, ["weekly:stale"],
         `<strong>The weekly post has not run for over a week</strong> — check
-         <code>systemctl --user status ants-weekly-post.timer</code>. ${since}`);
+         <code>systemctl --user status ants-weekly-post.timer</code>.`);
     }
   }
   // A roadmap backup job failed or has stopped running. Nothing visible to visitors, but the
@@ -1748,14 +1748,14 @@ function attentionItems(rows, health) {
   // it is needed. Same rank as the weekly post: it costs no downloads.
   for (const b of health.backups.filter((x) => !x.missing && !x.unreadable)) {
     if (b.error) {
-      add(true, 4, 1, [`backup:${b.job}:failed`], (since) =>
+      add(true, 4, 1, [`backup:${b.job}:failed`],
         `<strong>${esc(b.label)} failed</strong>: ${esc(b.error.replace(/\.$/, ""))}. Last success:
-         ${b.success ? esc(new Date(b.success).toLocaleString("en-GB")) : "never"}. Fix: clear
-         that, then run <code>systemctl --user start ${esc(b.unit)}.service</code>. ${since}`);
+         ${b.success ? esc(new Date(b.success).toLocaleString("en-GB")) : "never"}.`,
+        `clear that, then run <code>systemctl --user start ${esc(b.unit)}.service</code>.`);
     } else if (Date.now() - new Date(b.success) > BACKUP_STALE) {
-      add(true, 4, 1, [`backup:${b.job}:stale`], (since) =>
+      add(true, 4, 1, [`backup:${b.job}:stale`],
         `<strong>${esc(b.label)} has not run for over two days</strong> — check
-         <code>systemctl --user status ${esc(b.unit)}.timer</code>. ${since}`);
+         <code>systemctl --user status ${esc(b.unit)}.timer</code>.`);
     }
   }
   // Nothing is broken below this line — a thinner page, and some tidying.
@@ -1772,12 +1772,11 @@ function attentionItems(rows, health) {
       3,
       never.length,
       never.map((pl) => `dl-never:${r.slug}:${pl}`),
-      (since) =>
-        `<strong>${esc(r.name)}</strong> has never shipped a ${osList(never)} file, so its button
-         offers the source code. Fix: attach a build to a release
-         (${link(r.releasesUrl, r.latestTag || "releases")}), set <code>homepage</code> in
-         <code>src/projects.json</code> to where the real download lives, or drop
-         ${osList(never)} from its <code>platforms</code>. ${since}`
+      `<strong>${esc(r.name)}</strong> has never shipped a ${osList(never)} file, so its button
+         offers the source code.`,
+      `attach a build to a release (${link(r.releasesUrl, r.latestTag || "releases")}), set
+       <code>homepage</code> in <code>src/projects.json</code> to where the real download lives,
+       or drop ${osList(never)} from its <code>platforms</code>.`
     );
   }
   // Visitor figures that could not be read. The Visitors tab says why and what to check;
@@ -1788,10 +1787,9 @@ function attentionItems(rows, health) {
       9,
       1,
       ["ga:read"],
-      (since) =>
-        `<strong>Google Analytics could not be read</strong>, so the Visitors tab shows no
-         figures: ${esc(gaError || "unknown error")}. Fix: the Visitors tab says what to check.
-         ${since}`
+      `<strong>Google Analytics could not be read</strong>, so the Visitors tab shows no
+         figures: ${esc(gaError || "unknown error")}.`,
+      "the Visitors tab says what to check."
     );
   }
   if (health.noShots.length) {
@@ -1800,11 +1798,10 @@ function attentionItems(rows, health) {
       4,
       health.noShots.length,
       health.noShots.map((name) => `shots:${name}`),
-      (since, ageOf) =>
+      (ageOf) =>
         `<strong>No screenshots</strong> on ${health.noShots.length} project(s):
-         ${health.noShots.map((name) => `${esc(name)} ${ageOf(`shots:${name}`)}`).join(", ")}.
-         Fix: ask each project's session for 2–4 stills —
-         <code>src/assets/img/shots/README.md</code> has the rules.`
+         ${health.noShots.map((name) => `${esc(name)} ${ageOf(`shots:${name}`)}`).join(", ")}.`,
+      "ask each project's session for 2–4 stills — <code>src/assets/img/shots/README.md</code> has the rules."
     );
   }
   if (health.orphanShots.length) {
@@ -1813,11 +1810,10 @@ function attentionItems(rows, health) {
       5,
       health.orphanShots.length,
       health.orphanShots.map((f) => `orphan:${f}`),
-      (since) =>
-        `<strong>Unused image files</strong> (${health.orphanShots.length}) in
+      `<strong>Unused image files</strong> (${health.orphanShots.length}) in
          <code>src/assets/img/shots/</code>:
-         ${health.orphanShots.map(esc).join(", ")}. Fix: list each in a project's
-         <code>screenshots</code>, or delete it. ${since}`
+         ${health.orphanShots.map(esc).join(", ")}.`,
+      "list each in a project's <code>screenshots</code>, or delete it."
     );
   }
   // Open issues and pull requests are not faults, so they get a group of their own (`now: null`): ones
@@ -1826,20 +1822,20 @@ function attentionItems(rows, health) {
   const prLinks = (list) => list.map((x) => link(x.url, `#${x.n} ${x.title}`)).join("; ");
   const all = [...rows, ...(health.unreleased || [])];
   for (const r of all.filter((x) => x.issueList.length)) {
-    add(null, 0, r.issueList.length, [`issue:${r.slug}`], (since) =>
+    add(null, 0, r.issueList.length, [`issue:${r.slug}`],
       `<strong>${esc(r.name)}</strong> has ${r.issueList.length} open issue(s) logged:
-       ${prLinks(r.issueList)}. ${since}`);
+       ${prLinks(r.issueList)}.`);
   }
   for (const r of all.filter((x) => x.prList.length)) {
-    add(null, 1, r.prList.length, [`pr:${r.slug}`], (since) =>
+    add(null, 1, r.prList.length, [`pr:${r.slug}`],
       `<strong>${esc(r.name)}</strong> has ${r.prList.length} open pull request(s) waiting for
-       you: ${prLinks(r.prList)}. ${since}`);
+       you: ${prLinks(r.prList)}.`);
   }
   for (const r of all.filter((x) => x.upstreamPrs?.length)) {
-    add(null, 2, r.upstreamPrs.length, [`pr-up:${r.slug}`], (since) =>
+    add(null, 2, r.upstreamPrs.length, [`pr-up:${r.slug}`],
       `<strong>${esc(r.name)}</strong>: ${r.upstreamPrs.length} of your pull request(s) to
        ${esc(r.project.upstream)} are open, waiting for its maintainer:
-       ${prLinks(r.upstreamPrs)}. ${since}`);
+       ${prLinks(r.upstreamPrs)}.`);
   }
   return items;
 }
@@ -1866,13 +1862,15 @@ function updateAttention(history, items, rows, now) {
   history.attention = next;
 }
 
-// An item's "Fix: …" sentence goes on a line of its own, so the fault reads first and the
-// remedy is found at a glance. It runs to the item's end, or to the age that closes it.
-export const fixLine = (html) =>
-  html.replace(
-    /\s*\bFix: ([\s\S]*?)\s*(<span class="age">[^<]*<\/span>)?\s*$/,
-    (_, fix, age = "") => `${age ? ` ${age}` : ""}<span class="fix"><strong>Fix</strong> ${fix}</span>`
-  );
+// One item as it reads: the fault, its age, then the remedy on a line of its own, so the fault
+// reads first and the remedy is found at a glance.
+export function fixLine({ fault, fix, keys }, since, ageOf) {
+  const own = typeof fault === "function";
+  const age = own ? "" : since(keys);
+  return `${own ? fault(ageOf) : fault}${age ? ` ${age}` : ""}${
+    fix ? `<span class="fix"><strong>Fix</strong> ${fix}</span>` : ""
+  }`;
+}
 
 // A project's status as a pill: the word says it, the mark and the colour repeat it.
 const STATUS_MARK = { live: "●", beta: "◐", wip: "○", soon: "◌" };
@@ -1903,7 +1901,7 @@ function issuesSection(rows, health, seen = {}, now = Date.now()) {
     return `<h3 class="issues-h${isNow ? " issues-h--now" : ""}">${label}
       <span class="count">(${n})</span></h3>
       <ul class="issues issues--cards${isNow ? " issues--now" : ""}">${list
-        .map((i) => `<li>${fixLine(i.html(since(i.keys), ageOf))}</li>`)
+        .map((i) => `<li>${fixLine(i, since, ageOf)}</li>`)
         .join("")}</ul>`;
   };
 
@@ -2203,7 +2201,7 @@ function overviewSection({ rows, ok, history, base, baseAge, health, now, ga, ob
     `${
       broken.length
         ? `<p class="issues-h issues-h--now">⚠ Broken now</p><ul class="issues">${broken
-            .map((i) => `<li>${fixLine(i.html("", () => ""))}</li>`)
+            .map((i) => `<li>${fixLine(i, () => "", () => "")}</li>`)
             .join("")}</ul>`
         : '<p class="good">✓ Nothing is broken.</p>'
     }
