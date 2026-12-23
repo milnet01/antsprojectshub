@@ -666,6 +666,9 @@ stays in its phase block.
   fix/stats-review), and the last small corrections made after each
   review. The readability review has not started. Both wait until there
   is review allowance again.
+  Later on 2026-12-24: the private dashboard fixes were reviewed too, and
+  the faults that review found are fixed and merged. Only the readability
+  review is left.
   **Layman:** Repair the problems found in a full check of the site, the private dashboard and the weekly post.
   Kind: review-fix.
   Source: review-code-2026-12-23.
@@ -690,6 +693,8 @@ stays in its phase block.
      Recommended: yes. Accessibility rule WCAG 2.1.4 asks for one.
   8. Say on the privacy page that a release note may show a picture from
      another website? Recommended: yes. None does today.
+  9. Give the dashboard's Find box and "Order by" list stronger edges?
+     Recommended: yes. Their edges are faint now (under 2:1).
   **Layman:** Choices about how the site looks and how the weekly post works that only the owner can make.
   Kind: review-fix.
   Source: review-code-2026-12-23.

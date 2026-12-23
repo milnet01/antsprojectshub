@@ -35,6 +35,18 @@ so dated sections stand in for versions. Planned work lives in
 - **Links in release notes tell search engines not to follow them**, and open in a new tab, as
   the build always meant them to.
 
+- **The private dashboard says when a figure could not be read**, instead of showing zero. Links in
+  small print are underlined, its top bar no longer hides the link you have tabbed to, and a new
+  failure still reaches the page after a run by hand.
+
+- **The private dashboard's download history is safer.** A missing history file stops the run while
+  a backup exists, and a backup that was cut short is never kept.
+
+- **The private dashboard counts every release.** Projects with more than 100 releases show one rise
+  that is old downloads, and a note says so for 30 days.
+
+- **The weekly post says which projects could not be checked**, instead of calling them quiet.
+
 ### Added
 
 - **The private dashboard's Queue tab has a Progress column.** It shows how far each running job is, such as "2 of 3 tasks completed", with a bar above the words. A job that gives only its current task's progress gets a thinner, dashed bar marked "current task only".
