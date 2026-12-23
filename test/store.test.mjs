@@ -7,9 +7,10 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, readFile, readdir, mkdir, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, readdir, mkdir, rm, open, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 
 import { openStore, closeStore, loadHistory, saveRun, readTrends, backup } from "../lib/store.mjs";
 import { compareWeeks, dailyDownloads, lineChart } from "../stats.mjs";
@@ -107,6 +108,14 @@ test("GA days are overwritten, not added", async (t) => {
   assert.deepEqual(got, { "2026-10-01": 1, "2026-10-02": 20, "2026-10-03": 30 });
 });
 
+test("when SQLite has already rolled back, the first error is the one reported", async (t) => {
+  const store = openStore(await scratch(t));
+  t.after(() => closeStore(store));
+  // RAISE(ROLLBACK) ends the transaction by itself, as a full disk does.
+  store.db.exec("CREATE TRIGGER full BEFORE INSERT ON gh_snapshot BEGIN SELECT RAISE(ROLLBACK, 'the disk is full'); END");
+  assert.throws(() => saveRun(store, { now: Date.now(), rows: [ghRow("a", 1)], attention: {} }), /the disk is full/);
+});
+
 test("no snapshot cap", async (t) => {
   const dir = await scratch(t);
   const store = openStore(dir);
@@ -124,6 +133,42 @@ test("an unreadable store is never replaced", async (t) => {
   await writeFile(join(dir, "stats.db"), junk);
   assert.throws(() => openStore(dir), /stats\.db/);
   assert.deepEqual(await readFile(join(dir, "stats.db")), junk);
+
+  // Emptied, or gone, beside a backup: SQLite would quietly make a new database of either.
+  await mkdir(join(dir, "backup"));
+  await writeFile(join(dir, "backup", "stats-2026-10-20.db"), "x");
+  await writeFile(join(dir, "stats.db"), "");
+  assert.throws(() => openStore(dir), /stats\.db is empty.*stats-2026-10-20\.db/);
+  assert.equal((await stat(join(dir, "stats.db"))).size, 0);
+  await rm(join(dir, "stats.db"));
+  assert.throws(() => openStore(dir), /stats\.db is missing.*stats-2026-10-20\.db/);
+  assert.deepEqual(await readdir(dir), ["backup"], "no new database is made");
+});
+
+test("an empty store with no backup is a first run that was cut short, and opens", async (t) => {
+  const dir = await scratch(t);
+  await writeFile(join(dir, "stats.db"), "");
+  closeStore(openStore(dir));
+});
+
+test("damage found after the store opened names the file", async (t) => {
+  const dir = await scratch(t);
+  let store = openStore(dir);
+  const rows = Array.from({ length: 3000 }, (_, i) => ghRow(`project-${i}`, i));
+  saveRun(store, { now: Date.parse("2026-01-01T06:00:00Z"), rows, attention: {} });
+  closeStore(store);
+  // Junk past the tables' first pages: the file still opens, the snapshot rows do not read.
+  const file = await open(join(dir, "stats.db"), "r+");
+  const { size } = await file.stat();
+  const from = 4096 * 24;
+  assert.ok(size > from, "the fixture must reach past the first pages");
+  await file.write(Buffer.alloc(size - from, 0xff), 0, size - from, from);
+  await file.close();
+
+  store = openStore(dir);
+  t.after(() => closeStore(store));
+  assert.throws(() => loadHistory(store), /stats\.db: /);
+  assert.throws(() => saveRun(store, { now: Date.now(), rows: [ghRow("a", 1)], attention: {} }), /stats\.db: /);
 });
 
 test("a missing day is a gap", () => {
@@ -203,6 +248,21 @@ test("a week's gaps are counted, not summed as zero", () => {
   assert.equal(compareWeeks(undefined), null);
 });
 
+// Runs in its own process, because the file-size limit that cuts the copy short is per process.
+test("a backup cut short is not taken for today's backup", async (t) => {
+  const dir = await scratch(t);
+  const store = openStore(dir);
+  for (let i = 0; i < 400; i++) {
+    saveRun(store, { now: Date.parse("2026-01-01T06:00:00Z") + i * DAY, rows: [ghRow("a", i), ghRow("b", i)], attention: {} });
+  }
+  closeStore(store);
+  const code = `import { openStore, backup } from ${JSON.stringify(new URL("../lib/store.mjs", import.meta.url).href)};
+    await backup(openStore(${JSON.stringify(dir)}), Date.parse("2026-10-21T08:00:00Z"));`;
+  const run = spawnSync("bash", ["-c", 'trap "" XFSZ; ulimit -f 20; exec "$0" --input-type=module -e "$1"', process.execPath, code], { encoding: "utf8" });
+  assert.notEqual(run.status, 0, "the limit must stop the copy, or this test proves nothing");
+  assert.deepEqual(await readdir(join(dir, "backup")), []);
+});
+
 test("backups rotate", async (t) => {
   const dir = await scratch(t);
   const store = openStore(dir);
@@ -227,4 +287,14 @@ test("backups rotate", async (t) => {
 
   await backup(live, now + 60 * 60 * 1000);
   assert.equal((await readdir(bdir)).length, 14, "a second run the same day makes no second backup");
+
+  // A backup cut short leaves its part file, which is never counted as a backup and is
+  // cleared by the next one.
+  const tomorrow = now + DAY;
+  await writeFile(join(bdir, "stats.part"), "half a database");
+  await backup(live, tomorrow);
+  const after = (await readdir(bdir)).sort();
+  assert.equal(after.length, 14);
+  assert.equal(after.at(-1), "stats-2026-10-22.db");
+  assert.ok(!after.includes("stats.part"));
 });

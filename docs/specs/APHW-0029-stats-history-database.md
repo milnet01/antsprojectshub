@@ -142,16 +142,20 @@ Nothing else is ever deleted.
 
 ### 4.4 Opening, importing and backing up
 
-- **Open:** `.stats/stats.db`, created if absent, with `busy_timeout` set so
+- **Open:** `.stats/stats.db`, created if absent or empty while
+  `.stats/backup/` holds no dated backup. Beside a backup, an absent or empty
+  file is a lost history, and stops the run (below). Opened with `busy_timeout` set so
   a CLI run and the service wait for each other rather than fail.
 - **Import:** when `meta` has no `history_json_imported` key and
   `history.json` exists, every snapshot, traffic bucket and attention key is
   copied in, in one transaction, and the key is set. `history.json` is left
   in place, unchanged, as a backup.
 - **Backup:** after a successful write, if no backup exists for today (UTC),
-  `VACUUM INTO .stats/backup/stats-<YYYY-MM-DD>.db`. Then the newest 14
-  backups are kept and older ones deleted. A failed `VACUUM INTO` deletes
-  nothing, and the run, already saved, carries on with a warning.
+  `VACUUM INTO .stats/backup/stats.part`, then a rename to
+  `stats-<YYYY-MM-DD>.db`, so a copy cut short is never taken for a backup.
+  Then the newest 14 backups are kept and older ones deleted. A failed
+  `VACUUM INTO` deletes no backup, and the run, already saved, carries on with
+  a warning.
 - **A store that cannot be opened or read stops the run** with an error
   naming the file. It never starts again from empty (§2 item 4).
 
@@ -238,8 +242,10 @@ cannot run yet.
   unchanged afterwards.
   *Test:* `test/store.test.mjs`, "an unreadable store is never replaced" —
   write junk bytes to the database path, open it, expect a throw, compare the
-  bytes.
-  *Breaks when:* an open or read error falls back to an empty history.
+  bytes. The same for an empty file and an absent one beside a dated backup,
+  either of which SQLite would replace with a new database.
+  *Breaks when:* an open or read error falls back to an empty history, or
+  SQLite makes a new database where a backup shows there was one.
 
 - **INV-7** — A missing day draws a gap, never a zero.
   *Test:* `test/store.test.mjs`, "a missing day is a gap" — `lineChart()`
@@ -260,11 +266,13 @@ cannot run yet.
   *Breaks when:* the build imports `lib/store.mjs` or copies `.stats/`.
 
 - **INV-10** — At most one backup per UTC day, and only the newest 14 are
-  kept. A failed backup deletes nothing.
+  kept. A failed backup deletes no backup, and leaves nothing that counts as one.
   *Test:* `test/store.test.mjs`, "backups rotate" — 16 dated backup files
   plus a run leave the newest 14; a run whose `VACUUM INTO` fails leaves
-  all 16.
-  *Breaks when:* rotation runs before the new backup is confirmed.
+  all 16. And "a backup cut short is not taken for today's backup" — a file-size
+  limit stops the copy part-way.
+  *Breaks when:* rotation runs before the new backup is confirmed, or the copy
+  is written straight to the backup's own name.
 
 ## 6. Failure modes
 
@@ -274,8 +282,8 @@ cannot run yet.
 - **Database locked** by a second run: `busy_timeout` waits; if it expires,
   the run fails and writes nothing. The next run catches up, since GitHub
   keeps traffic for 14 days and GA and MirrorCache are re-read.
-- **Database corrupt:** the run stops (INV-6). The user restores the newest
-  file from `.stats/backup/`.
+- **Database corrupt, emptied or gone:** the run stops (INV-6). The user
+  restores the newest file from `.stats/backup/`.
 - **Disk full during a write:** the transaction rolls back; the database keeps
   the previous run.
 - **`history.json` unreadable on first open:** the import fails, the key is
@@ -289,7 +297,7 @@ cannot run yet.
 `test/store.test.mjs`, run by `npm test` (`node --test test/*.test.mjs`) in
 the pre-push gate. Each test uses a database in a fresh temporary directory,
 never `.stats/`. It locks INV-1, INV-3, INV-4, INV-5, INV-6, INV-7, INV-8 and
-INV-10, one test each, named in §10. INV-2 and INV-9 are the grep commands in
+INV-10, by the tests named in §10. INV-2 and INV-9 are the grep commands in
 §5. Each test must be seen failing against a stub
 store before the real one is written.
 
@@ -328,7 +336,7 @@ store before the real one is written.
 | INV-7 | `test/store.test.mjs` "a missing day is a gap" |
 | INV-8 | `test/store.test.mjs` "every point is in the table" |
 | INV-9 | **nothing** automatic — the grep in §5, run by hand |
-| INV-10 | `test/store.test.mjs` "backups rotate" |
+| INV-10 | `test/store.test.mjs` "backups rotate" and "a backup cut short is not taken for today's backup" |
 | WCAG AA contrast on charts | **nothing** automatic — checked by hand at build time, per `CLAUDE.md` § Accessibility |
 
 ## 11. Cross-doc impact

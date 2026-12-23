@@ -74,8 +74,8 @@ by calling `generate()` itself.
 
 - **History is local, kept in `.stats/stats.db`, and has no cap.** `lib/store.mjs` is the
   only file that runs SQL. Download totals are stored as dated snapshots; traffic is merged
-  as per-day buckets. A database that cannot be read stops the run; it never starts again
-  from empty. One backup per day goes to `.stats/backup/`, the newest 14 kept.
+  as per-day buckets. A database that cannot be read stops the run, and so does a missing or
+  empty one while a backup exists; it never starts again from empty. One backup per day goes to `.stats/backup/`, the newest 14 kept.
   `.stats/history.json` was imported once and is never written again. The design is
   [`docs/specs/APHW-0029-stats-history-database.md`](../../docs/specs/APHW-0029-stats-history-database.md).
 
