@@ -2845,9 +2845,9 @@ const JS = `(function () {
     var cell = make("td");
     var words = job.progress || "not known yet";
     var stepOnly = job.percent === null && job.stepPercent !== null;
-    // With no figure for the whole job, the bar is the step's: the words lead with that, and it looks different.
-    if (stepOnly) words = words.replace(/^(?:(.*); )?this step: (.*)$/, function (all, rest, step) {
-      return "this step only: " + step + (rest ? "; " + rest : "");
+    // With no figure for the whole job, the bar is the current task's: the words lead with that, and it looks different.
+    if (stepOnly) words = words.replace(/^(?:(.*); )?current task: (.*)$/, function (all, rest, step) {
+      return "current task only: " + step + (rest ? "; " + rest : "");
     });
     if (job.percent !== null || stepOnly) {
       var bar = make("progress", "", "queue__progress" + (stepOnly ? " queue__progress--step" : ""));
@@ -2885,15 +2885,43 @@ const JS = `(function () {
     box.appendChild(table);
     return box;
   }
+  // The jobs completed on each of the last 7 days, today first (the user's choice of 2026-12-23).
+  function queueDone(days) {
+    var box = make("div", "", "queue__done");
+    box.appendChild(make("h3", "Jobs completed, last 7 days"));
+    if (!days) { box.appendChild(make("p", "The count could not be read.", "stale")); return box; }
+    var table = make("table", "", "tbl");
+    table.setAttribute("aria-label", "Jobs completed, last 7 days");
+    var head = table.createTHead().insertRow();
+    ["Day", "Jobs completed"].forEach(function (h, i) {
+      var th = make("th", h, i ? "n" : "");
+      th.scope = "col";
+      head.appendChild(th);
+    });
+    var body = table.createTBody();
+    days.slice(0, 7).forEach(function (d, i) {
+      var row = body.insertRow();
+      var name = make("th", (i ? "" : "Today, ") +
+        new Date(d.day + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }));
+      name.scope = "row";
+      row.appendChild(name);
+      row.appendChild(make("td", d.count.toLocaleString("en-GB"), "n"));
+    });
+    box.appendChild(table);
+    return box;
+  }
   function queueShow(q) {
-    if (q.raw === queueShown) return;
-    queueShown = q.raw;
+    var now = q.raw + JSON.stringify(q.done);
+    if (now === queueShown) return;
+    queueShown = now;
     var list = document.getElementById("queue-list");
     list.textContent = "";
-    if (!q.understood) { list.appendChild(make("pre", q.raw)); return; }
+    if (!q.understood) { list.appendChild(make("pre", q.raw)); list.appendChild(queueDone(q.done)); return; }
     if (q.held) list.appendChild(make("p", "The whole machine is " + q.held, "note"));
     var pair = make("div", "", "cols");
-    pair.appendChild(queueTable("Running now: " + q.slots, q.running, "Running for", false));
+    var left = queueTable("Running now: " + q.slots, q.running, "Running for", false);
+    left.appendChild(queueDone(q.done));
+    pair.appendChild(left);
     pair.appendChild(queueTable("Waiting, next one first: " + q.waiting.length, q.waiting, "Waiting for", true));
     list.appendChild(pair);
     if (find && find.value.trim()) applyFind();
@@ -3096,7 +3124,7 @@ const JS = `(function () {
   var tools = document.getElementById("tools");
   var find = document.getElementById("find");
   var findMsg = document.getElementById("find-msg");
-  var FINDABLE = ".sec table.sortable tbody tr, .pcard, .rcard, .issues li, .filterable li, #queue-list tbody tr";
+  var FINDABLE = ".sec table.sortable tbody tr, .pcard, .rcard, .issues li, .filterable li, #queue-list > .cols > div > table tbody tr";
   function findStatus() {
     if (!find || !findMsg) return;
     if (!find.value.trim()) { findMsg.textContent = ""; return; }
@@ -3395,6 +3423,8 @@ body.admin::after { display: none; }
 .btn-refresh:hover { filter: brightness(1.1); }
 .btn-refresh:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .queue__bar { display: flex; align-items: center; gap: 1rem; margin: 0 0 .4rem; }
+.queue__done { margin-top: 1.6rem; }
+.queue__done .stale { color: var(--amber); }
 #queue-list pre { white-space: pre-wrap; }
 .queue__progress { display: block; width: 100%; min-width: 12rem; height: .8rem; margin: .15rem 0 .35rem;
   appearance: none; background: #0b0b12; border: 1px solid #8b8fa3; border-radius: 999px; overflow: hidden; }

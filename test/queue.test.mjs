@@ -8,7 +8,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-import { parseQueue, readQueue } from "../lib/queue.mjs";
+import { parseDone, parseQueue, readDone, readQueue } from "../lib/queue.mjs";
 
 const BUSY = `RUNNING NOW (2 of 3 slots in use)
         1 h 14 min   BoneDry                    bonedry-gate
@@ -58,11 +58,12 @@ test("how far a running job is comes apart from its name, in each form the comma
   const forms = [
     ["2 of 3 tasks completed (66%)", 66],
     ["0 of 3 tasks completed (0%)", 0],
-    ["about 4 of 7 tasks completed (57%), usually 20 min; this step: 99%", 57],
+    ["about 4 of 7 tasks completed (57%), usually 20 min; current task: 99% done", 57],
     ["about 40%, last time 12 min; no task count given", 40],
+    ["37% completed, last time 12 min", 37],
     ["over its time, usually 9 min", null],
-    ["no task count given; this step: 99%", null],
-    ["this step: 12%", null],
+    ["no task count given; current task: 99% done", null],
+    ["current task: 12% done", null],
   ];
   for (const [progress, percent] of forms) {
     const q = parseQueue(BUSY.replace("bonedry-gate", `push gate, about 15 min  ${progress}`));
@@ -77,9 +78,9 @@ test("how far a running job is comes apart from its name, in each form the comma
 test("one step's progress is kept apart from the whole job's", () => {
   const read = (progress) => parseQueue(BUSY.replace("bonedry-gate", `gate  ${progress}`)).running[0];
   const of = (progress) => [read(progress).percent, read(progress).stepPercent];
-  assert.deepEqual(of("no task count given; this step: 1 of 2"), [null, 50]);
-  assert.deepEqual(of("over its time, usually 9 min; no task count given; this step: 99%"), [null, 99]);
-  assert.deepEqual(of("1 of 4 tasks completed (25%); this step: 45 of 300"), [25, 15]);
+  assert.deepEqual(of("no task count given; current task: 1 of 2 done"), [null, 50]);
+  assert.deepEqual(of("over its time, usually 9 min; no task count given; current task: 99% done"), [null, 99]);
+  assert.deepEqual(of("1 of 4 tasks completed (25%); current task: 45 of 300 done"), [25, 15]);
   assert.deepEqual(of("no task count given"), [null, null]);
 });
 
@@ -98,4 +99,14 @@ test("a stuck run is stopped with everything it started", async () => {
 test("a command that is missing or fails is an error, not an empty queue", async () => {
   await assert.rejects(readQueue("/nonexistent/quiet-machine"), /is not there/);
   await assert.rejects(readQueue("/bin/false"), /stopped with code 1/);
+});
+
+test("each day's completed jobs are read, and text that does not fit is an error, never a zero", async () => {
+  assert.deepEqual(parseDone("2026-12-23\t14\n2026-12-22\t0\n"), [
+    { day: "2026-12-23", count: 14 },
+    { day: "2026-12-22", count: 0 },
+  ]);
+  assert.throws(() => parseDone("2026-12-23\t14\nsomething new\n"), /not understood/);
+  assert.throws(() => parseDone(""), /empty/);
+  await assert.rejects(readDone("/bin/false"), /stopped with code 1/);
 });

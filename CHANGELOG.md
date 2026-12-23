@@ -11,7 +11,9 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Added
 
-- **The private dashboard's Queue tab has a Progress column.** It shows how far each running job is, such as "2 of 3 tasks completed", with a bar above the words. A job that gives only one step's progress gets a thinner, dashed bar marked "this step only".
+- **The private dashboard's Queue tab has a Progress column.** It shows how far each running job is, such as "2 of 3 tasks completed", with a bar above the words. A job that gives only its current task's progress gets a thinner, dashed bar marked "current task only".
+
+- **The private dashboard's Queue tab counts the jobs completed on each of the last 7 days, under the running jobs.** A job counts once, when it finishes successfully.
 
 - **Album Builder's page plays a second video, showing what is new in 1.3.** The full trailer stays first.
 

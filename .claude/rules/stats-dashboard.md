@@ -103,14 +103,17 @@ by calling `generate()` itself.
   `GET /updated`. When the page's write time changes it fetches the new page and swaps in
   only the parts that changed, never while the reader is typing.
 
-- **The Queue tab shows `quiet-machine queue`, read only while somebody looks.** The open page
+- **The Queue tab shows `quiet-machine queue` and `quiet-machine done`, read only while somebody looks.** The open page
   asks `GET /queue` every ten seconds (the user's choice of 2026-12-23), and only while that
-  tab is open, the page is in view and Pause is off. `serve.mjs` never runs the command on its
+  tab is open, the page is in view and Pause is off. `serve.mjs` never runs either command on its
   own. Pause is stored in `localStorage` under `aph-queue-paused`, so a reload does not undo
   it. `lib/queue.mjs` parses the text, and splits off how far a running job is for the Progress
-  column, whose bar shows the whole job's percentage. Where only one step's is known, a thinner dashed
-  bar shows that, worded "this step only"; a line it does not understand makes the page show the
-  text whole, never a shorter queue. A failed read keeps the last list and says so. The tab's
+  column, whose bar shows the whole job's percentage. Where only its current task's is known, a thinner dashed
+  bar shows that, worded "current task only"; a line it does not understand makes the page show the
+  text whole, never a shorter queue. A failed read keeps the last list and says so. `done`
+  gives the jobs completed each day, counted by quiet-machine and never here, and the last 7 days
+  show under the running jobs (the user's choice of 2026-12-23); a count that could
+  not be read says so, never zero. The tab's
   HTML is the same on every run, so a live update never swaps the list out.
 
 - **A part the open page can swap carries `live()`.** `page()` in `stats.mjs` gives the tab

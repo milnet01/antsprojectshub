@@ -6,7 +6,7 @@
 //   • regenerates on demand when the page's "Refresh now" button POSTs /refresh
 //   • every BUILDS_SECONDS, re-reads only each repo's last push, checks and newest release,
 //     rewrites the page when one changed, and pops up a desktop notice for a new failure
-//   • runs `quiet-machine queue` each time the open Queue tab asks (lib/queue.mjs)
+//   • runs `quiet-machine queue` and `done` each time the open Queue tab asks (lib/queue.mjs)
 //   • after every run, leaves a note in the owning project's session inbox for each new
 //     issue, pull request, failed build or lost release file (lib/inbox.mjs)
 //
@@ -29,7 +29,7 @@ import { generate, watchBuilds, BUILDS_SECONDS } from "./stats.mjs";
 import { resolveAuth } from "./lib/github.mjs";
 import { resolvePort } from "./lib/port.mjs";
 import { deliver } from "./lib/inbox.mjs";
-import { readQueue } from "./lib/queue.mjs";
+import { readDone, readQueue } from "./lib/queue.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const OUT = join(ROOT, ".stats");
@@ -161,8 +161,9 @@ const server = createServer(async (req, res) => {
       res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify(body));
     };
-    await readQueue().then(
-      (queue) => send(200, queue),
+    // A count that cannot be read is sent as null: the queue still shows, and never as zero jobs.
+    await Promise.all([readQueue(), readDone().catch(() => null)]).then(
+      ([queue, done]) => send(200, { ...queue, done }),
       (err) => send(503, { error: err.message })
     );
     return;
