@@ -21,19 +21,31 @@ version, and only if you switch that on.
   too.
 - **A password health check.** It lists your passwords from weakest to strongest
   and marks any you have used for more than one account. Common passwords such as
-  "Qwerty123!" are rated Weak, even with digits or symbols added on the end.
+  "Qwerty123!" are rated Weak, even with digits or symbols added on the end. It
+  also lists web addresses that are not encrypted (`http://`), entries whose
+  password has not been updated in over three years, and website logins with no
+  two-factor code saved.
 - **Secrets stay hidden.** Passwords, keys and two-factor secrets are masked behind
   dots and shown only when you ask. Tinbox works out which fields are sensitive
   on its own, and you can change its mind. A wallet's seed phrase is always
   hidden.
 - **Safer copying.** Copy a password with one click, and it is wiped from the
   clipboard shortly after, unless you have copied something else since. Closing
-  or locking the app clears it too.
+  or locking the app clears it too. **On Linux, update to 2.4.0 for this:** 2.3.0
+  and earlier left the password on the clipboard. On Wayland, copies also stay
+  out of KDE's clipboard history.
+- **Mistakes can be undone.** Deleted entries go to a recycle bin until you empty
+  it, and an *Undo* button shows for a few seconds. Tinbox also keeps up to ten
+  earlier versions of an entry, which you can copy from, restore or clear.
+- **Automatic backups.** Before the first change after you unlock, and once a day
+  while it stays open, Tinbox copies your vault and keeps the five newest copies.
+  They sit beside the vault on the same disk, so keep a backup elsewhere too.
 - **Auto-locks when you step away.** After a stretch of inactivity — or instantly
   with `Ctrl+L` — it re-locks, clears the screen and forgets your master password
   until you unlock.
 - **A built-in generator** for strong random passwords, with control over length
-  and which characters to include.
+  and which characters to include, or passwords made from words, which are easier
+  to type and remember. A strength meter shows under each password as you edit it.
 - **Themes and accent colours.** Preferences (`Ctrl+,`) offers Automatic, which
   follows your desktop's light or dark setting, plus Dark, Light and High
   contrast. It has seven accent colours, or it can use your desktop's own.
@@ -104,6 +116,10 @@ me.
 Coming from a version older than 2.0? Your vault converts to the stronger scramble the first
 time you unlock it with the new version, and older versions can no longer open
 it after that. Keep a backup from before you update if you might go back.
+
+Updating to 2.4.0 changes the vault's layout again, the first time it saves, and
+older versions cannot open it after that. Tinbox keeps a permanent copy of the old
+file in its `auto-backups` folder, which older versions can still open.
 
 ## Where it stands
 
