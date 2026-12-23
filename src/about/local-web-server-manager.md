@@ -53,7 +53,17 @@ against a contrast standard, and screen readers are told when a project changes
 state — once, rather than once a second. When something fails, the message appears
 under the project it is about, not in a corner of the window.
 
-**The newest release, 0.8.0, lets your projects look after themselves.** Tick a
+**The newest release, 0.9.0, gets the app ready to be translated.** That includes
+languages written right to left. Only English exists so far, so the language
+choice stays hidden until the first translation arrives. Your own start command
+now always wins, even when the project also runs as a system service, and it can
+be `npm start`. Windows behave better with large text on a small screen: words
+are no longer cut off, a server's output stays readable, and a project's buttons
+stay in place whatever its state. The project you are on stays in view when you
+clear the filter. A system service that is slow to start is no longer reported as
+failed. The app also asks again when a file named in your start command changes.
+
+**0.8.0 lets your projects look after themselves.** Tick a
 project in its right-click menu and it starts when you log in. That is new, and
 has not yet been tried through a real log-out and log-in. The app now finds,
 starts and stops Docker Compose projects and plain PHP projects, if Docker and

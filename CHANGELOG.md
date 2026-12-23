@@ -13,6 +13,10 @@ so dated sections stand in for versions. Planned work lives in
 
 - **The private dashboard's Queue tab has a Progress column.** It shows how far each running job is, such as "2 of 3 tasks completed", with a bar above the words. A job that gives only one step's progress gets a thinner, dashed bar marked "this step only".
 
+### Changed
+
+- **Local Web Server Manager's page covers 0.9.0: ready to be translated, and better with large text on a small screen.** Only English exists so far.
+
 ## 2026-12-23
 
 ### Added
