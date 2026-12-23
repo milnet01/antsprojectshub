@@ -23,7 +23,7 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
-- **Tinbox's page covers 2.4.0: a recycle bin, earlier versions of an entry, automatic backups and word passwords.** It also asks Linux users to update, because earlier versions left copied passwords on the clipboard.
+- **Tinbox's page covers 2.4.0: a recycle bin, earlier versions of an entry, automatic backups and word passwords.** Its pictures are from 2.4.0, with two more. It also asks Linux users to update, because earlier versions left copied passwords on the clipboard.
 
 - **Perch's page covers 2.1.0: hotkeys work, and so does snapping from the tray on X11 desktops.**
 

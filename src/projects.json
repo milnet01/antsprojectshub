@@ -638,11 +638,19 @@
         },
         {
           "src": "shots/rolodex-health.png",
-          "alt": "The Password Health window, which lists every stored password from weakest to strongest as weak, fair, good or strong, marks those used more than once, and sums them up as 4 weak or fair and 2 reused."
+          "alt": "The Password Health window, which lists every stored password from weakest to strongest as weak, fair, good or strong, marks those used more than once, and sums them up as 3 weak or fair and 2 reused."
+        },
+        {
+          "src": "shots/rolodex-health-checks.png",
+          "alt": "Further down the Password Health window, three more checks: Insecure web addresses, listing a Bookshop address that starts with http://; Not updated in over 3 years, listing Old webmail; and No two-step login code saved, listing Bookshop."
         },
         {
           "src": "shots/rolodex-edit.png",
-          "alt": "The Edit Entry window in the dark theme, with the entry's name, its category picker and its list of fields. Each field has a label, a value, a Hide switch for secrets and a drag handle for reordering. Password fields also have buttons to show the value and to generate a new one."
+          "alt": "The Edit Entry window in the dark theme, with the entry's name, its category picker and its list of fields. Each field has a label, a value, a Hide switch for secrets and a drag handle for reordering. The password field also has buttons to show the value and to generate a new one, and a strength meter below it that reads Strong."
+        },
+        {
+          "src": "shots/rolodex-history.png",
+          "alt": "The Earlier Versions window for the Fastmail entry, listing two older versions. The newest is unfolded to show its email address, hidden password and notes, with buttons to copy each value or restore the version. Clear History is at the top."
         },
         {
           "src": "shots/rolodex-theme-light.png",
