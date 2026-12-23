@@ -124,6 +124,7 @@ in `ga_read` for that table with no row is a zero; a day not listed is a gap.
 `generate()` collects as now, then makes one `saveRun()` call, inside one
 transaction:
 
+- **A run that could read no project** stores nothing at all.
 - **GitHub:** one `gh_snapshot` row per project whose fetch succeeded
   (`r.ok`). A figure in it whose own call failed is NULL. Traffic rows are upserted column by column, so a clones-only
   bucket keeps its stored views.

@@ -2466,7 +2466,8 @@ function projectsSection(rows, history, obs, now) {
 // days for good — the machine was off, or nobody ran it. Say so plainly rather than let a
 // hole appear silently in the history.
 function gapBanner(history, now) {
-  const prior = history.snapshots.slice(0, -1);
+  // The readings from before this run, which may or may not have stored one of its own.
+  const prior = history.snapshots.filter((s) => Date.parse(s.at) < now);
   if (!prior.length) return "";
   const gapDays = Math.floor((now - Date.parse(prior[prior.length - 1].at)) / DAY);
   if (gapDays <= 14) return "";
@@ -4074,6 +4075,8 @@ export async function generate() {
   // The page names private repos' issues, so other accounts on this machine may not open the
   // folder. mkdir's own mode would leave a folder that is already there as it is.
   await chmod(OUT, 0o700);
+  // A run that read no project at all stores nothing, and reports no faults.
+  const readNone = rows.length > 0 && !rows.some((r) => r.ok);
   const store = openStore(OUT, { importFrom: HISTORY });
   let history;
   let trends;
@@ -4081,8 +4084,10 @@ export async function generate() {
   try {
     const prior = loadHistory(store);
     base = baselineSnapshot(prior, now);
-    updateAttention(prior, attentionItems(rows.filter((r) => r.ok), health), [...rows, ...unreleased], now);
-    saveRun(store, { now, rows, obs, ga, postViews, clicks, attention: prior.attention });
+    if (!readNone) {
+      updateAttention(prior, attentionItems(rows.filter((r) => r.ok), health), [...rows, ...unreleased], now);
+      saveRun(store, { now, rows, obs, ga, postViews, clicks, attention: prior.attention });
+    }
     history = loadHistory(store);
     trends = readTrends(store);
     try {
@@ -4106,7 +4111,7 @@ export async function generate() {
   const args = { rows, history, trends, base, health, projects, now, elapsed, ga, propertyId, posts, postViews, clicks, obs };
   const written = await writePage(page(args));
   const repos = [...rows.filter((r) => r.ok), ...health.unreleased];
-  last = { args, repos, shown: repos.map((r) => buildsShown(r, now)), written };
+  last = readNone ? null : { args, repos, shown: repos.map((r) => buildsShown(r, now)), written };
 
   const failed = rows.filter((r) => !r.ok);
   console.log(
@@ -4126,8 +4131,8 @@ export async function generate() {
     ok: rows.length - failed.length,
     total: published.length,
     failed,
-    alarms: buildAlarms(last.repos, now),
-    repos: last.repos,
+    alarms: last && buildAlarms(last.repos, now),
+    repos: last?.repos ?? null,
   };
 }
 

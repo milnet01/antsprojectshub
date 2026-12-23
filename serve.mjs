@@ -31,7 +31,7 @@ import { generate, watchBuilds, BUILDS_SECONDS } from "./stats.mjs";
 import { ghRequest, resolveAuth } from "./lib/github.mjs";
 import { resolvePort } from "./lib/port.mjs";
 import { deliver } from "./lib/inbox.mjs";
-import { newNotices, noticeText } from "./lib/notices.mjs";
+import { newNotices, noticeText, retryMinutes } from "./lib/notices.mjs";
 import { readDone, readQueue } from "./lib/queue.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -47,7 +47,6 @@ try {
 }
 const REFRESH_HOURS = Number(process.env.STATS_REFRESH_HOURS) || 24;
 const AUTH_WAIT_MIN = Number(process.env.STATS_AUTH_WAIT_MINUTES ?? 15);
-const RETRY_MIN = 5;
 // Node runs a timer longer than this (about 24 days) at once, over and over.
 const every = (ms) => Math.min(ms, 2 ** 31 - 1);
 
@@ -102,6 +101,7 @@ function post(repos) {
 let inFlight = null;
 let watching = null;
 let retry = null;
+let failures = 0; // runs in a row that read no project at all
 function refresh(reason) {
   if (inFlight) return inFlight;
   log(`refreshing (${reason})`);
@@ -116,13 +116,16 @@ function refresh(reason) {
       const mb = (n) => Math.round(n / 1048576);
       const m = process.memoryUsage();
       log(`done — ${r.ok}/${r.total} projects (memory: ${mb(m.heapUsed)} MB in use of ${mb(m.heapTotal)} MB heap, ${mb(m.rss)} MB total)`);
-      // Nothing at all could be read: the network or GitHub is away, not every project. The next
-      // scheduled run is a day off, and this one must not count as the first look at the faults.
+      // Nothing at all could be read: the network or GitHub is away, or the login no longer
+      // works. The next scheduled run is a day off, so try sooner, less often each time. Such a
+      // run hands back no alarms and no repos, so nothing is announced or posted.
       clearTimeout(retry);
       if (r.total && !r.ok) {
-        log(`no project could be read — trying again in ${RETRY_MIN} min`);
-        retry = setTimeout(() => refresh("retry").catch(() => {}), RETRY_MIN * 60_000);
-      } else announce(r.alarms, r.repos);
+        const wait = retryMinutes(++failures);
+        log(`no project could be read — trying again in ${wait} min`);
+        retry = setTimeout(() => refresh("retry").catch(() => {}), wait * 60_000);
+      } else failures = 0;
+      announce(r.alarms, r.repos);
       post(r.repos);
       return r;
     })

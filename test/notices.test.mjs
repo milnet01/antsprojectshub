@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { newNotices, noticeText } from "../lib/notices.mjs";
+import { newNotices, noticeText, retryMinutes } from "../lib/notices.mjs";
 
 const failed = { key: "ci:me/app:aaa", title: "t", body: "b" };
 const empty = { key: "nofiles:me/app:v1", title: "t", body: "b" };
@@ -36,4 +36,8 @@ test("a fault whose repo or push could not be read is not new when it is read ag
 
 test("a commit message is shown as text, not read as markup", () => {
   assert.equal(noticeText('<b>a</b> & "c"'), '&lt;b&gt;a&lt;/b&gt; &amp; "c"');
+});
+
+test("runs that read nothing are retried less and less often, up to an hour apart", () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 200].map(retryMinutes), [5, 10, 20, 40, 60, 60, 60]);
 });

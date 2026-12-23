@@ -140,7 +140,8 @@ by calling `generate()` itself.
   `notify-send`. The first run after a start records what is already wrong and announces
   none of it. A key whose repo or push could not be read is held on (`newNotices()` in
   `lib/notices.mjs`), so a failed read never makes an old fault new. A run that read no project
-  at all announces nothing, records nothing, and is tried again in five minutes. A notice's body
+  at all announces nothing, posts nothing, stores nothing, and is tried again after 5, 10, 20, 40
+  and then every 60 minutes. A notice's body
   is markup to the desktop, so it goes through `noticeText()`.
 
 - **The server answers only its own page and the tray.** Any page open in the browser can send
