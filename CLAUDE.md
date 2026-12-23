@@ -20,7 +20,7 @@ node build.mjs          # build → dist/  (or: npm run build)
 npx serve dist          # preview at http://localhost:3000
 ./local-CI.sh           # reproduce the CI build job locally before pushing
 npm run stats           # private stats dashboard → .stats/ (never published)
-npm test                # the stats server's port handling and history store (Node + Python)
+npm test                # the dashboard, the weekly post's scripts and shared build helpers (Node + Python)
 scripts/ship.sh 'p/<slug>.html=<new text>'   # push, wait for the deploy, check the live page
 ```
 

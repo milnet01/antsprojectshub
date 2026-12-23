@@ -106,7 +106,7 @@ fi
 
 # --docs: nothing below reads a DOCS_GLOB path. The build reads src/, and fetches
 # other projects' CHANGELOG.md from GitHub, never this repo's; npm test reads
-# test/ and the stats server. So the two checks above are the whole of what a
+# test/, the stats server, scripts/ and lib/. So the two checks above are the whole of what a
 # documentation-only push can break here. Checked 2026-09-28 by searching the
 # build, lib/, stats, scripts and tests for each path in the glob.
 if [ "$mode" = docs ]; then
@@ -152,10 +152,10 @@ if ! npm ci >"$npm_log" 2>&1; then
 fi
 cat "$npm_log"
 
-# The stats server's tests (npm test). Gate only: the tray half imports PySide6, which the
+# The tests (npm test): the stats server, scripts/ and the build's helpers. Gate only: the tray half imports PySide6, which the
 # workflow's runner does not have, and the deploy job never touches the stats server.
 if [ "$mode" = gate ]; then
-  step "Stats server tests  ->  npm test"
+  step "Tests  ->  npm test"
   if ! npm test; then
     warn "npm test failed — see the output above."
     exit 1

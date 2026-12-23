@@ -73,7 +73,7 @@ The build uses your GitHub command-line login (`gh auth login`) if you have one,
 `GITHUB_TOKEN`. With neither, GitHub may limit how much it can fetch.
 
 `./local-CI.sh` runs every check the site must pass before a push, and `npm test` runs the
-stats dashboard's tests.
+tests for the stats dashboard, the weekly post's scripts and some of the build.
 
 Visitors get plain web pages with a few small scripts written for this site. The two libraries
 the build uses, `marked` and `sanitize-html`, are never sent to them.
