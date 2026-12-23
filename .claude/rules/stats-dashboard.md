@@ -109,7 +109,7 @@ by calling `generate()` itself.
   It leaves alone a page newer than its own, written by a run started by hand. Everything said of
   the newest release comes from `releaseFields()`, which the full run uses too. A failed read
   keeps the repo's previous figures, and is tried again on the next pass. The open page polls
-  `GET /updated`. When the page's write time changes it fetches the new page and swaps in
+  `GET /updated`. On its first answer, and when the page's write time changes, it fetches the new page and swaps in
   only the parts that changed, never while the reader is typing.
 
 - **The Queue tab shows `quiet-machine queue` and `quiet-machine done`, read only while somebody looks.** The open page
@@ -130,7 +130,8 @@ by calling `generate()` itself.
   about the last run a `data-live` name and a
   `data-rev` fingerprint of its HTML. `dashboard.js` replaces a part whose fingerprint
   differs, then runs `enhance()` on it. Anything the script adds to a part at load must be
-  a function `enhance()` also calls, or a swapped-in part loses it. The tab links keep their
+  a function `enhance()` also calls, or a swapped-in part loses it. `swap()` opens again what the
+  reader had open and gives back the focus, finding both by table row or project card. The tab links keep their
   listeners: only their labels are copied. A new page whose `aph-assets` fingerprint or set
   of parts differs cannot be patched, so the page reloads. "Refresh now" still reloads.
 
@@ -217,6 +218,8 @@ by calling `generate()` itself.
   into a `<button>` and toggles `aria-sort`; every table also ships pre-sorted by its most
   useful column. Sort keys come from
   `data-sort` attributes emitted with each cell — don't switch to parsing the rendered text.
+  A cell whose sort key means nothing to a reader (a date, a rank) carries `data-csv`, its text
+  in a saved spreadsheet; never change the sort key for that.
   Mark a column `data-nosort` when it holds no rankable value (Trend, Top referrers).
   **A chosen sort is remembered across reloads**, in `localStorage` under
   `aph-sort:<data-table>`. Every sortable table carries a `data-table` name, and a new one

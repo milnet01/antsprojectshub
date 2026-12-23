@@ -204,6 +204,15 @@ test("the page says a figure was not read, and never prints it as zero", async (
   assert.doesNotMatch(html, /Last commit<\/dt><dd><span class="dim">never/);
 });
 
+test("a page path that would link off the site is shown as text", () => {
+  const seen = (pagePath) => ({ pagePath, screenPageViews: 1, activeUsers: 1, userEngagementDuration: 1 });
+  const ga = { days: 28, daily: [], pages: [seen("/blog/"), seen("@evil.example/")], sources: [], countries: [], totals: {} };
+  const html = render({ propertyId: "1", ga });
+  assert.match(html, /href="[^"]*\/blog\/"/);
+  assert.match(html, /@evil\.example\//);
+  assert.doesNotMatch(html, /href="[^"]*evil/);
+});
+
 test("a list that could not be read keeps how long its items have been open", () => {
   const h = { attention: { "issue:app": "2026-01-01T00:00:00Z", "pr:app": "2026-01-02T00:00:00Z" } };
   stats.updateAttention(h, [], [{ slug: "app", ok: true, issuesOk: false, upstreamPrs: [], push: null }], NOW);

@@ -126,6 +126,9 @@ const num = (n) => (n ?? 0).toLocaleString("en-GB");
 // every real figure.
 const NO_DATA = '<span class="dim">no data</span>';
 const orNoData = (n, show = num) => (n == null ? NO_DATA : show(n));
+// A cell's words as one line for a saved spreadsheet, where the cell sorts by something else: a
+// date, a rank. The HTML is escaped already, so what is left can go in an attribute as it is.
+const csvText = (html) => html.replace(/<(span|br)\b[^>]*>/g, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 const countCell = (n, show = num) => `<td class="n" data-sort="${n ?? -1}">${orNoData(n, show)}</td>`;
 // A two-letter country code as its flag emoji (regional indicator letters). Decorative —
 // the country's name follows it — so hidden from screen readers. GA's "(not set)" and
@@ -1158,7 +1161,8 @@ function recentDownloads(rows, history, now) {
     const fell = w.count < 0 ? `<br><span class="dim">an asset was removed</span>` : "";
     const shown = w.count < 0 ? `−${num(-w.count)}` : quiet(w.count);
     const bar = days === WINDOWS[0] && w.count > 0 ? ` databar" style="--w:${share(w.count, topWeek)}` : "";
-    return `<td class="n${bar}" data-sort="${w.count}">${shown}${note}${fell}</td>`;
+    // Saved as the plain figure: the script takes a negative data-sort for "no figure".
+    return `<td class="n${bar}" data-sort="${w.count}"${w.count < 0 ? ` data-csv="${w.count}"` : ""}>${shown}${note}${fell}</td>`;
   };
 
   const body = data
@@ -1243,7 +1247,11 @@ function trafficSection(rows) {
       (r) => `<tr>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}</th>
         ${["views", "uniques", "clones", "cloneUniques"].map((k) => countCell(r.traffic[k])).join("")}
-        <td class="ref">${
+        <td class="ref"${
+          r.traffic.referrers?.length
+            ? ` data-csv="${r.traffic.referrers.map((f) => `${esc(f.referrer)} ${f.count}`).join("; ")}"`
+            : ""
+        }>${
           !r.traffic.referrers
             ? NO_DATA
             : r.traffic.referrers.length
@@ -1399,13 +1407,14 @@ function activityTable(rows, now) {
       const relAge = daysSince(r.latestAt, now);
       const stale = commitAge != null && commitAge >= 90;
       // Unknown ages sort as -1 so "never released" groups together rather than pretending
-      // to be brand new (0 days).
+      // to be brand new (0 days). A tag sorts with one "v" before it, so "0.10" is compared as
+      // a version and not as the number 0.1.
       return `<tr>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}${
         r.archived ? ' <span class="flag">archived</span>' : ""
       }</th>
         ${[r.stars, r.forks, r.watchers, r.issues, r.prs].map((n) => countCell(n, quiet)).join("")}
-        <td class="n" data-sort="${esc(r.latestTag || "")}">${
+        <td class="n" data-sort="${r.latestTag ? `v${esc(r.latestTag.replace(/^v/i, ""))}` : ""}" data-csv="${esc(r.latestTag || "none")}">${
         r.latestTag ? esc(r.latestTag) : '<span class="dim">none</span>'
       }</td>
         <td class="n" data-sort="${relAge ?? -1}">${
@@ -1609,9 +1618,13 @@ function analyticsSection(ga, propertyId, blog) {
         <tbody>${ga.pages
           .map(
             (r) => `<tr>
-            <th scope="row" data-sort="${esc(r.pagePath)}"><a href="${esc(
-              ORIGIN + r.pagePath
-            )}" target="_blank" rel="noopener">${esc(r.pagePath)}</a></th>
+            <th scope="row" data-sort="${esc(r.pagePath)}">${
+              // Anybody can report a page path to Google Analytics. One without the slash would
+              // join the site's name and make a link to somewhere else.
+              r.pagePath.startsWith("/")
+                ? `<a href="${esc(ORIGIN + r.pagePath)}" target="_blank" rel="noopener">${esc(r.pagePath)}</a>`
+                : esc(r.pagePath)
+            }</th>
             <td class="n" data-sort="${r.screenPageViews}">${num(r.screenPageViews)}</td>
             <td class="n" data-sort="${r.activeUsers}">${num(r.activeUsers)}</td>
             <td class="n" data-sort="${
@@ -1661,7 +1674,7 @@ function analyticsSection(ga, propertyId, blog) {
         <tbody>${ga.countries
           .map(
             (r) => `<tr>
-            <th scope="row" data-sort="${esc(r.country || "zzz")}">${
+            <th scope="row" data-sort="${esc(r.country || "zzz")}"${r.country ? "" : ' data-csv="Not yet resolved"'}>${
               r.country ? flag(r.countryId) + esc(r.country) : '<span class="dim">Not yet resolved</span>'
             }</th>
             <td class="n" data-sort="${r.activeUsers}">${num(r.activeUsers)}</td>
@@ -2003,7 +2016,7 @@ const QUEUE_BODY = `<p class="note" id="queue-off">This list is read live, so it
       stats server is running and scripts are on.</p>
     <div id="queue-live" hidden>
       <p class="queue__bar"><button type="button" id="queue-pause" class="btn-refresh">Pause</button>
-        <span id="queue-state"></span></p>
+        <span id="queue-state"></span><span id="queue-said" class="sr-only" role="status"></span></p>
       <div id="queue-list"></div>
     </div>`;
 
@@ -2138,6 +2151,7 @@ export function page({ rows, history, trends, base, health, projects, now, elaps
   </div>
   <button type="button" id="refresh" class="btn-refresh" data-took="${elapsed}" hidden>Refresh now</button>
   <span id="refresh-msg" class="refresh-msg" role="status"></span>
+  <span id="refresh-secs" class="refresh-msg" aria-hidden="true"></span>
 </nav>
 <main class="wrap">
   <header class="head">
@@ -2616,11 +2630,11 @@ function buildsTable(rows, others, now) {
         name: r.name,
         html: `<tr${failed || noFiles ? ' class="row--alert"' : ""}>
         <th scope="row" data-sort="${esc(r.name)}">${esc(r.name)}<span class="repo">${esc(where)}</span></th>
-        <td data-sort="${head?.at ? Date.parse(head.at) : 0}">${
+        <td data-sort="${head?.at ? Date.parse(head.at) : 0}" data-csv="${head ? `${(head.at || "").slice(0, 10)} ${esc(head.message || head.sha.slice(0, 7))}` : "—"}">${
           head ? `${when(head.at)}<span class="repo">${link(head.url, head.message || head.sha.slice(0, 7))}</span>` : '<span class="dim">—</span>'
         }</td>
-        <td data-sort="${rank}">${checkHtml}</td>
-        <td data-sort="${r.latestAt ? Date.parse(r.latestAt) : 0}">${
+        <td data-sort="${rank}" data-csv="${csvText(checkHtml)}">${checkHtml}</td>
+        <td data-sort="${r.latestAt ? Date.parse(r.latestAt) : 0}" data-csv="${r.latestTag ? `${esc(r.latestTag)} ${(r.latestAt || "").slice(0, 10)}` : "no releases"}">${
           r.latestTag ? `${link(r.releasesUrl, r.latestTag)}<span class="repo">${when(r.latestAt)}</span>` : '<span class="dim">no releases</span>'
         }</td>
         <td data-sort="${files ? files.length : -1}">${
@@ -2632,7 +2646,8 @@ function buildsTable(rows, others, now) {
                 ? '<span class="state state--warn">● Waiting for files</span>'
               : fstate === "source"
                 ? '<span class="dim">Source only</span>'
-              : `<span title="${esc(files.join("\n"))}">${num(files.length)}</span>`
+              : `<details class="files"><summary>${num(files.length)}</summary>
+                 <ul class="plain">${files.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></details>`
         }</td></tr>`,
         alert: failed || noFiles,
       };
@@ -2645,7 +2660,7 @@ function buildsTable(rows, others, now) {
     said about it. A row is marked when its build failed or its newest release has no files
     to download; a release less than an hour old is "waiting for files" instead, since its
     build may still be attaching them. Files count only what was attached; GitHub's automatic
-    source-code archives are not files. Hover a file count to read the names. While the
+    source-code archives are not files. Open a file count to read the names. While the
     dashboard service runs it checks this every ${BUILDS_EVERY}, and an open page updates the
     parts that changed by itself, without reloading.</p></details>
   ${scrollTable(
@@ -2728,7 +2743,8 @@ const JS = `(function () {
       if (has(a) !== has(b)) return has(a) ? -1 : 1;
       if (!has(a)) return 0;
       var x = key(a.cells[index]), y = key(b.cells[index]);
-      var c = x.n !== null && y.n !== null ? x.n - y.n : x.s.localeCompare(y.s);
+      // numeric: v0.10 comes after v0.9.
+      var c = x.n !== null && y.n !== null ? x.n - y.n : x.s.localeCompare(y.s, undefined, { numeric: true });
       return c * dir;
     });
     rows.forEach(function (r) { body.appendChild(r); });
@@ -2757,10 +2773,10 @@ const JS = `(function () {
   setInterval(tick, 30000);
 
   // Live update. serve.mjs rewrites the page when the builds watch sees a change, and answers
-  // GET /updated with the page's write time. The first answer is this page's; a later,
-  // different one means a newer page. The script then fetches it and swaps in only the parts
-  // whose fingerprint changed (the data-live blocks, see live() in stats.mjs), so the open
-  // tab, the scroll position, Find and every unchanged part stay as they are. Not while the
+  // GET /updated with the page's write time. One not yet compared with this page may mean a newer
+  // one; the first answer counts too, since the page can be rewritten while it loads. The
+  // script then fetches it and swaps in only the parts whose fingerprint changed (the data-live
+  // blocks, see live() in stats.mjs), so the open tab, the scroll position, Find and every unchanged part stay as they are. Not while the
   // reader is typing, has the shortcut list open or a refresh is running: the next check
   // does it instead. A hidden tab is not checked. Served pages only, like the Refresh
   // button: a page opened from disk has nothing to ask.
@@ -2779,6 +2795,41 @@ const JS = `(function () {
     each(root, "table.sortable[data-table]", csvButton);
     each(root, "svg.chart__svg[data-points]", chart);
     if (root.querySelector("#pcards")) cards();
+  }
+  // Swapping a part replaces its elements, so what was open and what had the focus is noted
+  // first and found again after. An element is known by its table row or project card and its
+  // place in that, since a swap can reorder the rows.
+  function rowOf(part, el) {
+    var row = el.closest("tr, .pcard");
+    return row && part.contains(row) ? row : null;
+  }
+  function rowName(row) {
+    var table = row.closest("table");
+    return (table ? table.getAttribute("data-table") : "") + "|" +
+      (row.dataset.name || (row.cells && row.cells[0] && row.cells[0].dataset.sort) || "");
+  }
+  function placeOf(part, el) {
+    var row = rowOf(part, el);
+    var peers = (row || part).querySelectorAll(el.tagName);
+    return { row: row && rowName(row), tag: el.tagName, at: Array.prototype.indexOf.call(peers, el) };
+  }
+  function findPlace(part, place) {
+    var box = part;
+    if (place.row !== null) {
+      box = Array.prototype.filter.call(part.querySelectorAll("tr, .pcard"), function (r) { return rowName(r) === place.row; })[0];
+    }
+    return box ? box.querySelectorAll(place.tag)[place.at] : null;
+  }
+  function swap(cur, next) {
+    var open = [];
+    each(cur, "details[open]", function (d) { open.push(placeOf(cur, d)); });
+    var el = document.activeElement;
+    var focus = el && el !== cur && cur.contains(el) ? placeOf(cur, el) : null;
+    cur.innerHTML = next.innerHTML;
+    enhance(cur);
+    open.forEach(function (p) { var d = findPlace(cur, p); if (d) d.open = true; });
+    var back = focus && findPlace(cur, focus);
+    if (back) back.focus({ preventScroll: true });
   }
   // Returns the number of parts swapped, or -1 when the new page cannot be patched in.
   function patch(doc) {
@@ -2801,8 +2852,7 @@ const JS = `(function () {
           if (twin) a.innerHTML = twin.innerHTML;
         });
       } else {
-        cur.innerHTML = next.innerHTML;
-        enhance(cur);
+        swap(cur, next);
       }
       cur.setAttribute("data-rev", next.getAttribute("data-rev"));
     });
@@ -2823,7 +2873,6 @@ const JS = `(function () {
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
           if (!d) return;
-          if (seenAt === null) { seenAt = d.at; return; }
           if (d.at === seenAt) return;
           var el = document.activeElement;
           var typing = el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
@@ -2856,6 +2905,8 @@ const JS = `(function () {
   // that would silently do nothing.
   var refresh = document.getElementById("refresh");
   var msg = document.getElementById("refresh-msg");
+  // The seconds sit beside the status and not in it, or a screen reader would say each one.
+  var secs = document.getElementById("refresh-secs");
   if (refresh && location.protocol !== "file:") {
     refresh.hidden = false;
     refresh.addEventListener("click", function () {
@@ -2863,9 +2914,9 @@ const JS = `(function () {
       var started = Date.now();
       var took = Math.round(Number(refresh.dataset.took)) || 0;
       var progress = function () {
-        msg.textContent = "Fetching… " + Math.floor((Date.now() - started) / 1000) + " s" +
-          (took ? " (the last run took " + took + " s)" : "");
+        secs.textContent = Math.floor((Date.now() - started) / 1000) + " s";
       };
+      msg.textContent = "Fetching…" + (took ? " (the last run took " + took + " s)" : "");
       progress();
       var counting = setInterval(progress, 1000);
       fetch("refresh", { method: "POST" })
@@ -2877,6 +2928,7 @@ const JS = `(function () {
         .catch(function (e) {
           clearInterval(counting);
           refresh.disabled = false;
+          secs.textContent = "";
           msg.textContent = "Refresh failed — " + e.message;
         });
     });
@@ -2890,6 +2942,7 @@ const JS = `(function () {
   var QUEUE_EVERY = 10000;
   var queueLive = document.getElementById("queue-live");
   var queueState = document.getElementById("queue-state");
+  var queueSaid = document.getElementById("queue-said"); // for a screen reader: see queueSay()
   var queueButton = document.getElementById("queue-pause");
   var queueServed = !!queueLive && location.protocol !== "file:" && !!window.fetch;
   var queuePaused = false;
@@ -2992,6 +3045,10 @@ const JS = `(function () {
     if (find && find.value.trim()) applyFind();
   }
   function queueSay(problem) {
+    // queue-state changes every ten seconds, so it is not announced. This says only that the
+    // reading stopped, failed or came back.
+    var said = problem ? "Could not read the queue: " + problem + "." : queuePaused ? "Paused." : "Checking every 10 seconds.";
+    if (queueSaid.textContent !== said) queueSaid.textContent = said;
     queueState.textContent = (problem ? "Could not read the queue: " + problem + ". " : "") +
       (queuePaused ? "Paused. " : "Checking every 10 seconds. ") +
       (queueRead ? "Last read at " + queueRead + "." : queuePaused ? "Press Resume to read the queue." : "");
@@ -3056,7 +3113,7 @@ const JS = `(function () {
   // section's tab and is swapped for the tab form.
   var TAB_KEY = "aph-tab";
   var links = Array.prototype.slice.call(document.querySelectorAll(".topnav__list a[data-sec]"));
-  var panes = {};
+  var panes = Object.create(null); // no inherited names, so "#tab-constructor" is not a tab
   Array.prototype.forEach.call(document.querySelectorAll("section[data-sec]"), function (s) {
     panes[s.getAttribute("data-sec")] = s;
   });
@@ -3324,8 +3381,11 @@ const JS = `(function () {
       var number = Number(raw);
       // data-sort holds the plain name or figure. The exceptions read better as shown: -1, which
       // stands for "no figure", and a date's millisecond count.
+      // Where neither reads well the cell carries its own words in data-csv.
       var usable = raw !== undefined && raw !== "" && (isNaN(number) || (number >= 0 && number < 1e11));
-      var text = usable ? raw : cell.textContent.trim().split(/\\s+/).join(" ");
+      var text = cell.dataset.csv !== undefined ? cell.dataset.csv : usable ? raw : cell.textContent.split(/\\s+/).join(" ");
+      // A spreadsheet runs a cell opening with one of these as a formula, spaces before it or not.
+      text = text.trim();
       if (isNaN(Number(text)) && "=+-@".indexOf(text.charAt(0)) !== -1) text = "'" + text;
       return '"' + text.split('"').join('""') + '"';
     };
@@ -3750,6 +3810,11 @@ th[aria-sort="descending"] .sort-btn::after { content: " ▼"; }
 .state--ok { color: var(--teal); }
 .tbl tr.row--alert > * { background: color-mix(in srgb, var(--rose) 8%, transparent); }
 .tbl tr.row--alert > th { box-shadow: inset .25rem 0 0 var(--rose); }
+.row--alert .dim, .row--alert .repo { color: var(--text-muted); }
+.files summary { cursor: pointer; }
+.files li { overflow-wrap: anywhere; }
+/* The site's links have no underline; beside other text these need one, not colour alone. */
+.issues a, .repo a, .pcard__links a, .more { text-decoration: underline; }
 .repo { display: block; font-weight: 400; font-size: .82rem; color: var(--text-dim); }
 
 .d { font-size: .82rem; white-space: nowrap; }
@@ -3831,7 +3896,6 @@ th[aria-sort="descending"] .sort-btn::after { content: " ▼"; }
 .note.ok { color: var(--teal); }
 .banner { border-color: var(--amber); color: var(--text); margin-bottom: 1rem; }
 .banner strong { color: var(--amber); }
-.row--missing th { opacity: .75; }
 .flag { font-size: .8rem; color: var(--amber); border: 1px solid var(--amber);
   border-radius: .4rem; padding: 0 .3rem; vertical-align: middle; }
 .chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0; }
