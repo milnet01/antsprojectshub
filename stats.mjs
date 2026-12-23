@@ -224,7 +224,6 @@ export async function collectProject(p) {
   // which is stored as nothing and shown as "no data".
   const repo = repoRes.data || {};
   const releases = appReleases(relRes.data);
-  const latest = pickLatestRelease(releases);
   const open = Array.isArray(openRes.data) ? openRes.data : [];
   const prList = open.filter((x) => x.pull_request).map(issueRow);
   const issueList = await shownIssues(
@@ -264,19 +263,6 @@ export async function collectProject(p) {
   // fetched, but not the app — and including it inflated every headline figure and trend.
   const total = OS_KEYS.reduce((s, k) => s + downloads[k], 0);
 
-  // Does every platform the project claims actually ship a file? A claimed OS with no
-  // matching asset is a download button silently falling back to the source code.
-  const missingAssets = (p.platforms || [])
-    .filter((pl) => OS_KEYS.includes(pl))
-    .filter((pl) => !latest || !pickAsset(latest.assets || [], pl, p.assetMatch));
-  // Of those, the ones an EARLIER release did ship. That is a regression — a release cut
-  // without its build — and it is the only kind that is broken. A project that has never
-  // shipped a file for an OS is source-only by design until it does, and its button says
-  // "Download source", which is true.
-  const lostAssets = missingAssets.filter((pl) =>
-    releases.some((r) => r !== latest && pickAsset(r.assets || [], pl, p.assetMatch))
-  );
-
   const traffic = hasToken ? await collectTraffic(p.repo) : null;
   // Skipped without a token for the same reason as traffic: two more calls per repo would
   // spend an unauthenticated run's 60 calls before the downloads were read.
@@ -285,7 +271,6 @@ export async function collectProject(p) {
   const branch = p.pushBranch || repo.default_branch;
   // No branch means the repo call failed, which is not the same as being logged out (null).
   const push = !hasToken ? null : branch ? await collectPush(p.repo, branch) : { error: `HTTP ${repoRes.status}` };
-  const latestFiles = latest ? (Array.isArray(latest.assets) ? latest.assets : []) : null;
 
   return {
     ...base,
@@ -293,9 +278,7 @@ export async function collectProject(p) {
     total,
     perRelease,
     unexplained: [...unexplained].sort((a, b) => b[1] - a[1]).slice(0, 3),
-    missingAssets,
-    lostAssets,
-    releasesUrl: latest?.html_url || `https://github.com/${p.repo}/releases`,
+    ...releaseFields(p, releases),
     traffic,
     stars: repo.stargazers_count ?? null,
     forks: repo.forks_count ?? null,
@@ -311,14 +294,39 @@ export async function collectProject(p) {
     upstreamPrs,
     pushedAt: repo.pushed_at || null,
     archived: Boolean(repo.archived),
+    releaseCount: releases.length,
+    push,
+  };
+}
+
+// Everything the page says about a project's newest release, from its releases, newest first.
+// Both the full run and the builds watch use it, so a tag never arrives without the rest.
+// `was` is what the last read made of the same project. The watch reads one page, so a file only
+// an older release had is known to it from there.
+export function releaseFields(p, releases, was = {}) {
+  const latest = pickLatestRelease(releases);
+  const ships = (r, pl) => Boolean(pickAsset(r.assets || [], pl, p.assetMatch));
+  // Does every platform the project claims actually ship a file? A claimed OS with no
+  // matching asset is a download button silently falling back to the source code.
+  const missingAssets = (p.platforms || [])
+    .filter((pl) => OS_KEYS.includes(pl))
+    .filter((pl) => !latest || !ships(latest, pl));
+  const everShipped = OS_KEYS.filter((pl) => was.everShipped?.includes(pl) || releases.some((r) => ships(r, pl)));
+  return {
     latestTag: latest?.tag_name || null,
     latestAt: latest?.published_at || null,
     // null when there is no release; an empty list is a release with nothing attached.
     // GitHub's own source-code archives are not assets and are never counted here.
-    latestFiles: latestFiles && latestFiles.map((a) => a.name),
-    filesBefore: hadFilesBefore(releases, latest),
-    releaseCount: releases.length,
-    push,
+    latestFiles: latest ? (latest.assets || []).map((a) => a.name) : null,
+    filesBefore: was.filesBefore === true || hadFilesBefore(releases, latest),
+    releasesUrl: latest?.html_url || `https://github.com/${p.repo}/releases`,
+    everShipped,
+    missingAssets,
+    // Of the missing ones, those an EARLIER release did ship. That is a regression — a release
+    // cut without its build — and it is the only kind that is broken. A project that has never
+    // shipped a file for an OS is source-only by design until it does, and its button says
+    // "Download source", which is true. Read it with stillAttaching(), below.
+    lostAssets: missingAssets.filter((pl) => everShipped.includes(pl)),
   };
 }
 
@@ -331,8 +339,12 @@ export const checkedPush = (push) => push?.ci || push?.lastChecked || null;
 // it is "waiting for files". An hour is a guess at the slowest release build, not a measure.
 const RELEASE_GRACE = 60 * 60_000;
 
+// Is the newest release young enough that its build may still be attaching files? Until it is
+// not, a file it lacks is neither lost nor found.
+export const stillAttaching = (r, now) => Boolean(r.latestAt) && now - Date.parse(r.latestAt) < RELEASE_GRACE;
+
 // Did any release before the newest one have files attached? A project that never has is
-// source-only by design, as missingAssets above already treats it.
+// source-only by design, as lostAssets above already treats it.
 const hadFilesBefore = (releases, latest) =>
   releases.some((x) => x !== latest && Array.isArray(x.assets) && x.assets.length > 0);
 
@@ -343,7 +355,7 @@ export function filesState(r, now) {
   if (!r.latestFiles) return null;
   if (r.latestFiles.length) return "ok";
   if (r.filesBefore === false) return "source";
-  return r.latestAt && now - Date.parse(r.latestAt) < RELEASE_GRACE ? "pending" : "none";
+  return stillAttaching(r, now) ? "pending" : "none";
 }
 
 // What the stats server pops up a desktop notice for: a failed build and a release past its
@@ -1697,7 +1709,7 @@ export function attentionItems(rows, health) {
   // Worst thing on the page: a release went out without a build an earlier release had, so a
   // button that used to start the app now hands the visitor source code. Every one of these is
   // losing a download today.
-  for (const r of rows.filter((x) => x.lostAssets.length)) {
+  for (const r of rows.filter((x) => x.lostAssets.length && !stillAttaching(x, Date.now()))) {
     const tag = r.latestTag || "the latest release";
     add(
       true,
@@ -3852,18 +3864,48 @@ kbd { font: inherit; font-size: .88em; font-weight: 700; padding: .05rem .4rem; 
 // The newest full run's page arguments and the repos the Builds tab lists. The watch updates
 // those repos' push and release fields in place and renders the page again from the same
 // arguments, so every tab, the Notifications badge included, agrees with Builds.
+// `shown` is each repo's judgement as the page last written gives it, and `written` that page's
+// file time.
 let last = null;
 
-// One pass of the builds watch: re-read each repo's last push, its checks and its newest
-// release, and rewrite the page if any of it changed. Downloads, traffic and the history
-// database are left to the full run; nothing here is stored. A read that fails keeps the
-// repo's previous figures rather than blanking them, and is logged.
+// What the page says of one repo that the watch can change. Time alone changes it too: a release
+// with no files is "waiting" for its first hour, and broken after it.
+const buildsShown = (r, now) =>
+  JSON.stringify([r.push, r.latestTag, r.latestFiles, filesState(r, now), stillAttaching(r, now) || r.lostAssets]);
+
+// Written whole under another name first, so nobody ever reads half a page. Returns its file time.
+async function writePage(html) {
+  await writeFile(`${PAGE}.tmp`, html);
+  await rename(`${PAGE}.tmp`, PAGE);
+  return pageTime();
+}
+const pageTime = () => stat(PAGE).then((s) => s.mtimeMs, () => 0);
+
+// Re-read each repo's last push, its checks and its newest release, in place. A read that fails
+// keeps the repo's previous figures rather than blanking them, and is logged. `get` is ghCached
+// or a stand-in for it.
+export async function rereadBuilds(repos, get) {
+  for (const r of repos) {
+    // No branch means the full run could not read the repo at all, or was logged out.
+    if (!r.push?.branch) continue;
+    const [push, relRes] = await Promise.all([
+      collectPush(r.repo, r.push.branch, get),
+      get(`/repos/${r.repo}/releases?per_page=100`),
+    ]);
+    if (push.error) console.warn(`! ${r.slug}: builds watch could not read the push (${push.error})`);
+    else r.push = push;
+    if (relRes.ok && Array.isArray(relRes.data)) Object.assign(r, releaseFields(r.project, appReleases(relRes.data), r));
+  }
+}
+
+// One pass of the builds watch: re-read what Builds shows, and rewrite the page if any of it
+// changed. Downloads, traffic and the history database are left to the full run; nothing here
+// is stored.
 export async function watchBuilds() {
   // Before the first full run there is nothing to watch, and no alarms to report: an empty
   // list here would read to serve.mjs as "nothing is wrong" and set its baseline to that.
   if (!last) return { changed: 0, alarms: null };
   if (!hasToken) return { changed: 0, alarms: buildAlarms(last.repos, Date.now()) };
-  let changed = 0;
   // `spent` counts answers GitHub charged for; a 304 "unchanged" is free.
   const calls = { spent: 0, free: 0 };
   const get = async (path) => {
@@ -3871,27 +3913,17 @@ export async function watchBuilds() {
     calls[res.status === 304 ? "free" : "spent"]++;
     return res;
   };
-  for (const r of last.repos) {
-    if (!r.push || r.push.error || !r.push.branch) continue;
-    const [push, relRes] = await Promise.all([
-      collectPush(r.repo, r.push.branch, get),
-      get(`/repos/${r.repo}/releases?per_page=20`),
-    ]);
-    const before = JSON.stringify([r.push, r.latestTag, r.latestFiles]);
-    if (push.error) console.warn(`! ${r.slug}: builds watch could not read the push (${push.error})`);
-    else r.push = push;
-    if (relRes.ok && Array.isArray(relRes.data)) {
-      const latest = pickLatestRelease(appReleases(relRes.data));
-      r.latestTag = latest?.tag_name || null;
-      r.latestAt = latest?.published_at || null;
-      r.latestFiles = latest ? (latest.assets || []).map((a) => a.name) : null;
-      r.filesBefore = hadFilesBefore(appReleases(relRes.data), latest);
-      r.releasesUrl = latest?.html_url || `https://github.com/${r.repo}/releases`;
-    }
-    if (JSON.stringify([r.push, r.latestTag, r.latestFiles]) !== before) changed++;
-  }
+  await rereadBuilds(last.repos, get);
   const now = Date.now();
-  if (changed) await writeFile(PAGE, page(last.args));
+  const shown = last.repos.map((r) => buildsShown(r, now));
+  let changed = shown.filter((s, i) => s !== last.shown[i]).length;
+  // A run started by hand (npm run stats) writes the page from its own process. Its page is
+  // newer than the figures held here, so it stands until the next full run.
+  if (changed && (await pageTime()) > last.written) changed = 0;
+  if (changed) {
+    last.written = await writePage(page(last.args));
+    last.shown = shown;
+  }
   return { changed, calls, alarms: buildAlarms(last.repos, now), repos: last.repos };
 }
 
@@ -4007,8 +4039,9 @@ export async function generate() {
   await writeFile(join(OUT, "favicon.svg"), ICON);
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
   const args = { rows, history, trends, base, health, projects, now, elapsed, ga, propertyId, posts, postViews, clicks, obs };
-  await writeFile(PAGE, page(args));
-  last = { args, repos: [...rows.filter((r) => r.ok), ...health.unreleased] };
+  const written = await writePage(page(args));
+  const repos = [...rows.filter((r) => r.ok), ...health.unreleased];
+  last = { args, repos, shown: repos.map((r) => buildsShown(r, now)), written };
 
   const failed = rows.filter((r) => !r.ok);
   console.log(

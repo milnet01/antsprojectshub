@@ -82,6 +82,18 @@ test("a release that lost its files is sent; a source-only one is not", () => {
   assert.match(partial.send[0].body, /Windows/);
 });
 
+test("a release still attaching its files has lost none yet, and clears none", () => {
+  const lost = (latestTag, latestAt) => repo({ latestTag, latestAt, lostAssets: ["win"] });
+  const old = plan([lost("v1.0.0", "2026-11-01T00:00:00Z")]);
+  assert.equal(old.send.length, 1);
+  const fresh = plan([lost("v1.1.0", new Date(NOW - 10 * 60_000).toISOString())], old.next);
+  assert.deepEqual(fresh.send, []);
+  assert.deepEqual(fresh.next, old.next);
+  const settled = plan([lost("v1.1.0", new Date(NOW - 61 * 60_000).toISOString())], fresh.next);
+  assert.equal(settled.send.length, 1);
+  assert.match(settled.send[0].body, /v1\.1\.0/);
+});
+
 test("an upstream pull request is news only when it gains comments or stops being open", () => {
   const up = (comments) => ({ n: 5, title: "Fix", url: "https://github.com/up/x/pull/5", comments });
   const seen = plan([repo({ upstreamPrs: [up(0)] })]);

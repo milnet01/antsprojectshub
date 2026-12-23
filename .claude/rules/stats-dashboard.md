@@ -97,14 +97,18 @@ by calling `generate()` itself.
   shows as "could not be read", never as passed. A newest release with no files attached is
   "Broken now", as is a failed build; GitHub's source-code archives are not counted as files.
   A release under an hour old is "waiting for files" instead, since its build may still be
-  attaching them. A project none of whose earlier releases had files is "source only", not
+  attaching them, and for that hour it is not said to have lost a file either
+  (`stillAttaching()`). A project none of whose earlier releases had files is "source only", not
   broken: it ships no builds by design until one does.
 
 - **The builds watch costs only what changed.** `serve.mjs` runs `watchBuilds()` every
   `BUILDS_SECONDS` (900, the user's choice of 2026-11-13). It asks GitHub through
   `ghCached`, whose unchanged (304) answers are not charged; keep the watch on it, never
-  on `ghRequest`. It updates the last full run's repos in place, rewrites the page, and
-  stores nothing. A failed read keeps the repo's previous figures. The open page polls
+  on `ghRequest`. It updates the last full run's repos in place, rewrites the page when what
+  Builds says of a repo changed (a release's first hour ending counts), and stores nothing.
+  It leaves alone a page newer than its own, written by a run started by hand. Everything said of
+  the newest release comes from `releaseFields()`, which the full run uses too. A failed read
+  keeps the repo's previous figures, and is tried again on the next pass. The open page polls
   `GET /updated`. When the page's write time changes it fetches the new page and swaps in
   only the parts that changed, never while the reader is typing.
 

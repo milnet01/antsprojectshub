@@ -108,6 +108,11 @@ test("every page of releases counts, not only the newest 100", async (t) => {
   assert.equal(r.releaseCount, 130);
 });
 
+test("a push that could not be read keeps its branch, so the watch can try again", async (t) => {
+  github(t, { "/repos/me/app/commits/main": 502 });
+  assert.deepEqual((await stats.collectProject(project)).push, { error: "HTTP 502", branch: "main" });
+});
+
 test("each half of the traffic that failed is null, and a rate limit is not a refusal", async (t) => {
   github(t, { "/repos/me/app/traffic/clones": 500 });
   const half = await stats.collectTraffic("me/app");

@@ -4,7 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { filesState, buildAlarms, otherFailures, dashboardScript, fixLine, attentionItems } from "../stats.mjs";
+import {
+  filesState, buildAlarms, otherFailures, dashboardScript, fixLine, attentionItems, releaseFields, rereadBuilds,
+} from "../stats.mjs";
 
 const NOW = Date.parse("2026-11-09T12:00:00Z");
 const minutesAgo = (m) => new Date(NOW - m * 60_000).toISOString();
@@ -59,6 +61,66 @@ test("a project that has never attached files is source-only, not an alarm", () 
   assert.deepEqual(buildAlarms([sourceOnly], NOW), []);
   // An earlier release had files, so this empty one is a release cut without its build.
   assert.equal(filesState(repo({ latestFiles: [], filesBefore: true }), NOW), "none");
+});
+
+const release = (tag, files, at = minutesAgo(600)) => ({
+  tag_name: tag, published_at: at, html_url: `https://r/${tag}`, assets: files.map((name) => ({ name })),
+});
+const twoSystems = { slug: "app", repo: "me/app", platforms: ["win", "linux"] };
+
+test("a file an earlier release had and the newest lacks is lost; one no release had is only missing", () => {
+  const lost = releaseFields(twoSystems, [release("v2", ["a.AppImage"]), release("v1", ["a.exe", "a.AppImage"])]);
+  assert.deepEqual([lost.missingAssets, lost.lostAssets], [["win"], ["win"]]);
+  const never = releaseFields(twoSystems, [release("v2", ["a.AppImage"]), release("v1", ["a.AppImage"])]);
+  assert.deepEqual([never.missingAssets, never.lostAssets], [["win"], []]);
+});
+
+// A stand-in for ghCached: every push reads as passing with no checks.
+const answering = (releases, over = {}) => async (path) => {
+  const key = path.split("?")[0].replace("/repos/me/app", "");
+  if (key in over) return over[key];
+  if (key === "/releases") return { ok: true, status: 200, data: releases };
+  if (key === "/actions/runs") return { ok: true, status: 200, data: { workflow_runs: [] } };
+  return { ok: true, status: 200, data: { sha: "bbb", html_url: "c", commit: { message: "m" } } };
+};
+const watched = (releases) => ({ ...repo(), project: twoSystems, slug: "app", ...releaseFields(twoSystems, releases) });
+
+test("the watch clears a lost file once it is attached, and never blames a new tag for it", async () => {
+  const r = watched([release("v2", ["a.AppImage"]), release("v1", ["a.exe"])]);
+  assert.deepEqual(r.lostAssets, ["win"]);
+  await rereadBuilds([r], answering([release("v3", ["a.exe", "a.AppImage"]), release("v2", ["a.AppImage"])]));
+  assert.equal(r.latestTag, "v3");
+  assert.deepEqual([r.lostAssets, r.missingAssets], [[], []]);
+});
+
+test("the watch keeps a loss whose evidence is on a page of releases it does not read", async () => {
+  const r = watched([release("v2", ["a.AppImage"]), release("v1", ["a.exe"])]);
+  await rereadBuilds([r], answering([release("v2", ["a.AppImage"])]));
+  assert.deepEqual(r.lostAssets, ["win"]);
+  assert.equal(r.filesBefore, true);
+});
+
+test("a push that could not be read is tried again on the next pass", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const r = watched([release("v1", ["a.exe", "a.AppImage"])]);
+  r.push = { error: "HTTP 502", branch: "main" };
+  await rereadBuilds([r], answering([release("v1", ["a.exe", "a.AppImage"])]));
+  assert.equal(r.push.head.sha, "bbb");
+  // And a failed read keeps what the last good one found.
+  await rereadBuilds([r], answering([], { "/commits/main": { ok: false, status: 502 }, "/releases": { ok: false, status: 502 } }));
+  assert.equal(r.push.head.sha, "bbb");
+  assert.equal(r.latestTag, "v1");
+});
+
+test("a release that may still be attaching files is not yet reported as having lost one", () => {
+  const health = { unreleased: [], missingAlt: [], weekly: null, backups: [], gaDown: false, noShots: [], orphanShots: [] };
+  const keys = (minutes) => {
+    const at = new Date(Date.now() - minutes * 60_000).toISOString();
+    const r = { ...watched([release("v2", ["a.AppImage"], at), release("v1", ["a.exe"])]), name: "App", unexplained: [], issueList: [], prList: [] };
+    return attentionItems([r], health).flatMap((i) => i.keys);
+  };
+  assert.deepEqual(keys(20), []);
+  assert.deepEqual(keys(61), ["dl-lost:app:win"]);
 });
 
 // A run no push started: GitHub emails the user when one fails, so it is a fault too.
