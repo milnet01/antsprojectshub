@@ -28,7 +28,8 @@ updated ("2 hours ago"), turning amber past 36 hours — which means the service
 The boot refresh waits for your GitHub login to become available before it runs (up to 15
 minutes; `STATS_AUTH_WAIT_MINUTES` changes that). At boot the service starts before your
 desktop unlocks the keyring `gh` stores the login in, and refreshing before then produces a
-half-finished run with no visitor figures. The dashboard is served the whole time you wait —
+half-finished run with no visitor figures. It then waits, for up to as long again, for GitHub
+to answer. If a refresh still reads nothing at all, it tries again five minutes later. The dashboard is served the whole time you wait —
 it just shows the previous run until the fresh one lands.
 
 ```bash

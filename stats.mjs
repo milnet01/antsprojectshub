@@ -3904,8 +3904,9 @@ export async function rereadBuilds(repos, get) {
 export async function watchBuilds() {
   // Before the first full run there is nothing to watch, and no alarms to report: an empty
   // list here would read to serve.mjs as "nothing is wrong" and set its baseline to that.
-  if (!last) return { changed: 0, alarms: null };
-  if (!hasToken) return { changed: 0, alarms: buildAlarms(last.repos, Date.now()) };
+  // The same goes for a run that could read no repo at all.
+  if (!last?.repos.length) return { changed: 0, alarms: null };
+  if (!hasToken) return { changed: 0, alarms: buildAlarms(last.repos, Date.now()), repos: last.repos };
   // `spent` counts answers GitHub charged for; a 304 "unchanged" is free.
   const calls = { spent: 0, free: 0 };
   const get = async (path) => {

@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { inboxItems, planNotes, mailboxFor } from "../lib/inbox.mjs";
+import { inboxItems, planNotes, mailboxFor, call } from "../lib/inbox.mjs";
 import { shownIssues } from "../stats.mjs";
 
 const NOW = Date.parse("2026-11-09T12:00:00Z");
@@ -142,6 +142,12 @@ test("a failed run no push started is sent once, and a list that could not be re
   assert.deepEqual(plan([withRuns([other])], unread.next).send, []);
   const cleared = plan([withRuns([])], first.next);
   assert.equal(plan([withRuns([other])], cleared.next).send.length, 1);
+});
+
+test("a delivery program that stops before reading its input is a failed call, not a crash", async () => {
+  // More than a pipe holds, so the write is still going when the program ends.
+  const { ok } = await call("/bin/true", process.cwd(), { body: "x".repeat(1 << 20) });
+  assert.equal(ok, false);
 });
 
 // ------------------------------------------------------------ the owner's own issues

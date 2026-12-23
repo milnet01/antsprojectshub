@@ -18,9 +18,8 @@
 
 [Unit]
 Description=Ants Projects Hub private stats dashboard
-# Refreshing needs the GitHub API, so don't start before the network is usable.
-After=network-online.target
-Wants=network-online.target
+# network-online.target does not exist for a user's own units, so nothing here can wait for the
+# network. serve.mjs waits for GitHub to answer before its first refresh.
 
 [Service]
 Type=simple

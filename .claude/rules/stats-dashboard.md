@@ -137,7 +137,15 @@ by calling `generate()` itself.
 - **A desktop notice is for a new fault only.** `buildAlarms()` keys each by commit or
   tag; `serve.mjs` pops up a key that was not in the previous run's list, through
   `notify-send`. The first run after a start records what is already wrong and announces
-  none of it.
+  none of it. A key whose repo or push could not be read is held on (`newNotices()` in
+  `lib/notices.mjs`), so a failed read never makes an old fault new. A run that read no project
+  at all announces nothing, records nothing, and is tried again in five minutes. A notice's body
+  is markup to the desktop, so it goes through `noticeText()`.
+
+- **The server answers only its own page and the tray.** Any page open in the browser can send
+  requests to `127.0.0.1`, so `serve.mjs` answers 403 unless `Host` is `127.0.0.1` or
+  `localhost` with its own port, and to a POST whose `Origin` is another site. The tray sends no
+  `Origin`, so a missing one passes. Keep both checks ahead of every route.
 
 - **Each new fault goes to its project's session inbox once** (the user's choice of
   2026-11-09). `lib/inbox.mjs` covers open issues and pull requests, a failed build, and a
@@ -227,7 +235,7 @@ by calling `generate()` itself.
 `npm test` covers the stats dashboard — the port contract in
 `.claude/rules/stats-dashboard.md`, the history store and its charts
 (`test/store.test.mjs`), the Google Analytics reader's dates (`test/ga.test.mjs`), what the page and the store say
-when a read failed (`test/dashboard.test.mjs`), and the Builds tab's file and alarm judgements
+when a read failed (`test/dashboard.test.mjs`), the desktop notices (`test/notices.test.mjs`), and the Builds tab's file and alarm judgements
 (`test/builds.test.mjs`), plus the release-file and side-release rules it shares with
 the site build (`test/releases.test.mjs`). It uses `node --test` and Python's `unittest`;
 the rest of the site build has no tests. It runs in the pre-push gate, **not in CI**.
