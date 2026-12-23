@@ -35,7 +35,9 @@ It can also:
 - **Check for updates** read-only, and show how many are waiting for each task.
 - **Check weekly in the background** and notify you when updates are ready.
 - **Sit in the system tray** and turn amber when updates are waiting, with a
-  right-click menu to check, update or open it. It can start at login too.
+  right-click menu to check, update or open it. It looks for updates every 6
+  hours, or as often as you choose, from every hour to once a day. It can start
+  at login too.
 - **Update automatically every week**, if you turn it on.
 - **Ask for your password the way Discover does.** Installed from the
   openSUSE repository, OneUp comes with a small system service that runs its
@@ -54,6 +56,11 @@ It can also:
 - **Choose a layout and a theme.** Settings offers three window layouts, Rows,
   Rail and Spotlight, and eight colour themes, four dark and four light.
   "Follow system" keeps your desktop's light or dark setting.
+- **Make your own colour theme**, or import one somebody sent you. A theme is a
+  small text file, and OneUp tells you which of its colours are hard to read
+  before using them. The
+  [guide to making a theme](https://github.com/milnet01/OneUp/blob/main/docs/making-a-theme.md)
+  lists every colour.
 - **Roll back in one click** to the snapshot it takes before updating system
   packages.
 - **Restart just the affected services** when a full reboot isn't needed, and
@@ -148,6 +155,22 @@ out of the most Flatpak says it might need. It also fixes a run of rough edges:
   that says what it is for.
 - "Skip this source" refuses a source whose short name is a number, which
   could have pointed at the wrong source.
+
+**Version 2.3** adds your own colour themes and the choice of how often the tray
+icon checks. It also fixes many small faults. The ones you are most likely to
+notice:
+
+- A weekly check or update that cannot start now tells you. If the desktop could
+  not show the message, OneUp keeps it for the next time you open the window. If
+  you already had a weekly schedule, open OneUp once after updating to switch
+  this on.
+- A big package's download no longer looks stuck.
+- The download and the install wait when another program is using the package
+  manager, instead of failing at once.
+- "Check for updates" now sees a new version of OneUp itself in the openSUSE
+  repository.
+- An update that installed everything is no longer reported as half done because
+  one package's own script failed.
 
 OneUp's openSUSE package has a new address: its own project on the openSUSE
 Build Service,
