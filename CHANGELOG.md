@@ -19,6 +19,8 @@ so dated sections stand in for versions. Planned work lives in
 
 - **Local Web Server Manager's page covers 0.9.0: ready to be translated, and better with large text on a small screen.** Only English exists so far.
 
+- **Album Builder's page covers 1.3.1, which fixes the empty icon buttons in the Linux download.**
+
 ## 2026-12-23
 
 ### Added

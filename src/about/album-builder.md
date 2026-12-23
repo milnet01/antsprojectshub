@@ -117,7 +117,9 @@ Going back to an older copy of the app no longer wipes your settings, and on
 Windows the main tabs are readable again.
 
 Newest: the mini player, playlists that fill themselves, favourites (see Just
-listening), and a Windows installer that updates itself (see Getting it).
+listening), and a Windows installer that updates itself (see Getting it). Version
+1.3.1 fixes the Linux AppImage's icon buttons, such as Next, Shuffle and Mini
+player: in 1.3.0 they showed an empty box.
 
 Before that: the Linux AppImage began updating itself, and the player remembers
 where you were (see Just listening). Synced lyrics light up at the right moment more often, and lyrics are aligned one song at a
