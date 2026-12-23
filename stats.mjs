@@ -2840,6 +2840,19 @@ const JS = `(function () {
     if (cls) el.className = cls;
     return el;
   }
+  // The bar repeats the words under it, so a screen reader is given only the words.
+  function queueProgress(job) {
+    var cell = make("td");
+    if (job.percent !== null) {
+      var bar = make("progress", "", "queue__progress");
+      bar.max = 100;
+      bar.value = job.percent;
+      bar.setAttribute("aria-hidden", "true");
+      cell.appendChild(bar);
+    }
+    cell.appendChild(make("span", job.progress || "not known yet"));
+    return cell;
+  }
   function queueTable(title, jobs, timeHead, numbered) {
     var box = make("div");
     box.appendChild(make("h3", title));
@@ -2847,7 +2860,7 @@ const JS = `(function () {
     var table = make("table", "", "tbl");
     table.setAttribute("aria-label", title);
     var head = table.createTHead().insertRow();
-    (numbered ? ["Place"] : []).concat(["Project", "Job", timeHead]).forEach(function (h) {
+    (numbered ? ["Place", "Project", "Job", timeHead] : ["Project", "Job", "Progress", timeHead]).forEach(function (h) {
       var th = make("th", h, h === "Place" || h === timeHead ? "n" : "");
       th.scope = "col";
       head.appendChild(th);
@@ -2860,6 +2873,7 @@ const JS = `(function () {
       name.scope = "row";
       row.appendChild(name);
       row.appendChild(make("td", job.reason));
+      if (!numbered) row.appendChild(queueProgress(job));
       row.appendChild(make("td", job.time, "n"));
     });
     box.appendChild(table);
@@ -3376,6 +3390,11 @@ body.admin::after { display: none; }
 .btn-refresh:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .queue__bar { display: flex; align-items: center; gap: 1rem; margin: 0 0 .4rem; }
 #queue-list pre { white-space: pre-wrap; }
+.queue__progress { display: block; width: 100%; min-width: 12rem; height: .8rem; margin: .15rem 0 .35rem;
+  appearance: none; background: #0b0b12; border: 1px solid #8b8fa3; border-radius: 999px; overflow: hidden; }
+.queue__progress::-webkit-progress-bar { background: #0b0b12; }
+.queue__progress::-webkit-progress-value { background: var(--teal); }
+.queue__progress::-moz-progress-bar { background: var(--teal); }
 .btn-refresh[disabled] { opacity: .6; cursor: progress; }
 .btn-link { font: inherit; color: var(--text); background: none; border: 0; padding: 0;
   cursor: pointer; text-decoration: underline; text-underline-offset: .15em; }
