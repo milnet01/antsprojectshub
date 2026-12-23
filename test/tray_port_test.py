@@ -7,6 +7,7 @@ Run with the rest of the suite: `npm test`, or on its own:
 import importlib.util
 import os
 import unittest
+from unittest import mock
 
 _PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                      "tray", "ants-stats-tray.py")
@@ -52,10 +53,8 @@ class ResolvePort(unittest.TestCase):
         # The regression this whole function exists for: the service is started by systemd, so
         # a drop-in override never reaches the tray's own environment. A tray that trusted
         # its own STATS_PORT here would open 4321 and POST /refresh into nothing.
-        self.assertEqual(
-            tray.resolve_port({"PORT": "5997"}), 5997
-        )
-
+        with mock.patch.dict(os.environ, {"PORT": "4322", "STATS_PORT": "4321"}):
+            self.assertEqual(tray.resolve_port({"PORT": "5997"}), 5997)
 
     def test_unusable_values_fall_through(self):
         # The tray only reads a port; the server is the one that refuses to start on a bad

@@ -11,6 +11,8 @@ __pycache__/
 # Private stats dashboard (npm run stats). Never published — the generated page and its
 # saved history contain owner-only visitor data and must stay on this machine.
 .stats/
+# A scratch folder of test/queue.test.mjs, left behind only when a run is killed.
+.stats-queue-test-*/
 
 # The weekly post's digest (scripts/week-digest.mjs). A working file for the writer and the
 # reviewer, regenerated every run; the post it produces is the record, not this.

@@ -27,11 +27,12 @@ const repo = (over = {}) => ({
 });
 
 const issue = { n: 7, title: "Crash on start", url: "https://github.com/me/app/issues/7" };
-const plan = (repos, sent = {}) => planNotes(sent, inboxItems(repos, NOW));
+const plan = (repos, sent = {}, now = NOW) => planNotes(sent, inboxItems(repos, now));
 
 test("a new issue is sent once, with its title and link but none of its text", () => {
-  const first = plan([repo({ issueList: [issue] })]);
+  const first = plan([repo({ issueList: [{ ...issue, body: "STRANGER-TEXT", text: "STRANGER-TEXT" }] })]);
   assert.equal(first.send.length, 1);
+  assert.doesNotMatch(first.send[0].body, /STRANGER-TEXT/);
   assert.equal(first.send[0].repo, "me/app");
   assert.match(first.send[0].body, /#7/);
   assert.match(first.send[0].body, /Crash on start/);
@@ -42,7 +43,8 @@ test("a new issue is sent once, with its title and link but none of its text", (
 
 test("the same fault always produces the same body, so dedupe can match it", () => {
   const a = plan([repo({ issueList: [issue] })]).send[0].body;
-  const b = plan([repo({ issueList: [issue] })]).send[0].body;
+  // A later pass, as in real use: a body holding the time would differ here.
+  const b = plan([repo({ issueList: [issue] })], {}, NOW + 26 * 3600_000).send[0].body;
   assert.equal(a, b);
 });
 

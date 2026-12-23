@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -66,12 +67,58 @@ test("the rejection names the bad value and the range", () => {
 
 // ------------------------------------------------------------------ the running server
 
-/** Start serve.mjs and resolve once it says it is listening; kills it before returning. */
-async function listeningPort(env) {
+/**
+ * Start the real server. It works on the real .stats/, so it must never get as far as a
+ * refresh: with no GitHub login in reach it waits for one, and the deadline kills it long
+ * before that wait ends.
+ */
+const DEADLINE_MS = 60_000;
+function serve(env) {
   const child = spawn(process.execPath, [SERVE], {
-    env: { ...process.env, PORT: "", STATS_PORT: "", ...env },
+    env: {
+      ...process.env,
+      GITHUB_TOKEN: "",
+      PATH: "/nonexistent", // so `gh auth token` finds no gh
+      STATS_AUTH_WAIT_MINUTES: "15",
+      PORT: "",
+      STATS_PORT: "",
+      ...env,
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
+  const timer = setTimeout(() => child.kill("SIGKILL"), DEADLINE_MS);
+  child.once("exit", () => clearTimeout(timer));
+  return child;
+}
+
+/** Run it until it stops by itself. "close", not "exit": by then its output is all read. */
+async function runToEnd(env) {
+  const child = serve(env);
+  let out = "";
+  child.stdout.on("data", (c) => (out += c));
+  child.stderr.on("data", (c) => (out += c));
+  try {
+    const [code, signal] = await once(child, "close");
+    assert.equal(signal, null, `serve.mjs was still running at the deadline:\n${out}`);
+    return { code, out };
+  } finally {
+    child.kill("SIGKILL");
+  }
+}
+
+/** A port nothing holds, so two runs of this file never collide. */
+async function freePort() {
+  const probe = createServer().listen(0, "127.0.0.1");
+  await once(probe, "listening");
+  const { port } = probe.address();
+  probe.close();
+  await once(probe, "close");
+  return port;
+}
+
+/** Start it and resolve once it says it is listening; kills it before returning. */
+async function listeningPort(env) {
+  const child = serve(env);
   try {
     let out = "";
     for await (const chunk of child.stdout) {
@@ -90,34 +137,42 @@ async function listeningPort(env) {
   }
 }
 
-// Ports well clear of the 4321 default so a stale server can't make these pass by accident.
+// Never the 4321 default, so a stale server can't make these pass by accident.
 test("serve.mjs binds PORT", async () => {
-  assert.equal(await listeningPort({ PORT: "5993" }), 5993);
+  const port = await freePort();
+  assert.equal(await listeningPort({ PORT: String(port) }), port);
+});
+
+test("a server started by these tests has no login, so it reads and stores nothing", async () => {
+  const child = serve({ PORT: String(await freePort()) });
+  let out = "";
+  child.stdout.on("data", (c) => (out += c));
+  try {
+    while (!/no GitHub login yet|refreshing \(/.test(out) && child.exitCode === null && child.signalCode === null) await sleep(50);
+    assert.match(out, /no GitHub login yet/);
+    assert.doesNotMatch(out, /refreshing \(/);
+  } finally {
+    child.kill("SIGKILL");
+  }
 });
 
 test("serve.mjs binds STATS_PORT when PORT is absent", async () => {
-  assert.equal(await listeningPort({ STATS_PORT: "5994" }), 5994);
+  const port = await freePort();
+  assert.equal(await listeningPort({ STATS_PORT: String(port) }), port);
 });
 
 test("serve.mjs prefers PORT over STATS_PORT", async () => {
-  assert.equal(await listeningPort({ PORT: "5995", STATS_PORT: "5994" }), 5995);
+  const port = await freePort();
+  assert.equal(await listeningPort({ PORT: String(port), STATS_PORT: String(await freePort()) }), port);
 });
 
 /** Run serve.mjs to completion against a port that `handler` already answers on. */
-async function secondCopy(port, handler) {
-  const holder = createServer(handler);
-  holder.listen(port, "127.0.0.1");
+async function secondCopy(handler) {
+  const holder = createServer(handler).listen(0, "127.0.0.1");
   await once(holder, "listening");
-  const child = spawn(process.execPath, [SERVE], {
-    env: { ...process.env, PORT: String(port) },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  let out = "";
-  child.stdout.on("data", (c) => (out += c));
-  child.stderr.on("data", (c) => (out += c));
+  const { port } = holder.address();
   try {
-    const [code] = await once(child, "exit");
-    return { code, out };
+    return { port, ...(await runToEnd({ PORT: String(port) })) };
   } finally {
     holder.close();
   }
@@ -125,39 +180,27 @@ async function secondCopy(port, handler) {
 
 test("a second copy says the dashboard is already running, and stops cleanly", async () => {
   // Exit 0 matters: the unit restarts on failure, so anything else retries every minute.
-  const { code, out } = await secondCopy(5996, (req, res) => {
+  const { port, code, out } = await secondCopy((req, res) => {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(req.url === "/updated" ? '{"at":1}' : "{}");
   });
   assert.equal(code, 0, out);
-  assert.match(out, /already running at http:\/\/127\.0\.0\.1:5996/);
+  assert.ok(out.includes(`already running at http://127.0.0.1:${port}`), out);
 });
 
 test("a port held by some other program is still a failure", async () => {
-  const { code, out } = await secondCopy(5997, (req, res) => {
+  const { port, code, out } = await secondCopy((req, res) => {
     res.writeHead(404);
     res.end("not a dashboard");
   });
   assert.notEqual(code, 0);
-  assert.match(out, /port 5997 is in use by another program/);
+  assert.ok(out.includes(`port ${port} is in use by another program`), out);
 });
-
-/** Run serve.mjs to completion with a bad PORT. */
-async function rejects(port) {
-  const child = spawn(process.execPath, [SERVE], {
-    env: { ...process.env, PORT: port },
-    stdio: ["ignore", "ignore", "pipe"],
-  });
-  let stderr = "";
-  child.stderr.on("data", (c) => (stderr += c));
-  const [code] = await once(child, "exit");
-  return { code, stderr };
-}
 
 test("serve.mjs exits non-zero on a bad PORT, with the value intact", async () => {
   for (const bad of ["abc", "[abc]", "80"]) {
-    const { code, stderr } = await rejects(bad);
+    const { code, out } = await runToEnd({ PORT: bad });
     assert.notEqual(code, 0, `PORT=${bad} should exit non-zero`);
-    assert.ok(stderr.includes(bad), `stderr should show ${bad} intact, got: ${stderr}`);
+    assert.ok(out.includes(bad), `the message should show ${bad} intact, got: ${out}`);
   }
 });

@@ -155,7 +155,13 @@ test("every point is in the table", () => {
   ];
   const html = lineChart({ id: "t", title: "Test", points });
   const table = html.slice(html.indexOf("<table"));
-  assert.equal((table.match(/<tr>/g) || []).length - 1, 3, "one row per non-null point, plus the header");
+  // The day and the value, not only the row count: this table is the chart's text alternative.
+  const rows = [...table.matchAll(/<tr><td>(.*?)<\/td><td class="n">(.*?)<\/td><\/tr>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(rows, [
+    ["1 Oct 2026", "5"],
+    ["3 Oct 2026", "0"],
+    ["4 Oct 2026", "7"],
+  ]);
 });
 
 const reading = (day, projects) => ({

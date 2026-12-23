@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 import { parseDone, parseQueue, readDone, readQueue } from "../lib/queue.mjs";
@@ -87,11 +87,15 @@ test("one step's progress is kept apart from the whole job's", () => {
 test("a stuck run is stopped with everything it started", async () => {
   const dir = await mkdtemp(join(import.meta.dirname, "../.stats-queue-test-"));
   const script = join(dir, "stuck");
-  await writeFile(script, "#!/bin/bash\nsleep 98765\necho late\n", { mode: 0o755 });
+  // A length no other run uses, so a sleep left by an earlier failure cannot fail this one.
+  const nap = `sleep 600.${process.pid}`;
+  await writeFile(script, `#!/bin/bash\n${nap}\necho late\n`, { mode: 0o755 });
   try {
     await assert.rejects(readQueue(script, 1), /no answer within 1 second/);
-    assert.throws(() => execFileSync("pgrep", ["-f", "^sleep 98765"]), "the sleep it started still runs");
+    // Status 1 is pgrep's "no match"; a missing pgrep must not pass for it.
+    assert.equal(spawnSync("pgrep", ["-f", `^${nap}$`]).status, 1, "the sleep it started still runs");
   } finally {
+    spawnSync("pkill", ["-f", `^${nap}$`]);
     await rm(dir, { recursive: true });
   }
 });
