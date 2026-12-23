@@ -407,7 +407,7 @@
       "slug": "snatch",
       "name": "Snatch",
       "tagline": "A friendly desktop frontend for yt-dlp.",
-      "blurb": "A graphical front-end for yt-dlp with four tabs: download (paste or drag a URL, queue many), search (with preview), media info (inspect local files), and history. Cookie import for age-gated videos, SponsorBlock, subtitles, audio merging and one-click self-update.",
+      "blurb": "A graphical front-end for yt-dlp that takes one step at a time: paste a link, find the video, then choose best quality, plays anywhere or sound only. Also search (with preview), media info (inspect local files), history, and a choice of window layouts. Cookie import for age-gated videos, SponsorBlock, subtitles, audio merging and one-click self-update.",
       "status": "live",
       "repo": "milnet01/snatch",
       "platforms": [
@@ -423,25 +423,25 @@
       "screenshots": [
         {
           "src": "shots/snatch-download.png",
-          "alt": "Snatch's Download tab with Big Buck Bunny loaded (© Blender Foundation, CC-BY 3.0): a thumbnail of the giant rabbit beside its title and running time, and below it a table of the 54 formats found, with buttons to pick the best video and audio, the best MP4 or audio only. Along the bottom are the download queue, a speed limit, and switches for subtitles and SponsorBlock."
+          "alt": "Snatch's Download page with Big Buck Bunny found (© Blender Foundation, CC-BY 3.0): a picture of the giant rabbit beside its title and running time. Below, under \"What do you want to save?\", are three choices with their sizes: Best quality, a 4K video, 698.4 MB; Plays anywhere, a 1080p MP4, 278.9 MB; and Sound only, an MP3, 9.7 MB. Under them are a link to all 54 formats, tick boxes for subtitles and cutting out sponsor reads, and the Download and Add to queue buttons."
         },
         {
           "src": "shots/snatch-search.png",
-          "alt": "The Search tab after searching Blender Studio's channel for \"charge open movie\": a numbered list of results with channel, running time and views, the first one selected and showing its upload date. Below, the film CHARGE (© Blender Foundation, CC-BY 4.0) plays in the built-in player: a bearded man in a woollen hat among lit candles."
+          "alt": "The Search tab after searching Blender Studio's channel for \"charge open movie\": a numbered list of results with channel, running time and views, the first one selected and showing its upload date. Below, the film CHARGE (© Blender Foundation, CC-BY 4.0) plays in the built-in player: a bearded man in a woollen hat among lit candles. This is the Classic layout, the window Snatch had before 1.6.0."
         },
         {
           "src": "shots/snatch-history.png",
-          "alt": "The History tab listing five made-up downloads, Big Buck Bunny, Spring, Elephants Dream, Tears of Steel and Sintel, with the date, the format such as MP4 1080p or MP3 audio, and where each file was saved, plus buttons to open the file or its folder."
+          "alt": "The History tab listing five made-up downloads, Big Buck Bunny, Spring, Elephants Dream, Tears of Steel and Sintel, with the date, the format such as MP4 1080p or MP3 audio, and where each file was saved, plus buttons to open the file or its folder. This is the Classic layout, the window Snatch had before 1.6.0."
         },
         {
           "src": "shots/snatch-media-info.png",
-          "alt": "The Media Info tab after analysing a Big Buck Bunny MP4 file: a text list of what is inside it, including its length of 10 minutes 34 seconds, 1920x1080 picture at 60 frames a second, and stereo sound."
+          "alt": "The Media Info tab after analysing a Big Buck Bunny MP4 file: a text list of what is inside it, including its length of 10 minutes 34 seconds, 1920x1080 picture at 60 frames a second, and stereo sound. This is the Classic layout, the window Snatch had before 1.6.0."
         }
       ],
       "video": {
         "src": "snatch-trailer.mp4",
         "poster": "snatch-trailer-poster.jpg",
-        "caption": "A 47-second trailer for Snatch, with background music and soft clicks but no speech; everything it says is written on screen. It is set on a dark background with a spinning vinyl record. It opens on two lines: \"Videos you want to keep.\" and \"Stuck behind a website.\" Then come clips of the app, each with a caption below and a ring marking each click. \"Search without opening a browser\": \"spring open movie\" is typed into the Search tab, and a list of Blender Studio's open movies appears, Spring first. \"Watch it right inside Snatch\": Spring plays inside the app. \"Paste a link, see every format\": a link is pasted on the Download tab and Fetch Formats is clicked; a preview of Big Buck Bunny appears, with a table of every format and its size. \"One click to download\": Download is clicked and the progress bar starts to fill. \"Everything you saved, remembered\": the History tab lists past downloads with their dates and formats. \"Pick a look you like\": the colour theme is changed from the theme list, from purple to grey to orange. Three lines follow: \"Search, watch and download\", \"Every format and quality\" and \"Free, open source, no ads\". Then \"Windows and Linux\". The logo follows, a download arrow over a tray beside the name, with \"Find it, watch it, keep it.\" It ends on the logo with \"Free and fully open source\", \"Download it free at antsprojectshub.co.za\", and links to support the project on GitHub Sponsors, Patreon and Paybru. Small print says to download only videos you have the right to, that Snatch is not made by or affiliated with YouTube, Google or yt-dlp, that the films are by the Blender Foundation under CC BY, and that the download history is made up."
+        "caption": "A 47-second trailer for Snatch, filmed before 1.6.0, so it shows the window now called Classic. It has background music and soft clicks but no speech; everything it says is written on screen. It is set on a dark background with a spinning vinyl record. It opens on two lines: \"Videos you want to keep.\" and \"Stuck behind a website.\" Then come clips of the app, each with a caption below and a ring marking each click. \"Search without opening a browser\": \"spring open movie\" is typed into the Search tab, and a list of Blender Studio's open movies appears, Spring first. \"Watch it right inside Snatch\": Spring plays inside the app. \"Paste a link, see every format\": a link is pasted on the Download tab and Fetch Formats is clicked; a preview of Big Buck Bunny appears, with a table of every format and its size. \"One click to download\": Download is clicked and the progress bar starts to fill. \"Everything you saved, remembered\": the History tab lists past downloads with their dates and formats. \"Pick a look you like\": the colour theme is changed from the theme list, from purple to grey to orange. Three lines follow: \"Search, watch and download\", \"Every format and quality\" and \"Free, open source, no ads\". Then \"Windows and Linux\". The logo follows, a download arrow over a tray beside the name, with \"Find it, watch it, keep it.\" It ends on the logo with \"Free and fully open source\", \"Download it free at antsprojectshub.co.za\", and links to support the project on GitHub Sponsors, Patreon and Paybru. Small print says to download only videos you have the right to, that Snatch is not made by or affiliated with YouTube, Google or yt-dlp, that the films are by the Blender Foundation under CC BY, and that the download history is made up."
       }
     },
     {
