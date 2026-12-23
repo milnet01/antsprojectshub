@@ -28,6 +28,10 @@ learns from. Every guess is tagged, so you can see what it decided and overrule 
 **Spots money moving between your own accounts**, so a transfer from your current
 account to savings is not counted as both spending and income.
 
+**Keeps currencies apart.** Each account can have its own currency, such as US
+dollars for an offshore account. finbreak never adds two currencies together: when
+your accounts hold more than one, the dashboard shows them one currency at a time.
+
 **Spots what repeats** — subscriptions, debit orders, your salary — and suggests
 them for you to confirm, so you can see at a glance what is on autopilot.
 
@@ -77,7 +81,22 @@ Stable, with more still planned. This is finbreak's first stable release. Your
 vault, your backups and your saved import settings will keep working with every
 update in this series.
 
-**In your language.** Alongside English, finbreak now comes in Arabic, Chinese
+**Safer backups and restores**, in version 1.2.0. **If you use finbreak on Windows,
+please update.** In versions 0.1.23 to 1.1.0, about one restore in 256 put back a
+damaged vault. The backup itself was not harmed, and restoring it again works.
+
+On every system, finbreak now checks a backup before restoring it, so a damaged
+one can no longer replace your vault. A restore that breaks off part-way puts your
+old vault back. finbreak also asks before a restore deletes an older copy of your
+vault. A full disk or too little memory is now named as the problem, instead of
+looking like a damaged vault or a wrong password.
+
+The same version adds an eye button that shows your recovery code as you type it.
+Home, Recurring and Forecast open faster on a long history. PDF files built to
+freeze finbreak or use up its memory are refused. Your vault upgrades itself the
+first time 1.2.0 opens it, and version 1.1.0 may not open it after that.
+
+**In your language.** Alongside English, finbreak comes in Arabic, Chinese
 (Simplified), French, Hindi and Spanish. It opens in your computer's language
 when it has it. Change it any time in Settings and every screen switches at
 once. Arabic reads right to left. These five translations were made by AI and
@@ -85,7 +104,7 @@ are marked "machine-translated" until a native speaker has checked them. If you
 can check one, get in touch through
 [GitHub issues](https://github.com/milnet01/finbreak/issues).
 
-The same release warns you before you import the same statement file twice,
+finbreak also warns you before you import the same statement file twice,
 saying when and into which account. Each account has a Bank box, and Standard
 Bank imports check the account's bank too. The add-a-transaction form has
 hints, and large PDF statements import without freezing the window. Standard
@@ -94,8 +113,7 @@ longer removes finbreak.
 
 **Faster reports and transfers.** In an earlier release, a PDF report of one
 period is quicker to make, most of all on a vault with many years of history. The
-Transfers tab, and deleting a statement, stay fast as transfers build up. Your
-vault upgrades itself the first time the new version opens it. And locking
+Transfers tab, and deleting a statement, stay fast as transfers build up. Locking
 finbreak now also forgets the date range shown above the Transactions list.
 
 **Faster, with security updates** in an earlier release. finbreak starts on Linux in about

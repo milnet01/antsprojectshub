@@ -19,6 +19,10 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **finbreak's page covers 1.2.0: safer backups and restores, and a currency for each
+  account.** It asks Windows users to update, because some restores put back a damaged
+  vault. Four pictures are retaken on 1.2.0.
+
 - **RetroArch's page lists three more changes official RetroArch accepted in December.** One
   makes the Core Downloader name the system each core runs.
 

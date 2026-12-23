@@ -756,7 +756,7 @@
       "screenshots": [
         {
           "src": "shots/finbreak-dashboard.png",
-          "alt": "The finbreak home dashboard in dark theme, with 'Previous month' selected. A one-line summary reads \"August looked like a normal month.\" above a net of R 10,533.21, with an Alerts button and an account picker at the top right. Three donut charts break down spending by category, income (Salary, Interest) and transfers (Cheque account to Savings). Below them, panels list Spending R 21,551.79 (Rent/Mortgage R 9,500, Groceries R 3,524.50, Transport R 3,012.45 and more), Income R 32,085.00 and Transfers R 3,000.00."
+          "alt": "The finbreak home dashboard in dark theme, with 'Previous month' selected. A one-line summary reads \"November looked like a normal month.\" above a net of R 10,533.21, with an Alerts button and an account picker at the top right. Three donut charts break down spending by category, income (Salary, Interest) and transfers (Cheque account to Savings). Below them, panels list Spending R 21,551.79 (Rent/Mortgage R 9,500, Groceries R 3,524.50, Transport R 3,012.45 and more), Income R 32,085.00 and Transfers R 3,000.00."
         },
         {
           "src": "shots/finbreak-transactions.png",
@@ -776,7 +776,7 @@
         },
         {
           "src": "shots/finbreak-transfers.png",
-          "alt": "The Transfers view in dark theme. An empty 'Suggested transfers' table sits above 'Confirmed transfers', a list of monthly R 3,000 movements from the Cheque account to Savings going back to December 2025, each with a date, amount, direction and description. Pairing them stops a transfer being counted as both spending and income."
+          "alt": "The Transfers view in dark theme. An empty 'Suggested transfers' table sits above 'Confirmed transfers', a list of monthly R 3,000 movements from the Cheque account to Savings running back through 2026 from December, each with a date, amount, direction and description. Pairing them stops a transfer being counted as both spending and income."
         },
         {
           "src": "shots/finbreak-forecast.png",
