@@ -188,6 +188,14 @@ One more was merged on 6 December 2026. When there is not enough memory for a
 replay checkpoint, the replay no longer records a size for memory it does not
 have.
 
+Three more were accepted between 7 and 11 December 2026:
+
+- **The Core Downloader** now names the system each core runs, above its licence.
+  Many core names do not say which system they are for.
+- **The test for damaged replay checkpoints** now reaches the code it was written
+  to check.
+- **A video timing test** no longer fails just because the computer is busy.
+
 One more was merged on 18 December 2026. A libretro test for downloading game
 thumbnails no longer fails at random on slow or busy machines.
 
