@@ -3118,6 +3118,15 @@ const JS = `(function () {
     });
   }
 
+  // The sticky bar wraps with the window's width and the text size, and the style sheet's
+  // scroll-padding-top has to follow its height, plus a little air.
+  var topnav = document.querySelector(".topnav");
+  if (topnav && window.ResizeObserver) {
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty("--topnav-h", topnav.offsetHeight + 8 + "px");
+    }).observe(topnav, { box: "border-box" });
+  }
+
   // Tabs. Without this script the nav's links are ordinary anchors down one long page; with
   // it each link shows its own section and hides the rest. The banners sit outside every
   // section, so they show above whichever tab is open; the summary tiles sit outside too, and
@@ -3585,8 +3594,13 @@ body.admin::after { display: none; }
 /* Amber plus the word "ago" carries the meaning — never colour alone. */
 #updated.stale, #queue-state.stale { color: var(--amber); }
 
-/* Anchor jumps must clear the sticky bar. */
-.sec h2 { scroll-margin-top: 5rem; }
+/* Anchor jumps, and a link scrolled into view by the keyboard, must clear the sticky bar.
+   dashboard.js keeps --topnav-h at the bar's real height, which grows as it wraps; 5rem is for a
+   page without the script. */
+html { scroll-padding-top: var(--topnav-h, 5rem); }
+/* The bar's own controls are always in view, and with the padding in force focusing one would
+   scroll the page. */
+html:has(.topnav:focus-within) { scroll-padding-top: 0; }
 /* Tabs (dashboard.js adds .tabbed): one section shows at a time, so the last two no longer
    share a grid and each takes the full column. */
 .tabbed .cols--tail { display: block; }
