@@ -237,10 +237,17 @@ by calling `generate()` itself.
   `build.mjs` never imports it. It is the mirror
   of `src/assets/analytics.js`, the *write* half, and neither can switch the other on.
 
-`npm test` covers the stats dashboard — the port contract in
-`.claude/rules/stats-dashboard.md`, the history store and its charts
-(`test/store.test.mjs`), the Google Analytics reader's dates (`test/ga.test.mjs`), what the page and the store say
-when a read failed (`test/dashboard.test.mjs`), the desktop notices (`test/notices.test.mjs`), and the Builds tab's file and alarm judgements
-(`test/builds.test.mjs`), plus the release-file and side-release rules it shares with
-the site build (`test/releases.test.mjs`). It uses `node --test` and Python's `unittest`;
-the rest of the site build has no tests. It runs in the pre-push gate, **not in CI**.
+`npm test` runs `node --test` and Python's `unittest`, in the pre-push gate, **not in CI**. By
+what each file covers:
+
+- `dashboard`: what the page and the store say when a read failed. `run`: whole full and watch
+  runs, in a scratch copy of the repo.
+- `store`: the history database, its backups and charts. `ga`: the Google Analytics reader.
+- `builds`: the Builds tab's file and alarm judgements. `releases`: the release-file rules shared
+  with the site build.
+- `notices`: desktop notices and the retry wait. `inbox`: the session-inbox notes. `queue`: the
+  Queue tab's parsing.
+- `port` and `tray_port`: the server and the tray agree on the port, and the server's guards.
+- `weekly-post`, `scripts`, `posts`: the weekly post, the other scripts and the blog posts.
+
+Each is `test/<name>.test.mjs`, except `test/tray_port_test.py`.
