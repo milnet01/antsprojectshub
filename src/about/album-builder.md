@@ -47,6 +47,18 @@ song, your place in it and the play queue are back, waiting for you to press
 play. Shuffle, repeat, the open tab and a maximised window are remembered too.
 Press Ctrl+F to jump straight to the search box.
 
+- **Mini player.** The ⤡ button beside the volume slider shrinks the app into a
+  small window that stays above your others, with the cover, the song and the
+  play buttons. The ⤢ button brings the full window back.
+- **Playlists that fill themselves.** Choose rules, such as "Genre is Jazz" and
+  "Year is less than 1990", and the list keeps up as your library changes.
+- **Favourites and play counts.** Click the heart beside a song to mark it.
+  Favourites, Recently played and Most played are lists you get without making them.
+- **Browse by artist or album**, from the drop-down beside the search box.
+
+Hearts and counts are never written into your song files. Renaming or moving a
+single song file loses its heart and count; moving the whole music folder keeps them.
+
 It reads MP3, FLAC, Ogg, Opus, WAV, AAC, M4A, AIFF and WMA files. Five colour
 themes are built in, and it speaks eight languages: English, Afrikaans, Arabic,
 Hebrew, Spanish, French, German and Portuguese. In Arabic and Hebrew the whole
@@ -63,19 +75,25 @@ has the details.
 ## Getting it
 
 On Linux it is a single AppImage — download, make it executable, run. On Windows
-it is a zip: unpack it and double-click `AlbumBuilder.exe`. Both bundle everything
-they need, including the PDF machinery. There is no Python to install.
+it is an installer: double-click it, and Album Builder appears in the Start menu. It
+needs no administrator password. Both bundle everything they need, including the PDF
+machinery. There is no Python to install.
+
+The [releases page](https://github.com/milnet01/album-builder/releases/latest) has
+two more Windows downloads. The zip needs no installing: unpack it and double-click
+`AlbumBuilder.exe`. The MSI installs for everyone who uses the computer, and needs an
+administrator. Windows 10 or newer, 64-bit, is needed for all three.
 
 On openSUSE Tumbleweed you can install it as a normal package instead, and it
 updates with the rest of your system. Add Album Builder's
 [repository on the openSUSE Build Service](https://download.opensuse.org/repositories/home:/milnet:/album-builder/),
 then install the `album-builder` package.
 
-The Linux AppImage keeps itself up to date. Once a day it checks for a newer
-version and asks you before installing anything, and it only installs a download
-it can prove came from this project. You can also check by hand from the Help
-menu, or switch the daily check off there. The Windows download does not update
-itself yet.
+The Linux AppImage and the Windows installer's copy keep themselves up to date. Once
+a day the app checks for a newer version and asks you before installing anything, and
+it only installs a download it can prove came from this project. You can also check by
+hand from the Help menu, or switch the daily check off there. The MSI copy tells you
+about a new version and opens the download page. The zip does not update itself.
 
 Two things worth knowing. **Windows will show a SmartScreen warning** the first
 time, because the build is not signed; click *More info* → *Run anyway*. And the
@@ -98,10 +116,11 @@ language, and closing the app no longer waits on your desktop's media controls.
 Going back to an older copy of the app no longer wipes your settings, and on
 Windows the main tabs are readable again.
 
-Newest: the Linux AppImage updates itself (see Getting it).
+Newest: the mini player, playlists that fill themselves, favourites (see Just
+listening), and a Windows installer that updates itself (see Getting it).
 
-Before that: the player remembers where you were (see Just listening). Synced lyrics
-light up at the right moment more often, and lyrics are aligned one song at a
+Before that: the Linux AppImage began updating itself, and the player remembers
+where you were (see Just listening). Synced lyrics light up at the right moment more often, and lyrics are aligned one song at a
 time, so the app no longer uses huge amounts of memory. In the library, songs in
 the current album show a purple strip, and songs whose file is missing show an
 orange one. Moving, deleting or renaming things while the app is open no longer
