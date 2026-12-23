@@ -9,6 +9,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
+## 2026-12-23
+
 ### Added
 
 - **Hell's Gate has its own logo on its card and page, in place of the plain letter H.** (APHW-0023)
