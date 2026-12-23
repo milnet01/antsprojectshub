@@ -86,21 +86,31 @@ it needs version 2.35 or newer of the GNU C library, which `ldd --version`
 shows. It is Linux only for now. A Windows version is
 planned, not started.
 
-The newest version gives the page a finished look. Every win and entry is a small
+The newest version, 1.2.0, corrects some prize amounts. For Lotto and PowerBall
+draws since June 2026, a prize that varies from draw to draw could show the newest
+draw's amount; it now shows what your own draw paid. Which tickets won was always
+right. A win whose claim date has passed is no longer offered.
+
+Your last results now stay on the page after a restart, with the date they were
+checked. A check finishes much sooner, and if it fails the page says why in plain
+words. Faint and highlighted text is easier to read in the colour themes where it
+was too weak.
+
+The page has a finished look. Every win and entry is a small
 lottery slip in its game's colour, with a win's amount printed on the slip.
 Payment shows as a rubber stamp: Paid, Unpaid or Accepted. "Not checkable" has a
 dashed outline, so it can never pass for R0.00. Every section on every tab folds
 away from the ball beside its title, and stays folded next time. The warnings at
 the top and the Overview's buy reminder never fold.
 
-You can now accept a win the bank has not fully paid. Press Accept and it moves
+You can accept a win the bank has not fully paid. Press Accept and it moves
 to "Accepted by you" and stops counting as waiting; Undo moves it back. The
 bank's record and every total stay as they were. And if the lottery stops
 listing a prize, the page warns you, names the game and the prize, and says
 those wins are not losses.
 
-An earlier version opened the page on when to buy next, with every running
-ticket drawn as a lottery slip. The tray checks for new results by
+The page opens on when to buy next, with every running ticket drawn as a
+lottery slip. The tray checks for new results by
 itself at 22:00 each evening and tells you only when you have won. A Bank's record
 tab shows where the bank's payments differ from what the app worked out, and why.
 The Every entry table can be filtered by year and by whether an entry was checked.

@@ -23,6 +23,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **LottoTracker's page covers 1.2.0: corrected Lotto and PowerBall prizes, and results that stay after a restart.**
+
 - **Tinbox's page covers 2.4.0: a recycle bin, earlier versions of an entry, automatic backups and word passwords.** Its pictures are from 2.4.0, with two more. It also asks Linux users to update, because earlier versions left copied passwords on the clipboard.
 
 - **Perch's page covers 2.1.0: hotkeys work, and so does snapping from the tray on X11 desktops.**
