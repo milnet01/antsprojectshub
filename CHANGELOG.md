@@ -23,6 +23,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **Groundwork's page has new pictures from 0.6.1, with two more: what to carry over to a new install, and choosing GitHub projects to copy.**
+
 - **LottoTracker's page covers 1.2.0: corrected Lotto and PowerBall prizes, and results that stay after a restart.**
 
 - **Tinbox's page covers 2.4.0: a recycle bin, earlier versions of an entry, automatic backups and word passwords.** Its pictures are from 2.4.0, with two more. It also asks Linux users to update, because earlier versions left copied passwords on the clipboard.

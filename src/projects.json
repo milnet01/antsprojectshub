@@ -820,7 +820,7 @@
         },
         {
           "src": "shots/groundwork-6-system-setup.png",
-          "alt": "Groundwork's System setup page, headed 'That the system can recover and is protected.' Two columns of items, each with an on/off switch, what it found and a plain description: System snapshots, Firewall, Firmware updates, RAM protection, Emergency keyboard escape, Calmer wake from hibernation, A size limit on the system log, A shorter wait at the boot menu, The freeze recorder and Less eager swapping say 'already done'. Smoother spinning hard drives says 'not done'. Laptop power settings is greyed out and says 'not needed here', because this computer has no battery."
+          "alt": "Groundwork's System setup page, headed 'That the system can recover and is protected.' Two columns of items, each with an on/off switch, what it found and a plain description. System snapshots, Firewall, Firmware updates, RAM protection, Emergency keyboard escape, Hibernate instead of sleep, Calmer wake from hibernation, A size limit on the system log, The freeze recorder and Less eager swapping say 'already done'. Smoother spinning hard drives and A shorter wait at the boot menu say 'not done', each with the reason. Laptop power settings is greyed out and says 'not needed here', because this computer has no battery."
         },
         {
           "src": "shots/groundwork-5-configuration.png",
@@ -828,7 +828,7 @@
         },
         {
           "src": "shots/groundwork-3-extras.png",
-          "alt": "Groundwork's Nice to have page, headed 'Extras. Each one is its own choice.' Two columns of apps, each with an on/off switch, a status and a one-line description: Google Chrome, Brave, VLC media player, Spotify, Steam and Build tools say 'already done'; Discord and Zoom are switched on and say 'not done'; Bottles and VSCodium are not done and switched off. A scroll bar shows the list goes on."
+          "alt": "Groundwork's Nice to have page, headed 'Extras. Each one is its own choice.' Two columns of items, each with an on/off switch, a status and a short description. Google Chrome, Brave, VLC media player, Spotify, Steam, Game controllers and GameMode, Build tools and Claude Code say 'already done'. Discord, Zoom, Bottles, Virtual machines, VSCodium and Tools for Claude Code say 'not done'. Every switch is off. openSUSE Build Service tool and tree-sitter are just in view at the bottom, and a scroll bar shows the list goes on."
         },
         {
           "src": "shots/groundwork-4-ready-to-apply.png",
@@ -836,7 +836,15 @@
         },
         {
           "src": "shots/groundwork-1-checking.png",
-          "alt": "Groundwork's welcome page: 'Groundwork sets up this computer the way you want. Each page offers a level of choices, from essentials to extras. Nothing changes until you press Apply.' Menus for Language, set to English, and Colours, set to Follow the desktop, sit above three choices: Set up this computer, Carry this setup over to a new install, and Prepare a drive for installing openSUSE. The line 'Checking this computer…' shows it is looking at the machine before offering anything."
+          "alt": "Groundwork's welcome page: 'Groundwork sets up this computer the way you want. Each page offers a level of choices, from essentials to extras. Nothing changes until you press Apply.' Menus for Language, set to English, and Colours, set to Follow the desktop, sit above four choices: Set up this computer, which is chosen, Carry this setup over to a new install, Prepare a drive for installing openSUSE, and Copy your GitHub projects to this computer. Below is a switch, off, to start from a saved setup. The line 'Checked. Press Next to choose what to set up.' shows the check has finished."
+        },
+        {
+          "src": "shots/groundwork-7-carry-over.png",
+          "alt": "Groundwork's What to carry over page: 'Groundwork found these on this computer. Switch off anything you do not want on the new install.' Under 'Groundwork's items that are done' is a long list, each with its switch on, such as Media codecs, Firewall, Hibernate instead of sleep, Computer name, Google Chrome and Steam. A scroll bar shows the list goes on."
+        },
+        {
+          "src": "shots/groundwork-8-github-projects.png",
+          "alt": "Groundwork's Which projects to copy page, with invented projects. It says 'Signed in as sample-user' above Switch all on and Switch all off buttons. Six projects are listed with their sizes, two of them marked Private. Five are switched on. The sixth, kde-theme, is off, and the page says 'Forks start switched off.'"
         }
       ],
       "video": {
