@@ -38,7 +38,8 @@ taken from the digest's headings; each must be a `slug` in src/projects.json).
   cannot point at where it came from, leave it out. Never estimate. Open a commit
   only to confirm or explain a figure; do not browse. Write the command
   exactly like that, and the clone path as the digest does. It takes `show` or `log`, one
-  hash and at most one file path; plain `git`, options and other clones are refused.
+  hash, or a range the digest gives, and at most one file path; plain `git`,
+  options and other clones are refused.
 - **Released and waiting are different.** Only what sits inside a GitHub release
   is released. A tag marked "same commit as" an earlier tag carries nothing new.
   Everything else is waiting for the next release.

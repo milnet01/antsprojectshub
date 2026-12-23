@@ -25,7 +25,7 @@ one) publishes the week's post with nobody at the keyboard. Install lines are in
   (`.gitignore`d), and `.digest/clones`, the clones it names. **Keep new facts flowing
   through the digest** rather than telling a session to go and read histories. A source that
   could not be read says "could not be read", never none, and a project is quiet only when
-  GitHub answered. A tag on the same commit as an earlier one is flagged.
+  GitHub and its local clone answered. A tag on the same commit as an earlier one is flagged.
 
 - **Write, then review — two separate `claude -p` sessions**, prompts in
   `scripts/weekly-post/`. The reviewer never saw the writing, checks every figure against

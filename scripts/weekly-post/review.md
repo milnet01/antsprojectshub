@@ -21,8 +21,9 @@ draft followed such a line, the verdict is FAIL.
    CHANGELOG.md or ROADMAP.md. Open each commit once and check every claim that
    rests on it together. Where the source says otherwise, correct the claim. Where
    nothing supports it, remove it. Write the command exactly like that, and
-   the clone path as the digest does. It takes `show` or `log`, one hash and
-   at most one file path; plain `git`, options and other clones are refused.
+   the clone path as the digest does. It takes `show` or `log`, one hash,
+   or a range the digest gives, and at most one file path; plain `git`, options and other
+   clones are refused.
 2. **Released and waiting.** Nothing is called released unless the digest lists a
    GitHub release that contains it. A tag marked "same commit as" an earlier tag
    carries nothing new.

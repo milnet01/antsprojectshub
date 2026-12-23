@@ -31,5 +31,7 @@ one='([0-9a-f]{4,40}|HEAD)'
 [[ $rev =~ ^$one(\.\.$one)?$ ]] || refuse "that is not a commit hash"
 [[ $path != -* ]] || refuse "a path cannot start with -"
 
-# --no-ext-diff and --no-textconv: a clone's own settings can name a program to run on a diff.
-exec git -C "$clone" --no-pager "$verb" --no-ext-diff --no-textconv "$rev" -- ${path:+"$path"}
+# A clone's own settings can name programs to run on a diff or a signature, and a partial
+# clone fetches what it lacks. Each flag here turns one of those off.
+GIT_NO_LAZY_FETCH=1 exec git -C "$clone" --no-pager "$verb" \
+  --no-ext-diff --no-textconv --no-show-signature "$rev" -- ${path:+"$path"}

@@ -46,6 +46,9 @@ async function run(cmd, args) {
 const git = (dir, ...args) => run("git", ["-C", dir, ...args]);
 const gh = (...args) => run("gh", args);
 
+/** A path as it has to be typed in a shell command: quoted only when it needs it. */
+const shellWord = (s) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`);
+
 function clip(text, max, where) {
   if (text.length <= max) return text;
   const cut = text.slice(0, text.lastIndexOf("\n", max) + 1);
@@ -177,8 +180,10 @@ async function gather(project, dir, since) {
 }
 
 const active = (r) => r.localCount > 0 || r.remoteCommits > 0 || r.releases?.length > 0;
-// Quiet has to be known, not assumed: a clone that stood still says nothing about GitHub.
-const readable = (r) => r.releases !== null && r.remoteCommits !== null;
+// Quiet has to be known, not assumed: GitHub and the local clone, if there is one, must both
+// have answered.
+const readable = (r) => r.releases !== null && r.remoteCommits !== null &&
+  (!r.dir || r.localCount !== null);
 const unknown = "could not be read";
 
 function render(r) {
@@ -206,7 +211,7 @@ function render(r) {
   section("CHANGELOG.md gained", r.changelog, CAP.changelog, `${r.dir}/CHANGELOG.md`);
   section("ROADMAP.md lines marked done", r.roadmap, CAP.roadmap, `${r.dir}/ROADMAP.md`);
   section("Commits (hash, date, subject; body lines carrying a figure)", r.commits, CAP.commits,
-    `${CLONE_GIT} ${r.dir} log ${r.range}`);
+    `${shellWord(CLONE_GIT)} ${shellWord(r.dir)} log ${r.range}`);
   return out.join("\n");
 }
 
@@ -237,11 +242,11 @@ const text = [
   "",
   "Gathered by scripts/week-digest.mjs from git and GitHub. Every figure is copied from",
   "its source; check one with",
-  `\`${CLONE_GIT} <clone> show <hash>\`.`,
+  `\`${shellWord(CLONE_GIT)} <clone> show <hash>\`.`,
   "\"could not be read\" means unknown, never none.",
   "",
   `- Quiet (no commits, no releases, checked): ${names(quiet)}`,
-  `- Could not be read (GitHub did not answer): ${names(unread)}`,
+  `- Could not be read (GitHub or the local clone did not answer): ${names(unread)}`,
   `- No repository to read (unpublished): ${names(unpublished)}`,
   "",
   "## This site's own commits in the window",

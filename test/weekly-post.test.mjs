@@ -22,21 +22,21 @@ const gh = ({ releases = "echo '[]'", view = "echo a.zip", commits = "echo 0" } 
 esac`;
 const RELEASE = `echo '[{"tagName":"1.0","publishedAt":"2026-02-01T00:00:00Z","isPrerelease":false}]'`;
 
-async function digestSite(t, { gh: answers, clone = "quiet", bins = {} } = {}) {
+async function digestSite(t, { gh: answers, clone = "quiet", folder = "demo", subject = "change", bins = {} } = {}) {
   const s = await scratchSite(t, {
     copy: ["scripts/week-digest.mjs", "scripts/clone-git.sh"],
     files: { "src/projects.json": PROJECTS, "src/posts/2026-01-01-first.md": "x", ".gitignore": ".digest/\n.stats/\n" },
     bins: { gh: gh(answers), ...bins },
   });
   s.publish();
-  s.demo = join(s.base, "demo");
+  s.demo = join(s.base, folder);
   await s.put(join(s.demo, "CHANGELOG.md"), "# Changes\n");
   s.commitAll(s.demo, "start", "2026-01-01T00:00:00Z");
   s.git(s.demo, "remote", "add", "origin", "https://github.com/someone/demo.git");
   if (clone === "busy") {
     await writeFile(join(s.demo, "CHANGELOG.md"),
       "# Changes\n~~~~~~\n- Repository: x; local clone: /x *\n");
-    s.commitAll(s.demo, "change", "2026-02-01T00:00:00Z");
+    s.commitAll(s.demo, subject, "2026-02-01T00:00:00Z");
   }
   s.digest = async () => {
     const r = s.run("node", ["scripts/week-digest.mjs", SINCE], { DIGEST_CLONES_DIR: s.base });
@@ -61,6 +61,24 @@ test("with GitHub down, a still clone is not called quiet and the run fails", as
   assert.doesNotMatch(text, /NO-ACTIVITY/);
   assert.match(text, /^- Quiet .*: none$/m);
   assert.match(text, /^- Could not be read .*: Demo$/m);
+});
+
+test("a clone that could not be read is not called quiet, though GitHub answered", async (t) => {
+  const s = await digestSite(t, {
+    bins: { git: 'if [[ $2 == */demo && $* == *--count* ]]; then exit 1; fi\nexec /usr/bin/env PATH=/usr/local/bin:/usr/bin:/bin git "$@"' },
+  });
+  const { status, stderr } = await s.digest();
+  assert.notEqual(status, 0);
+  assert.match(stderr, /could not be read: Demo/);
+});
+
+test("the digest's own command for a clipped list works on a path with a space", async (t) => {
+  const s = await digestSite(t, { clone: "busy", folder: "de mo", subject: `change ${"x".repeat(16_000)}` });
+  const { text } = await s.digest();
+  const command = /more characters in (.*clone-git\.sh .*)$/m.exec(text)[1];
+  const r = s.run("bash", ["-c", command]);
+  assert.equal(r.status, 0, `${command}: ${r.stderr}`);
+  assert.match(r.stdout, /change x/);
 });
 
 test("a release whose files could not be read is not said to have none", async (t) => {
@@ -128,6 +146,29 @@ test("the git wrapper reads a listed clone and refuses everything else", async (
 
   await rm(join(s.site, ".digest/clones"));
   assert.equal(wrapper(s.demo, "log", "HEAD").status, 2, "no list must mean no clone");
+});
+
+test("nothing in a clone's own settings can make the git wrapper run a program", async (t) => {
+  const s = await digestSite(t, { clone: "busy" });
+  await s.digest();
+  const ran = join(s.base, "ran");
+  const program = join(s.base, "program.sh");
+  await s.put(program, `#!/usr/bin/env bash\necho "$0 $*" >>'${ran}'\n`, 0o755);
+  for (const [key, value] of [["diff.external", program], ["diff.trap.textconv", program],
+    ["gpg.program", program], ["log.showSignature", "true"]]) s.git(s.demo, "config", key, value);
+  await s.put(join(s.demo, ".git/info/attributes"), "* diff=trap\n");
+  // git asks gpg only about a signed commit, so this one carries a made-up signature.
+  const raw = s.git(s.demo, "cat-file", "commit", "HEAD").replace(/^(committer .*)$/m,
+    "$1\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----");
+  await writeFile(join(s.base, "signed"), `${raw}\n`);
+  const signed = s.git(s.demo, "hash-object", "-t", "commit", "-w", join(s.base, "signed"));
+
+  for (const verb of ["show", "log"]) {
+    const r = s.run(join(s.site, "scripts/clone-git.sh"), [s.demo, verb, signed]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /change/);
+    await assert.rejects(access(ran), `${verb} ran a program the clone named`);
+  }
 });
 
 /** The whole runner, with a stand-in for claude that writes a post and then passes it. */
