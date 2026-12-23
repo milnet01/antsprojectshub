@@ -30,7 +30,7 @@ MAME Curator does that sorting for you, then lets you argue with its choices.
   lists it sorts games with, previews the games they would add or remove before
   anything changes.
 - **Saves a curation as a named session** — a year range plus preferred genres,
-  publishers and developers — so `80s shooters` and `co-op only` are two clicks
+  publishers and developers — so `80s shooters` and `Capcom only` are two clicks
   apart rather than a rebuild.
 - **Copies the winners out**, along with any BIOS files they need, to a separate
   folder. Your source set is never touched, and replaced files go to a recycle
