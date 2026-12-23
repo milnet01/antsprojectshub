@@ -7,7 +7,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, readFile, readdir, mkdir, rm, open, stat } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, readdir, mkdir, rm, open, stat, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -291,10 +291,13 @@ test("backups rotate", async (t) => {
   // A backup cut short leaves its part file, which is never counted as a backup and is
   // cleared by the next one.
   const tomorrow = now + DAY;
-  await writeFile(join(bdir, "stats.part"), "half a database");
+  // A young part file may belong to a run that is still writing it, so only an old one goes.
+  const twoHoursAgo = new Date(Date.now() - 2 * 3600_000);
+  for (const name of ["stats.part", "stats.111.part", "stats.222.part"]) await writeFile(join(bdir, name), "half a database");
+  for (const name of ["stats.part", "stats.111.part"]) await utimes(join(bdir, name), twoHoursAgo, twoHoursAgo);
   await backup(live, tomorrow);
   const after = (await readdir(bdir)).sort();
-  assert.equal(after.length, 14);
-  assert.equal(after.at(-1), "stats-2026-10-22.db");
-  assert.ok(!after.includes("stats.part"));
+  assert.deepEqual(after.filter((f) => f.endsWith(".part")), ["stats.222.part"]);
+  assert.equal(after.length, 15);
+  assert.ok(after.includes("stats-2026-10-22.db"));
 });

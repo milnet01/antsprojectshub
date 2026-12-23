@@ -152,7 +152,8 @@ Nothing else is ever deleted.
   copied in, in one transaction, and the key is set. `history.json` is left
   in place, unchanged, as a backup.
 - **Backup:** after a successful write, if no backup exists for today (UTC),
-  `VACUUM INTO .stats/backup/stats.part`, then a rename to
+  `VACUUM INTO .stats/backup/stats.<process id>.part` (a part file over an
+  hour old is deleted first), then a rename to
   `stats-<YYYY-MM-DD>.db`, so a copy cut short is never taken for a backup.
   Then the newest 14 backups are kept and older ones deleted. A failed
   `VACUUM INTO` deletes no backup, and the run, already saved, carries on with
