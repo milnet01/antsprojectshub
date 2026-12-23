@@ -9,8 +9,9 @@
 #   scripts/weekly-post.sh --dry-run   # gather the digest and stop; no AI, no tokens
 #
 # It stops, and says why on the desktop, at the first thing that is not right: a dirty
-# tree, no GitHub login, a review that does not pass, a build that fails. A stopped run
-# leaves the draft in src/posts/ uncommitted, so nothing unchecked is ever published.
+# tree, a branch other than main, no GitHub login, a review that does not pass, a build that
+# fails. A stopped run leaves the draft in src/posts/ uncommitted, so nothing unchecked is
+# ever published.
 #
 # WEEKLY_POST_MODEL (default opus) and WEEKLY_POST_BUDGET_USD (default 15, per session)
 # override the model and the spending cap.
@@ -33,7 +34,7 @@ say() { echo "weekly-post: $1"; }
 # private dashboard shows, so a stopped run is not only a desktop notification that is
 # easy to miss. .stats/ is gitignored, so writing there never dirties the tree. A dry
 # run is a test and records nothing; a run that dies without saying why (set -e) is
-# caught by the EXIT trap and recorded as stopped.
+# caught by the EXIT trap, recorded as stopped and announced like any other stop.
 recording=0
 recorded=0
 record() {
@@ -62,9 +63,20 @@ mkdir -p .digest
 exec 9>.digest/.lock
 flock -n 9 || stop "another run is already in progress"
 [[ $mode == --dry-run ]] || recording=1
-trap 'rc=$?; record stopped "the script ended unexpectedly (exit $rc)"' EXIT
+ended() {
+  local rc=$? why
+  # Every planned ending has recorded itself by now, and a dry run records nothing.
+  (( recording && !recorded )) || return 0
+  why="the script ended unexpectedly (exit $rc)"
+  record stopped "$why"
+  notify-send -a "Ants Projects Hub" "Weekly post stopped" "$why" 2>/dev/null || true
+}
+trap ended EXIT
 
 if [[ $mode != --dry-run ]]; then
+  # The push at the end sends main, so a post committed to another branch would be reported
+  # as published and never leave this machine.
+  [[ $(git branch --show-current) == main ]] || stop "the site folder is not on the main branch"
   [[ -z $(git status --porcelain) ]] ||
     stop "the site folder has uncommitted changes, which a new post could get mixed up with"
   # A post published by hand earlier in the week covers it; don't follow it with a
@@ -101,6 +113,10 @@ if [[ $mode == --dry-run ]]; then
   exit 0
 fi
 
+# The one git command both sessions may run. The full path, so that a file of the same name
+# inside a clone can never stand in for it.
+clone_git=$PWD/scripts/clone-git.sh
+
 post=""
 fill() {
   local t
@@ -108,26 +124,22 @@ fill() {
   t=${t//\{\{DIGEST\}\}/$digest}
   t=${t//\{\{TODAY\}\}/$today}
   t=${t//\{\{POST\}\}/$post}
+  t=${t//\{\{GIT\}\}/$clone_git}
   printf '%s\n' "$t"
 }
 
-# One git rule per clone the digest names, with the path spelled out. A wildcard in front
-# of the subcommand would also approve options such as -c, which can run any command.
-git_rules=()
-while read -r clone; do
-  git_rules+=("Bash(git -C $clone log *)" "Bash(git -C $clone show *)")
-done < <(sed -n 's|^- Repository: .*; local clone: \(/.*\)$|\1|p' "$digest")
-
-# Both sessions skip the user-level settings — plugins, hooks and the general allowlist —
-# so the only tools they hold are the ones named here: read anything, edit only posts
-# (an Edit rule covers Write too), and git log / git show on those clones. dontAsk refuses
-# everything else rather than waiting for a person who is not there. The prompt goes in on
-# stdin because --allowedTools takes a list and would swallow it.
+# Both sessions skip the user-level settings (plugins, hooks and the general allowlist) and
+# this folder's settings.local.json, where every "always allow" answer collects. So the only
+# tools they hold are the ones named here: read anything, edit only posts (an Edit rule
+# covers Write too), and clone-git.sh, which reads commits in the clones the digest names.
+# Plain git is not allowed: its log and show can write files. dontAsk refuses everything
+# else rather than waiting for a person who is not there. The prompt goes in on stdin
+# because --allowedTools takes a list and would swallow it.
 claude_run() {
   timeout 60m claude --print --no-session-persistence --model "$model" \
-    --max-budget-usd "$budget" --setting-sources project,local --permission-mode dontAsk \
+    --max-budget-usd "$budget" --setting-sources project --permission-mode dontAsk \
     --add-dir "$(dirname "$PWD")" \
-    --allowedTools Read Glob Grep "Edit(./src/posts/**)" "${git_rules[@]}"
+    --allowedTools Read Glob Grep "Edit(./src/posts/**)" "Bash($clone_git *)"
 }
 
 say "writing the post"
@@ -155,13 +167,18 @@ if [[ $mode == --no-push ]]; then
   skip "--no-push: $post is reviewed and builds, and is not committed"
 fi
 
+# The build takes a while, long enough for someone to change this folder meanwhile.
+[[ $(git status --porcelain --untracked-files=all) == "?? $post" ]] ||
+  stop "the site folder changed during the build; nothing was published. The draft is $post"
+
 # The site ships by pushing, so dated changelog sections stand in for versions.
 # This is the cadence that closes one: whatever accrued under [Unreleased] since
 # the last post is dated now, in the same commit as the post that describes it.
 closed=$(node scripts/close-changelog.mjs) || stop "closing the changelog section failed"
 say "${closed#close-changelog: }"
 git add -- "$post" CHANGELOG.md
-git commit -q -F - <<EOF
+# The two paths again, so that anything else already staged stays out of the commit.
+git commit -q -F - -- "$post" CHANGELOG.md <<EOF
 content: this week's post
 
 Written by scripts/weekly-post.sh from $digest, then checked against its

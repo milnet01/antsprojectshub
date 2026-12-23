@@ -16,8 +16,7 @@
 
 [Unit]
 Description=Ants Projects Hub weekly blog post
-After=network-online.target
-Wants=network-online.target
+# No network-online.target here: a user unit cannot wait for it. The script waits itself.
 
 [Service]
 Type=oneshot
