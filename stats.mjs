@@ -2902,7 +2902,8 @@ const JS = `(function () {
     days.slice(0, 7).forEach(function (d, i) {
       var row = body.insertRow();
       var name = make("th", (i ? "" : "Today, ") +
-        new Date(d.day + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }));
+        new Date(d.day + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) +
+        (d.day === "2026-12-23" ? " (counted from 10:37)" : "")); // the day quiet-machine began counting
       name.scope = "row";
       row.appendChild(name);
       row.appendChild(make("td", d.count.toLocaleString("en-GB"), "n"));
