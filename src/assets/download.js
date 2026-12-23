@@ -18,6 +18,9 @@
   // asking for the desktop site reports itself as a Mac; its touch screen gives it away.
   if (/Android|iPhone|iPad|iPod/i.test(ua)) return;
   if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return;
+  // An Android tablet asking for the desktop site reports Linux. A touch screen with no mouse or touchpad at all tells it
+  // apart from a Linux laptop that also has a touch screen.
+  if (/Linux/.test(ua) && navigator.maxTouchPoints > 0 && !window.matchMedia("(any-pointer: fine)").matches) return;
   var os = /Windows/.test(ua) ? "win"
     : /Macintosh|Mac OS X/.test(ua) ? "mac"
     : /Linux|X11/.test(ua) && !/CrOS/.test(ua) ? "linux"

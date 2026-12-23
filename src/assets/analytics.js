@@ -72,14 +72,32 @@
   // near the top of the page instead of hunting for it at the end.
   var bar = null;
   var granted = false;
+  var footerButton = null;
+  var reopened = false; // from the footer button, which then gets the focus back
+
+  // The bar's height, for the style sheet: the room kept under the page and under a focused
+  // link. Measured, because the buttons wrap differently at every width and text size.
+  var root = document.documentElement;
+  var sizer = window.ResizeObserver
+    ? new ResizeObserver(function () {
+        if (bar) root.style.setProperty("--consent-h", bar.offsetHeight + "px");
+      })
+    : null;
+
+  function hideBar() {
+    if (!bar) return;
+    if (sizer) sizer.disconnect();
+    root.style.removeProperty("--consent-h");
+    bar.remove();
+    bar = null;
+    document.body.classList.remove("has-consent");
+    if (reopened && footerButton) footerButton.focus();
+    reopened = false;
+  }
 
   function close(choice) {
     remember(choice);
-    if (bar) {
-      bar.remove();
-      bar = null;
-      document.body.classList.remove("has-consent");
-    }
+    hideBar();
     // GA cannot be unloaded once its script is in, so a visitor who accepted and then
     // declines from "Cookie settings" is switched off with Google's own per-ID opt-out
     // flag, which gtag checks before every hit. Accepting again clears it.
@@ -100,7 +118,11 @@
   }
 
   function showBar(focus) {
-    if (bar) return;
+    if (focus) reopened = true;
+    if (bar) {
+      if (focus) bar.focus();
+      return;
+    }
     bar = document.createElement("section");
     bar.className = "consent";
     bar.setAttribute("role", "region");
@@ -136,6 +158,7 @@
     // cannot be scrolled to. The class adds matching bottom padding for as long as the
     // bar is up.
     document.body.classList.add("has-consent");
+    if (sizer) sizer.observe(bar);
 
     // Only steal focus when the visitor asked for the bar back. On first load it
     // appears unbidden, and yanking the cursor out of the page is hostile.
@@ -155,7 +178,17 @@
       showBar(true);
     });
     foot.append(document.createTextNode(" · "), b);
+    footerButton = b;
   }
+
+  // A choice made in another tab holds here too. An Accept there does not load Google in this
+  // tab until its next page; a Decline stops this tab at once.
+  window.addEventListener("storage", function (e) {
+    if (e.key !== KEY || (e.newValue !== "granted" && e.newValue !== "denied")) return;
+    granted = loaded && e.newValue === "granted";
+    window["ga-disable-" + ID] = !granted;
+    hideBar();
+  });
 
   // ---- Download clicks -----------------------------------------------------
   // The build marks each download button with data-dl-project / data-dl-platform. A

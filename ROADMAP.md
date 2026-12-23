@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: APHW=31 -->
+<!-- ants-roadmap-id-high-water: APHW=33 -->
 # Ants Projects Hub — Roadmap
 
 > **What this is:** the planned work for
@@ -653,6 +653,42 @@ stays in its phase block.
   Source: user-request-2026-12-23.
   Priority: 2.
   Lanes: projects.json, assets/video.
+
+- 🚧 [APHW-0032] **Fix what the 23 December code and test reviews found.**
+  The code review gave 124 findings and the test review 11. Each code
+  finding was checked again before any fix; the test findings were
+  re-read by the run that reported them.
+  Dismissed: local-CI.sh:148 (the push hook uses its own checkout) and
+  build.mjs:393 (the trade-off is stated in the comment above it).
+  **Layman:** Repair the problems found in a full check of the site, the private dashboard and the weekly post.
+  Kind: review-fix.
+  Source: review-code-2026-12-23.
+  Priority: 1 — two of them are security faults and several break the accessibility rule.
+  Lanes: build.mjs, style.css, stats.mjs, serve.mjs, weekly-post.
+
+- 📋 [APHW-0033] **Answer the questions the 23 December code review left for the owner.**
+  Waiting-on: user (each answer recommended first, 2026-12-23)
+  1. Stop the moving background and title after five seconds?
+     Recommended: yes. The web accessibility rule (WCAG 2.2.2) asks for it.
+  2. Turn off "Outbound clicks" and "File downloads" under Enhanced
+     measurement in Google Analytics? Recommended: yes. If they are on,
+     the privacy page's line about download clicks is untrue.
+  3. Limit what the weekly post's sessions may read to the project
+     folders? Recommended: yes. They may read any file today.
+  4. Stop the weekly post when other unpushed commits are waiting?
+     Recommended: yes. They would be published with it, unwatched.
+  5. Leave unpushed work out of the weekly post? Recommended: yes.
+  6. Ask for a checked claim per project section, not only one?
+     Recommended: yes.
+  7. Give the dashboard's single-key shortcuts an off switch?
+     Recommended: yes. Accessibility rule WCAG 2.1.4 asks for one.
+  8. Say on the privacy page that a release note may show a picture from
+     another website? Recommended: yes. None does today.
+  **Layman:** Choices about how the site looks and how the weekly post works that only the owner can make.
+  Kind: review-fix.
+  Source: review-code-2026-12-23.
+  Priority: 2.
+  Lanes: style.css, weekly-post, stats.mjs, privacy.
 
 ## How to add an item
 

@@ -2,6 +2,8 @@
 paths:
   - "build.mjs"
   - "lib/about.mjs"
+  - "lib/posts.mjs"
+  - "lib/html.mjs"
   - "lib/templates.mjs"
   - "lib/github.mjs"
   - "src/assets/*.js"
@@ -46,16 +48,22 @@ offline, the build still succeeds — each project falls back to static metadata
   not `soon`) it fetches the release history from the GitHub API, renders the notes to HTML,
   and writes the project page plus a full on-site changelog. It also emits the landing page,
   `404.html`, `CNAME`, `robots.txt` and `sitemap.xml`. Owns page assembly. It reads
-  `src/projects.json` itself, makes its GitHub requests through `lib/github.mjs`'s `ghJson`,
-  and gets About pages from `lib/about.mjs`.
+  `src/projects.json` itself, makes its GitHub requests through `lib/github.mjs`,
+  and gets About pages from `lib/about.mjs` and posts from `lib/posts.mjs`. Before it wipes
+  `dist/` it checks `projects.json` (`assertProjects()`): an unknown category, a bad
+  `homepage` or `assetMatch`, or a screenshot or video without its text stops the build.
 
 - **`lib/about.mjs`** — reads and renders `src/about/*.md`. Data access and parsing only.
   Its sanitiser allowlist is deliberately NOT `build.mjs`'s.
 
+- **`lib/posts.mjs`** — reads and renders `src/posts/*.md`, and cuts the home page's excerpt.
+  `lib/html.mjs` holds the block splitter it shares with `build.mjs`.
+
 - **`lib/templates.mjs`** — pure presentation: the `basePage()` HTML document shell, the
   `esc()` escaper, and `ORIGIN`. No data access or fetching here — keep that boundary.
 
-- **`lib/github.mjs`** — shared GitHub I/O (`ghRequest`/`ghJson`) and the release-asset → OS
+- **`lib/github.mjs`** — shared GitHub I/O (`ghRequest`, `ghJson`, `ghPages` for a list of any
+  length, `ghRaw` for a file) and the release-asset → OS
   matcher (`ASSET_PAT`, `assetPlatform`, `pickAsset`, `pickLatestRelease`). Imported by both
   `build.mjs` and `stats.mjs`. Change the matcher here, nowhere else.
 
@@ -77,18 +85,22 @@ offline, the build still succeeds — each project falls back to static metadata
 
 - **Release-note HTML is untrusted**. It is rendered
   with `marked` then run through `sanitize-html` with a tight allowlist (`sanitizeOptions`).
-  Links get `rel="noopener noreferrer nofollow"` + `target="_blank"`; relative URLs are
+  Links get `rel="noopener noreferrer nofollow"` + `target="_blank"` (an in-page `#` link gets
+  no `target`), and both must stay on the allowlist, which filters after the transform; relative URLs are
   absolutized against the source repo. Do not loosen the allowlist or skip sanitisation.
 
 - **A release with no notes falls back to the repo's `CHANGELOG.md`.** Sections are matched
   by version (`v1.4.5` ↔ `## [1.4.5]`), `[Unreleased]` is skipped, and a project that keeps
   a changelog but has cut no release still gets a history. Where neither exists the page
-  says so plainly rather than hiding the version.
+  says so plainly rather than hiding the version. A changelog that could not be read is a
+  warning in the build and different words on the page, never "without written notes".
 
 - **`marked` and `sanitize-html` are build-time only** — never ship them to visitors. The
   output is static HTML/CSS plus the hand-written progressive-enhancement scripts.
   The lightbox works fully without `lightbox.js` (✕, click-outside, Back) — keep it that
-  way; it is loaded via `basePage({ lightbox: true })`. `dates.js` never touches the
+  way. The script adds the keys and swipes, and moves the keyboard focus into the open panel,
+  switches the page behind it off with `inert`, and returns the focus on close. The panels are
+  passed as `basePage({ lightbox: panels })`, which puts them outside `<main>` and loads the script. `dates.js` never touches the
   `datetime` attribute and acts only on `<time data-localise>`; it is loaded via `basePage({ dates: true })`.
   `download.js` finds the download buttons for the visitor's own system by the
   `data-dl-platform` the build writes on each, labels them and moves them to the front. The
@@ -127,18 +139,19 @@ offline, the build still succeeds — each project falls back to static metadata
 
 - **`/privacy/` and `analytics.js` are one fact written twice, and the build enforces it.**
   `assertAnalyticsContract()` in `build.mjs` fails the build if ad personalisation is
-  switched back on or if the script fetches a host the CSP does not allow. **Adding a claim
+  switched back on, if Google could load without an Accept, or if the script fetches a host the CSP does not allow. **Adding a claim
   to the privacy page means adding its guard to `ANALYTICS_CLAIMS` in the same edit.**
 
 - **Security headers ship via `<meta>`**: a strict CSP
-  with no inline scripts or styles, `referrer: no-referrer`, `nosniff`. The self-hosted
+  with no inline scripts or styles, `referrer: no-referrer`. `nosniff` works only as a real header, which GitHub Pages
+  cannot set, so it is not claimed. The self-hosted
   scripts are allowed by `script-src 'self'` and demo videos by `media-src 'self'`;
   **inline** `<script>`/`<style>` still break the CSP — never introduce them. Only the
   JSON-LD block (`ldScript()` in `lib/templates.mjs`) may be inline: it is data, never
   executed, so the CSP does not apply to it. The only
   third-party origins named in the policy are `googletagmanager.com` in `script-src`, plus
   Google Analytics' collector in `connect-src`. `img-src` allows **any** https host, because
-  README images are rewritten to absolute URLs on whatever host the README uses; narrowing
+  images in release notes are rewritten to absolute URLs on whatever host the note uses; narrowing
   it breaks them.
 
 - **Download links** point at matched release assets per OS (`ASSET_PAT`/`pickAsset`,

@@ -25,10 +25,13 @@ import {
   setAnalyticsId,
 } from "./lib/templates.mjs";
 import { loadPosts, excerpt } from "./lib/posts.mjs";
+import { textLength, topLevelBlocks } from "./lib/html.mjs";
 import { loadAbout, loadPolicies } from "./lib/about.mjs";
 import {
   ghJson,
+  ghPages,
   ghRaw,
+  ghRequest,
   assetPlatform,
   pickAsset,
   pickLatestRelease,
@@ -151,7 +154,7 @@ function renderCard(p, release) {
   const version = release && release.version
     ? `<span class="card__version">${esc(release.version)}</span>`
     : "";
-  return `<a class="card ${p.status === "soon" ? "card--soon" : ""}" href="/p/${esc(
+  return `<a class="card" href="/p/${esc(
     p.slug
   )}.html">
       ${cardCover(p)}
@@ -215,8 +218,10 @@ const ALLOWED_TAGS = [
   "summary", "span", "div", "kbd", "sub", "sup",
 ];
 const ALLOWED_ATTR = {
-  a: ["href", "title"],
-  img: ["src", "alt", "title", "width", "height"],
+  // rel, target and loading are set by the transform below, over whatever the author wrote.
+  // They are listed because the sanitiser filters attributes AFTER transforming.
+  a: ["href", "title", "rel", "target"],
+  img: ["src", "alt", "title", "width", "height", "loading"],
   "*": ["align"],
 };
 
@@ -241,7 +246,8 @@ function sanitizeOptions({ rawBase, blobBase } = {}) {
       a: (tag, attribs) => {
         if (attribs.href) attribs.href = absolutize(attribs.href, blobBase);
         attribs.rel = "noopener noreferrer nofollow";
-        attribs.target = "_blank";
+        if (/^#/.test(attribs.href || "")) delete attribs.target; // stays on this page
+        else attribs.target = "_blank";
         return { tagName: "a", attribs };
       },
       img: (tag, attribs) => {
@@ -262,10 +268,14 @@ function sanitizeOptions({ rawBase, blobBase } = {}) {
 // Keep-a-Changelog shape: `## [1.4.5] - 2026-08-19`, running until the next `## `. The
 // [Unreleased] section is skipped — it describes work that has not shipped, and putting
 // it on a public page beside shipped versions reads as a release that exists.
+//
+// Returns { sections, unread }. `unread` is the reason the file could not be read, and is
+// empty when it was read or the repo has none: "no notes" may only be said of the latter.
 async function fetchChangelogSections(repo, notesBase) {
   const out = new Map();
-  const data = await ghJson(`/repos/${repo}/contents/CHANGELOG.md`).catch(() => null);
-  if (!data) return out;
+  const res = await ghRequest(`/repos/${repo}/contents/CHANGELOG.md`);
+  if (!res.ok) return { sections: out, unread: res.status === 404 ? "" : failure(res) };
+  const data = res.data;
   let text = "";
   if (data.content) {
     try {
@@ -280,17 +290,26 @@ async function fetchChangelogSections(repo, notesBase) {
   // nothing and its on-site history was empty. `ghRaw` has no size cap; it costs a
   // second request only for a file that big, which is one repo here.
   if (!text.trim() && (data.encoding === "none" || data.size > 1_000_000)) {
-    text = (await ghRaw(repo, "CHANGELOG.md")) || "";
+    const raw = await ghRaw(repo, "CHANGELOG.md");
+    if (raw === null) return { sections: out, unread: "the file is over 1 MB and its raw copy could not be read" };
+    text = raw;
   }
-  if (!text.trim()) return out;
-  // Split on level-2 headings, keeping each heading with the body that follows it.
-  const parts = text.split(/^##[ \t]+/m).slice(1);
-  for (const part of parts) {
-    const nl = part.indexOf("\n");
-    const heading = (nl < 0 ? part : part.slice(0, nl)).trim();
-    const body = nl < 0 ? "" : part.slice(nl + 1);
-    // `[1.4.5] - 2026-08-19`, `1.4.5 - 2026-08-19`, or a bare version.
-    const m = /^\[?v?([0-9][^\]\s]*)\]?(?:\s*[-–—]\s*(\d{4}-\d{2}-\d{2}))?/.exec(heading);
+  // Split on level-2 headings, keeping each heading with the body that follows it. The
+  // Markdown parser finds them, so a "## " line inside a code block is not one. Link
+  // definitions usually sit at the foot of the file, so every section gets them all.
+  const tokens = marked.lexer(text);
+  const defs = tokens.filter((t) => t.type === "def").map((t) => t.raw.trim()).join("\n");
+  const parts = [];
+  for (const t of tokens) {
+    // "##" only: text underlined with "---" is a level-2 heading too, and ends nothing.
+    if (t.type === "heading" && t.raw.startsWith("## ")) parts.push({ heading: t.text, body: "" });
+    else if (t.type !== "def" && parts.length) parts.at(-1).body += t.raw;
+  }
+  for (const { heading, body: own } of parts) {
+    const body = own.trim() && defs ? `${own.trimEnd()}\n\n${defs}` : own;
+    // `[1.4.5] - 2026-08-19`, `[1.4.5](url) - 2026-08-19`, `1.4.5 (2026-08-19)`, or a bare
+    // version. The dot is required, or "3 things to know" would be version 3.
+    const m = /^\[?v?(\d+\.\d[^\]\s]*)\]?(?:\([^)]*\))?(?:\s*[-–—]?\s*\(?(\d{4}-\d{2}-\d{2})\)?)?/.exec(heading);
     if (!m) continue; // [Unreleased] and any prose heading fall out here
     if (!body.trim()) continue;
     out.set(normalizeVersion(m[1]), {
@@ -298,8 +317,11 @@ async function fetchChangelogSections(repo, notesBase) {
       html: demoteHeadings(sanitizeHtml(marked.parse(body.trim(), { gfm: true }), sanitizeOptions(notesBase))),
     });
   }
-  return out;
+  return { sections: out, unread: "" };
 }
+
+// Why a GitHub request gave nothing, for a build warning.
+const failure = (res) => res.error || (res.status ? `HTTP ${res.status}` : "no answer");
 
 // A release tag and a changelog heading spell the same version differently often enough
 // to matter — `v1.4.5` against `1.4.5` is the common pair — so both go through this
@@ -330,16 +352,17 @@ async function fetchReleases(repo, assetMatch = null) {
   // endpoint (newest first, pre-releases included) lets us fall back to a prerelease
   // only for projects that have *only ever* shipped prereleases, so they still get a
   // download rather than none. Skip drafts entirely — they're visible only to push-
-  // access tokens, never to the public. per_page=100 (not 10) so the tally and the
-  // changelog see every release, not just the most recent handful.
-  const [list, sections] = await Promise.all([
-    ghJson(`/repos/${repo}/releases?per_page=100`),
+  // access tokens, never to the public. Every page is read, so the
+  // tally and the changelog see every release and not only the newest hundred.
+  const [listRes, { sections, unread }] = await Promise.all([
+    ghPages(`/repos/${repo}/releases`),
     fetchChangelogSections(repo, notesBase),
   ]);
-  const nonDraft = appReleases(list);
-  // ghJson answers null for a failed request, never []. Without this flag a project
-  // GitHub could not be asked about reads exactly like one that has cut no release.
-  const listFailed = !Array.isArray(list);
+  const nonDraft = appReleases(listRes.data);
+  // Why the list could not be read, or "". Without it a project GitHub could not be asked
+  // about reads exactly like one that has cut no release.
+  const listFailed = listRes.ok ? "" : failure(listRes);
+  if (unread) console.warn(`! ${repo}: CHANGELOG.md could not be read (${unread}) — versions it covers show without notes`);
 
   // GitHub appends "**Full Changelog**: <compare URL>" to notes generated from its own
   // Releases UI — 52 of them across this site's projects, each rendering as a bare URL
@@ -417,11 +440,13 @@ async function fetchReleases(repo, assetMatch = null) {
       prerelease: Boolean(r.prerelease),
       dateISO: r.published_at ? r.published_at.slice(0, 10) : "",
       notesHtml: notesFor(r.tag_name, r.body),
+      notesUnread: Boolean(unread),
     });
   }
   for (const [version, sec] of sections) {
     if (seen.has(version)) continue;
-    history.push({ version, title: "", prerelease: false, dateISO: sec.dateISO, notesHtml: sec.html });
+    const prerelease = /-(?:alpha|beta|pre|rc)/i.test(version);
+    history.push({ version, title: "", prerelease, dateISO: sec.dateISO, notesHtml: sec.html });
   }
   // Sort by date, newest first, so a CHANGELOG-only version lands among the releases
   // rather than in a clump at the end. Undated entries keep the order they arrived in.
@@ -458,6 +483,7 @@ async function fetchReleases(repo, assetMatch = null) {
     release: {
       version: data.tag_name,
       notesHtml: notesFor(data.tag_name, data.body),
+      notesUnread: Boolean(unread),
       dateISO: data.published_at ? data.published_at.slice(0, 10) : "",
       prerelease: !!data.prerelease,
       assets,
@@ -473,13 +499,21 @@ async function fetchReleases(repo, assetMatch = null) {
 // releases URL that might 404). The upstream is still credited in the header.
 
 // --------------------------------------------------------------- page builders
-// The newest post, on the home page — capped at its opening paragraphs so a long
+// What stands in for a version's missing notes: "none were written" only when that is known.
+const noNotes = (r) =>
+  r.notesUnread
+    ? "This version's notes could not be read when this page was built."
+    : "This release shipped without written notes.";
+
+// The newest post, on the home page — capped at its opening blocks so a long
 // entry can never push the projects off the front page. The full thing is one
 // click away, and the cap is why the link says "read the rest" when there is more.
 function renderLogBand(posts) {
   if (!posts.length) return "";
   const p = posts[0];
-  const { html, truncated } = excerpt(p.html, 620);
+  const { html: opening, truncated } = excerpt(p.html, 620);
+  // The band's own title is an <h3>, so the post's headings go below it.
+  const html = opening.replace(/<(\/?)h([2-6])\b/gi, (_, slash, n) => `<${slash}h${Math.min(6, Number(n) + 2)}`);
   return `    <section class="logband" aria-labelledby="logband-h">
       <div class="logband__head">
         <h2 class="section-label" id="logband-h">From the log</h2>
@@ -789,10 +823,13 @@ function actionButtons(p, release) {
 // hovered. Clicking a shot opens
 // a full-screen :target lightbox with a ✕ close, backdrop-click close, and ‹ / › prev-
 // next (stopping at the first and last shot). lightbox.js adds Escape and the arrow
-// keys; without it the visible controls and the browser Back button do. Empty/absent screenshots → no section at all.
+// keys, and moves the keyboard focus into the open panel and back; without it the visible
+// controls and the browser Back button do. The panels are returned apart from the gallery
+// because they go outside <main>: inside it they would sit in its layer, under the header,
+// the footer and the consent bar. Empty/absent screenshots → no section at all.
 function renderScreenshots(p) {
   const shots = Array.isArray(p.screenshots) ? p.screenshots : [];
-  if (!shots.length) return "";
+  if (!shots.length) return { html: "", panels: "" };
   const n = shots.length;
   const lbId = (i) => `lb-${p.slug}-${i + 1}`;
 
@@ -839,11 +876,11 @@ function renderScreenshots(p) {
     })
     .join("");
 
-  return `<section class="shots-sec" id="screenshots" aria-labelledby="shots-h">
+  const html = `<section class="shots-sec" id="screenshots" aria-labelledby="shots-h">
       <h2 class="section-label" id="shots-h">Screenshots</h2>
       <div class="shots">${thumbs}</div>
-      <div class="lightboxes">${boxes}</div>
     </section>`;
+  return { html, panels: `<div class="lightboxes">${boxes}</div>` };
 }
 
 // Optional demo video: { src, poster, caption, title }, both paths relative to
@@ -894,38 +931,6 @@ function renderVideo(p) {
 const ABOUT_BUDGET = 4000;
 const ABOUT_TAIL_MIN = 400;
 
-const textLength = (html) => html.replace(/<[^>]+>/g, "").length;
-
-// Cut the rendered About copy into its top-level blocks (<p>, <ul>, <h2>, <table>, …), so a
-// split can only ever land BETWEEN two of them. Splitting anywhere else — at the first
-// </p> found by a regex, say — lands inside a list or a blockquote and leaves both
-// halves with unbalanced tags. Depth tracking is what keeps a nested </p> from counting.
-function topLevelBlocks(html) {
-  const VOID = new Set(["area", "base", "br", "col", "hr", "img", "input", "link", "meta", "source", "wbr"]);
-  const tagRe = /<(\/?)([a-z][a-z0-9]*)\b[^>]*?(\/?)>/gi;
-  const blocks = [];
-  let depth = 0;
-  let start = 0;
-  let m;
-  while ((m = tagRe.exec(html))) {
-    const [full, closing, name, selfClosing] = m;
-    if (selfClosing || VOID.has(name.toLowerCase())) continue;
-    if (!closing) {
-      depth++;
-      continue;
-    }
-    depth--;
-    if (depth <= 0) {
-      depth = 0; // malformed input can't drive the counter negative
-      const end = m.index + full.length;
-      blocks.push(html.slice(start, end));
-      start = end;
-    }
-  }
-  if (html.slice(start).trim()) blocks.push(html.slice(start));
-  return blocks;
-}
-
 // Split the rendered About copy into an always-visible opening and a remainder tucked
 // behind a no-JS <details> reveal. Returns the whole thing with no reveal when the copy
 // fits the budget, or when what would be hidden is too small to be worth a click.
@@ -961,19 +966,22 @@ function aboutPanel(p, aboutHtml) {
 // site's own changelog page for the project — not to GitHub's releases list, which is
 // where it used to send people to read the rest of their own history.
 function changelogPanel(p, release, history) {
-  const older = history.length - 1;
+  // Counted from the release shown: a newer pre-release sits above it in the history. The
+  // changelog page exists whenever there are two versions, so the link does too.
+  const shown = history.findIndex((r) => r.version === release.version);
+  const older = history.length - 1 - shown;
   const more =
-    older > 0
+    history.length > 1
       ? `<p class="panel__more"><a class="btn btn--ghost" href="${esc(
           changelogPath(p)
-        )}">Full changelog · ${older} earlier release${older === 1 ? "" : "s"} →</a></p>`
+        )}">Full changelog${older > 0 ? ` · ${older} earlier release${older === 1 ? "" : "s"}` : ""} →</a></p>`
       : "";
   return `<section class="panel panel--changelog" id="whatsnew" aria-labelledby="cl-h">
         <h2 class="section-label" id="cl-h">What's new · ${esc(release.version)}${
           release.dateISO ? ` <span class="rel__date">${esc(dateLabel(release.dateISO))}</span>` : ""
         }</h2>
         <div class="prose">${
-          release.notesHtml || "<p>This release shipped without written notes.</p>"
+          release.notesHtml || `<p>${noNotes(release)}</p>`
         }</div>
         ${more}
       </section>`;
@@ -1071,7 +1079,7 @@ function projectPage(p, { aboutHtml, release, history = [], support = [] }) {
   // moving tour beats a still, and a still beats prose. Jump nav only links to sections
   // that actually exist on this page.
   const videoHtml = renderVideo(p);
-  const shotsHtml = renderScreenshots(p);
+  const { html: shotsHtml, panels } = renderScreenshots(p);
   const navTargets = [];
   if (videoHtml) navTargets.push(["demo", "Demo"]);
   if (shotsHtml) navTargets.push(["screenshots", "Screenshots"]);
@@ -1110,7 +1118,7 @@ function projectPage(p, { aboutHtml, release, history = [], support = [] }) {
     content,
     section: "projects",
     back: { href: "/", label: "All projects" },
-    lightbox: Boolean(shotsHtml),
+    lightbox: panels,
     // Marks the visitor's own system's download button; only where a release has files.
     download: hasRelease && p.status !== "soon",
     // The version line carries a release date; the script rewrites it to the reader's own
@@ -1163,7 +1171,7 @@ function softwareLd(p, release) {
 // Each entry is a heading a URL can point at (#v1-4-0), so a release note elsewhere —
 // a blog post, an issue reply — can link straight to the version it is talking about.
 function changelogPage(p, history) {
-  const anchorFor = (v) => `v${String(v).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+  const anchorFor = (v) => `v${normalizeVersion(v).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 
   const entries = history
     .map((r) => {
@@ -1177,7 +1185,7 @@ function changelogPage(p, history) {
         ${date}
         ${subtitle}
         <div class="prose">${
-          r.notesHtml || "<p class=\"rel__empty\">This release shipped without written notes.</p>"
+          r.notesHtml || `<p class="rel__empty">${noNotes(r)}</p>`
         }</div>
       </article>`;
     })
@@ -1340,6 +1348,17 @@ ${items}
 // Adding a claim to the privacy page? Add its guard here in the same edit.
 const ANALYTICS_CLAIMS = [
   {
+    // "Nothing is measured": Google loads only after Accept, now or on an earlier visit.
+    needle: `if (choice === "granted") {
+    granted = true;
+    loadGA();`,
+    claim: "the privacy page says nothing loads unless you accepted",
+  },
+  {
+    needle: "if (granted) loadGA();",
+    claim: "the privacy page says nothing loads until you press Accept",
+  },
+  {
     // "Google Signals and ad personalisation are both disabled"
     needle: "allow_google_signals: false",
     claim: "the privacy page says Google Signals is disabled",
@@ -1368,6 +1387,9 @@ async function assertAnalyticsContract() {
   const broken = ANALYTICS_CLAIMS.filter((c) => !src.includes(c.needle)).map(
     (c) => `  - ${c.claim}, but analytics.js no longer contains "${c.needle}"`
   );
+  // The two gates above are the only ways in. A third call would load Google unasked.
+  const calls = (src.match(/\bloadGA\(\)/g) || []).length - 1; // less its definition
+  if (calls !== 2) broken.push(`  - analytics.js calls loadGA() ${calls} times, not only from its two consent checks`);
   // Every third-party host the script fetches should be one the CSP already names, or
   // the tag is blocked at runtime and the site silently stops counting. This is a
   // substring check, not a CSP evaluator: it reliably catches a NEW host nobody
@@ -1411,21 +1433,26 @@ function appPolicyPage(p, html) {
   });
 }
 
-function privacyPage() {
+function privacyPage(hasAnalytics) {
   return basePage({
     title: "Privacy",
-    description:
-      "What this site collects: nothing at all unless you accept analytics, and only page-level statistics if you do.",
+    description: hasAnalytics
+      ? "What this site collects: nothing at all unless you accept analytics, and only page-level statistics if you do."
+      : "What this site collects: nothing.",
     canonical: `${ORIGIN}/privacy/`,
     back: { href: "/", label: "All projects" },
     content: `<article class="post">
       <header class="post__head">
         <h1>Privacy</h1>
-        <p class="post__sum">The short version: this site collects nothing about you
-        unless you press Accept, and you can change your mind at any time.</p>
+        <p class="post__sum">${
+          hasAnalytics
+            ? `The short version: this site collects nothing about you
+        unless you press Accept, and you can change your mind at any time.`
+            : "The short version: this site collects nothing about you."
+        }</p>
       </header>
       <div class="prose post__body">
-        <h2>If you decline, or ignore the bar</h2>
+        ${hasAnalytics ? `<h2>If you decline, or ignore the bar</h2>
         <p>Nothing is measured. No analytics script is downloaded, no cookie is set, and
         no request goes to Google. Your choice is stored in your own browser, so the bar
         stops asking.</p>
@@ -1443,21 +1470,21 @@ function privacyPage() {
         then discards it — it is not stored against the visit. Advertising features are
         switched off: Google Signals and ad personalisation are both disabled, so the
         data is not used to build an advertising profile of you.</p>
-        <p>It is used for one thing: knowing which projects people actually look at.</p>
+        <p>It is used for one thing: knowing which projects people actually look at.</p>` : ""}
 
         <h2>What the site never does</h2>
         <ul>
           <li>No accounts, no sign-in, no contact form, no newsletter.</li>
           <li>No advertising, and nothing sold or shared with anyone.</li>
-          <li>No other third-party scripts. Screenshots, videos and styling are all
+          <li>No ${hasAnalytics ? "other " : ""}third-party scripts. Screenshots, videos and styling are all
           served from this domain.</li>
         </ul>
 
-        <h2>Changing your mind</h2>
+        ${hasAnalytics ? `<h2>Changing your mind</h2>
         <p>Use the <strong>Cookie settings</strong> link at the bottom of any page. It
         brings the bar back, and whichever button you press takes effect immediately.
         Clearing your browser's site data for this domain also resets the choice and
-        removes the Google cookie.</p>
+        removes the Google cookie.</p>` : ""}
 
         <h2>Hosting</h2>
         <p>The site is static and hosted on GitHub Pages, which keeps its own server
@@ -1518,6 +1545,7 @@ function aboutDrift(p, aboutHtml, release) {
 // can be a beta while the project is not yet at 1.0.0. Below 1.0.0 the status is a
 // judgment and nothing is checked. Warns here and is fatal in local-CI.sh, as above.
 function statusDrift(p, release) {
+  if (release?.prerelease) return null;
   const major = /^v?(\d+)\.\d+(?:\.\d+)?$/.exec(release?.version ?? "")?.[1];
   if (!major || Number(major) < 1 || p.status === "live") return null;
   return `! status-drift: ${p.slug}: status is "${p.status}" in src/projects.json, `
@@ -1540,6 +1568,29 @@ function downloadGap(p, release) {
     + `earlier release had one — that button now falls back to ${to}`;
 }
 
+// The mistakes in projects.json that would break a page, quietly drop a project from the home
+// page, or leave a picture or video without its text. In-repo faults, so they stop the build, unlike a failed GitHub read.
+function assertProjects(projects) {
+  const bad = [];
+  for (const p of projects) {
+    const need = (ok, what) => ok || bad.push(`  - ${p.slug}: ${what}`);
+    need(CATEGORY[p.category], `category "${p.category}" is not one the home page has`);
+    need(STATUS[p.status], `status "${p.status}" is not one the site has`);
+    if (p.homepage) need(URL.canParse(p.homepage), `homepage "${p.homepage}" is not a web address`);
+    for (const re of [].concat(p.assetMatch || [])) {
+      try {
+        new RegExp(re);
+      } catch (err) {
+        need(false, `assetMatch: ${err.message}`);
+      }
+    }
+    for (const s of p.screenshots || []) need(s.alt?.trim(), `screenshot ${s.src} has no alt text`);
+    for (const v of [].concat(p.video || []))
+      if (v?.src) need(v.caption?.trim(), `video ${v.src} has no caption, its only text alternative`);
+  }
+  if (bad.length) throw new Error(`src/projects.json:\n${bad.join("\n")}`);
+}
+
 // ------------------------------------------------------------------------ main
 async function main() {
   const data = JSON.parse(await readFile(join(ROOT, "src/projects.json"), "utf8"));
@@ -1552,6 +1603,8 @@ async function main() {
   const about = await loadAbout(join(ROOT, "src/about"), projects);
   const policies = await loadPolicies(join(ROOT, "src/policies"), projects);
   const bySlug = new Map(projects.map((p) => [p.slug, p]));
+  assertProjects(projects);
+  if (analytics?.measurementId) await assertAnalyticsContract();
 
   await rm(DIST, { recursive: true, force: true });
   await mkdir(join(DIST, "p"), { recursive: true });
@@ -1582,7 +1635,6 @@ async function main() {
   // Analytics. Set before the first page is rendered — every page carries the tag, or
   // none does. An absent or empty measurementId emits no script and no consent bar.
   setAnalyticsId(analytics?.measurementId || "");
-  if (analytics?.measurementId) await assertAnalyticsContract();
 
   // Project pages. The About copy is already in hand (in-repo, and a missing one has
   // failed the build long before here); only the release history is fetched, and a
@@ -1603,7 +1655,7 @@ async function main() {
         ]);
         p.issuesOff = repoInfo?.has_issues === false;
         if (history.length) enriched++;
-        if (listFailed) console.warn(`! ${p.slug}: release fetch failed (no release list from GitHub) — using fallback`);
+        if (listFailed) console.warn(`! ${p.slug}: release fetch failed (${listFailed}) — using fallback`);
       } catch (err) {
         console.warn(`! ${p.slug}: release fetch failed (${err.message}) — using fallback`);
       }
@@ -1657,7 +1709,7 @@ async function main() {
 
   // Privacy notice — the destination of the consent bar's link and the footer.
   await mkdir(join(DIST, "privacy"), { recursive: true });
-  await writeFile(join(DIST, "privacy", "index.html"), privacyPage());
+  await writeFile(join(DIST, "privacy", "index.html"), privacyPage(Boolean(analytics?.measurementId)));
 
   // 404, CNAME, robots, sitemap
   await writeFile(join(DIST, "404.html"), notFoundPage());

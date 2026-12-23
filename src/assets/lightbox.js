@@ -1,4 +1,4 @@
-// Keyboard shortcuts and swiping for the pure-CSS :target screenshot lightbox, and the
+// Keyboard shortcuts, keyboard focus and swiping for the pure-CSS :target screenshot lightbox, and the
 // ‹ / › buttons of the thumbnail strip — the things CSS can't do. Progressive
 // enhancement only: the lightbox is fully usable without this file (✕ button,
 // click-outside backdrop, browser Back), and the strip still scrolls by its scrollbar.
@@ -6,6 +6,7 @@
 //   Escape      → close (returns to the gallery, same as the ✕)
 //   ArrowLeft   → previous shot   ArrowRight → next shot
 //   swipe right → previous shot   swipe left → next shot   (touch screens)
+//   focus       → into the panel as it opens, back to the thumbnail as it closes
 //   strip ‹ / › → scroll the thumbnails, shown only while they overflow
 // It reads the destinations straight from the open panel's own ‹ / › links, so it
 // stays correct for any gallery size, and stops at the first and last shot because
@@ -70,6 +71,40 @@ document.querySelectorAll(".shots__row").forEach(function (row) {
   });
   update();
 });
+
+// An open panel covers the page, so the page behind it is switched off: nothing there can
+// take the focus or be read out. aria-modal says the same, and is set only here because
+// without this script the page behind is still live.
+var opener = null;
+var current = null; // the panel that is open now
+document.addEventListener("click", function (e) {
+  var shot = e.target.closest && e.target.closest(".shot");
+  if (shot) opener = shot;
+});
+function syncLightbox() {
+  var open = document.querySelector(".lightbox:target");
+  if (open === current) return;
+  for (var i = 0; i < document.body.children.length; i++) {
+    var part = document.body.children[i];
+    if (!part.classList.contains("lightboxes")) part.inert = Boolean(open);
+  }
+  if (open) {
+    open.setAttribute("aria-modal", "true");
+    open.tabIndex = -1;
+    open.focus({ preventScroll: true });
+    // Opened by a link straight to a screenshot: go back to that screenshot's thumbnail.
+    if (!opener) opener = document.querySelector('.shot[href="#' + open.id + '"]');
+  } else {
+    if (opener) opener.focus();
+    opener = null;
+  }
+  current = open;
+}
+window.addEventListener("hashchange", syncLightbox);
+// Once every deferred script has run, so the consent bar is on the page and is switched off too.
+document.addEventListener("DOMContentLoaded", syncLightbox);
+window.addEventListener("load", syncLightbox); // in case :target was not set yet
+
 function lightboxGo(open, sel) {
   var link = open.querySelector(sel);
   if (!link) return false;
@@ -98,7 +133,8 @@ document.addEventListener("keydown", function (e) {
 });
 
 // A swipe counts when the finger travels at least 50px sideways and further sideways
-// than up or down, so scrolling a tall screenshot never turns the page.
+// than up or down, so scrolling a tall screenshot never turns the page. On a page zoomed in
+// by pinching, a drag moves around the enlarged picture and never counts.
 var swipeX = null;
 var swipeY = null;
 document.addEventListener(
@@ -118,6 +154,10 @@ document.addEventListener(
   function (e) {
     var open = document.querySelector(".lightbox:target");
     if (swipeX === null || !open) return;
+    if (window.visualViewport && window.visualViewport.scale > 1) {
+      swipeX = null;
+      return;
+    }
     var dx = e.changedTouches[0].clientX - swipeX;
     var dy = e.changedTouches[0].clientY - swipeY;
     swipeX = null;

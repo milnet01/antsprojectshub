@@ -53,6 +53,9 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* The consent bar covers the foot of the window; analytics.js sets its height. Without
+     this, tabbing down the page can put the focused link underneath it. */
+  scroll-padding-bottom: var(--consent-h, 0px);
 }
 body {
   margin: 0;
@@ -74,6 +77,18 @@ a {
 }
 a:hover {
   text-decoration: underline;
+}
+/* Links that sit in running text are underlined, because the teal alone is too close to the
+   text colour to mark them. Buttons, cards and navigation look like links by their shape. */
+.prose a,
+.consent__text a,
+.callout a,
+.dl-alt a,
+.install a,
+.site-foot a,
+.linkish {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 :focus-visible {
   outline: 3px solid var(--teal);
@@ -148,14 +163,6 @@ main {
   background: var(--blob-3);
   animation: roam-c 56s ease-in-out infinite;
 }
-.bg-blobs::after {
-  /* slow hue drift over the whole field */
-  content: "";
-  position: absolute;
-  inset: 0;
-  animation: hue 18s linear infinite;
-  mix-blend-mode: overlay;
-}
 
 /* Readability scrim: a dark wash over the blobs so roaming colour can't
    wash out the copy. A flat base darkens the whole field (protects text at
@@ -203,9 +210,6 @@ body::after {
   66% { transform: translate(38vw, 17vh); }
   84% { transform: translate(13vw, 7vh); }
   100% { transform: translate(0, 0); }
-}
-@keyframes hue {
-  to { filter: hue-rotate(360deg); }
 }
 
 /* ---- Header / nav ---- */
@@ -323,6 +327,15 @@ body::after {
   animation: title-flow 10s linear infinite;
   filter: drop-shadow(0 1px 12px rgba(103, 232, 249, 0.4));
 }
+/* Windows High Contrast drops the gradient, which would leave clear text on nothing. */
+@media (forced-colors: active) {
+  .hero__brand {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+}
 @keyframes title-flow {
   to { background-position: 300% center; }
 }
@@ -402,9 +415,6 @@ a.card:hover {
 }
 a.card:hover .card__name {
   color: #bff7ec;
-}
-.card--soon {
-  opacity: 0.66;
 }
 
 /* ---- Card cover ----
@@ -990,6 +1000,10 @@ a.card:hover .card__name {
   /* Room for the scrollbar under the thumbnails, so it never covers them. */
   padding-bottom: 0.7rem;
 }
+/* The strip clips whatever leaves it, so the focus ring is drawn inside the tile. */
+.shots__strip .shot:focus-visible {
+  outline-offset: -3px;
+}
 /* lightbox.js draws its own bar (below) and hides the native one, which Firefox on
    Linux shows only on hover; without the script the native one stays. */
 .shots__strip--drawn {
@@ -1064,8 +1078,13 @@ a.card:hover .card__name {
   inset: 0;
   z-index: 1000;
   display: grid;
+  /* A long caption can make the picture and its text taller than the window. The panel then
+     scrolls; the page behind stays where it is. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   place-items: center;
-  padding: clamp(1rem, 4vw, 3rem);
+  --lb-pad: clamp(1rem, 4vw, 3rem);
+  padding: var(--lb-pad);
   background: rgba(4, 5, 9, 0.93);
   opacity: 0;
   visibility: hidden;
@@ -1074,14 +1093,26 @@ a.card:hover .card__name {
 .lightbox:target {
   opacity: 1;
   visibility: visible;
+  transition: opacity 0.2s var(--ease); /* visible at once, so lightbox.js can focus it */
 }
+/* One scrollbar: the panel's, not the page's behind it as well. */
+html:has(.lightbox:target) {
+  overflow: hidden;
+}
+.lightbox:focus-visible {
+  outline-offset: -3px;
+}
+/* It shares the figure's grid cell and reaches out over the padding, so it covers all that
+   scrolls, and a wheel or finger on it scrolls the panel. */
 .lightbox__backdrop {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  place-self: stretch;
+  margin: calc(-1 * var(--lb-pad));
   display: block;
   cursor: zoom-out;
 }
 .lightbox__inner {
+  grid-area: 1 / 1;
   position: relative;
   z-index: 1;
   margin: 0;
@@ -1102,6 +1133,9 @@ a.card:hover .card__name {
   background: var(--surface);
 }
 .lightbox__cap {
+  max-width: 80ch;
+  margin-inline: auto;
+  padding-inline: 2.75rem; /* clear of the ‹ and › buttons, which stay put as it scrolls */
   text-align: center;
   color: var(--text-muted);
   font-size: 0.95rem;
@@ -1113,7 +1147,7 @@ a.card:hover .card__name {
 }
 .lightbox__close,
 .lightbox__nav {
-  position: absolute;
+  position: fixed;
   z-index: 2;
   display: inline-flex;
   align-items: center;
@@ -1202,25 +1236,6 @@ a.card:hover .card__name {
 }
 
 /* ---- "Read the full guide" reveal (no-JS <details>) ---- */
-.reveal__lede {
-  position: relative;
-}
-.reveal__lede::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4.5rem;
-  background: linear-gradient(to bottom, transparent, var(--bg));
-  pointer-events: none;
-  transition: opacity 0.3s var(--ease);
-}
-/* Expanded: drop the fade so the lede flows into the rest. :has() unsupported →
-   the fade simply stays (cosmetic only; all text remains readable). */
-.panel--about:has(.reveal[open]) .reveal__lede::after {
-  opacity: 0;
-}
 .reveal {
   margin-top: 0.25rem;
 }
@@ -1284,7 +1299,7 @@ a.card:hover .card__name {
 
 /* ---- Home page: the newest post, capped ----
    The band sits between the hero and the project grid. build.mjs caps the excerpt at
-   its opening paragraphs, so a long entry can never push the projects below the fold. */
+   its opening blocks, so a long entry can never push the projects below the fold. */
 .logband {
   --accent: var(--teal);
   margin: 0 0 2.25rem;
@@ -1692,15 +1707,11 @@ a.card:hover .card__name {
   outline: 3px solid var(--teal);
   outline-offset: -3px;
 }
-/* Room for the bar while it is up, so it never covers the end of the page. Set by
-   analytics.js on <body> and removed the moment a choice is made. */
+/* Room for the bar while it is up, so it never covers the end of the page. analytics.js
+   measures the bar, however its buttons wrap. It takes the class and the measured height away
+   the moment a choice is made. */
 body.has-consent {
-  padding-bottom: 7rem;
-}
-@media (max-width: 620px) {
-  body.has-consent {
-    padding-bottom: 13rem;
-  }
+  padding-bottom: var(--consent-h, 13rem);
 }
 
 /* Narrow screens: full-width buttons, so neither is a small target on a phone. */
@@ -1725,9 +1736,6 @@ body.has-consent {
   color: var(--teal);
   cursor: pointer;
 }
-.linkish:hover {
-  text-decoration: underline;
-}
 
 /* ---- Motion: static unless the user allows motion ---- */
 @media (prefers-reduced-motion: no-preference) {
@@ -1735,7 +1743,6 @@ body.has-consent {
 }
 @media (prefers-reduced-motion: reduce) {
   .blob,
-  .bg-blobs::after,
   .hero__brand {
     animation: none !important;
   }

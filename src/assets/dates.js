@@ -34,5 +34,6 @@
     var d = new Date(iso + "T00:00:00Z");
     if (isNaN(d.getTime())) continue;
     nodes[i].textContent = fmt.format(d);
+    nodes[i].lang = fmt.resolvedOptions().locale; // so a screen reader says it in that language
   }
 })();
