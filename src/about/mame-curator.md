@@ -9,18 +9,23 @@ MAME Curator does that sorting for you, then lets you argue with its choices.
 
 ## What it does
 
+- **Guides you from start to finish.** One question per screen, in large text, from
+  choosing games to a finished copy. A *Text size* box is on every page. The
+  Library starts simple, and *More options* opens the rest.
 - **Reads your MAME set and its DAT file** — about 48 MB and 43,000 machines,
   parsed in around five seconds.
 - **Leaves out what is not a game**, such as system files, devices and mechanical
   machines, and adult games too. You can also leave out whole categories, such as
-  casino or mahjong, under **Settings → Filters**.
+  casino or mahjong, hide compilations, and keep only games in languages you can
+  read, under **Settings → Filters**.
 - **Picks the best version of each game** from its family of clones, by a fixed
   chain of rules: community ratings first, then parent over clone, then how well
   the driver is emulated, then region, then revision.
 - **Lets you overrule it.** Click any game to see its siblings side by side with
   cover art and screenshots, and swap the pick with one click.
 - **Finds the artwork.** It uses art ES-DE or RetroArch has already downloaded,
-  straight from disk. MobyGames arcade box art is optional, with your own API key.
+  straight from disk, and you can choose a different picture for a game.
+  MobyGames arcade box art is optional, with your own API key.
 - **Shows what a refresh would change.** Refreshing its INI files, the community
   lists it sorts games with, previews the games they would add or remove before
   anything changes.
@@ -37,10 +42,18 @@ MAME Curator does that sorting for you, then lets you argue with its choices.
 
 Download one file from the buttons above and run it: an AppImage for Linux, an
 `.exe` for Windows, or a `.dmg` for a Mac with Apple Silicon. There is nothing to
-install and no terminal. The interface opens in your browser, and you point it at
-your DAT and ROMs under **Settings → Paths**. Then close the app and start it again,
-and your games appear. On Windows a console window stays
-open: that is the app running, and closing it stops the app.
+install and no terminal. The app opens in your browser and asks three questions, one
+per screen: where your games are, where your DAT file is, and which folder to copy to.
+Your games then load and the guide begins. Choose *Look around on my own* to leave
+it, and *Start here* to come back.
+
+Two additions make its picks better. MAME's own game list, made with
+`mame -listxml > mame.xml`, goes under **Settings → Paths**; without it, versions of one
+game show as separate games and BIOS files are not copied. The free community lists
+of categories, languages and ratings come from **Settings → Updates**.
+
+On Windows a console window stays open: that is the app running, and closing it
+stops the app.
 
 To update, open **Settings → Updates**. It checks for new releases, shows what's
 new and downloads the new version for you to open.

@@ -213,6 +213,22 @@
           "alt": "The MAME Curator library in a dark theme, filtered to Capcom games from 1988 to 2000: a grid of arcade cover art for 1941: Counter Attack, 19XX: The War Against Destiny, Three Wonders, Armored Warriors, Alien vs. Predator and more, each with its year and publisher, with search and filter controls in a left sidebar and an Add all 93 button at the foot. Across the top, five featured collection tiles give their sizes: Capcom Classics 115 games (selected), Beat 'em Ups 74, Run & Gun Shooters 72, Best of 1992 219, and SHMUPS — Vertical 241."
         },
         {
+          "src": "shots/mame-curator-setup.png",
+          "alt": "The first of three setup questions, in large white text on black. \"Step 1 of 3. Where are your MAME games? Choose the folder that holds your game files. They are usually .zip files.\" Below is a large green Choose a folder button, and one to look around on your own instead. A Text size box at the top is set to Large."
+        },
+        {
+          "src": "shots/mame-curator-guide-largest-text.png",
+          "alt": "The guide's first step at the Largest text size, filling the window. It asks \"Which games would you like?\" and offers three wide buttons: The best version of every game, A ready-made group, and A type of game."
+        },
+        {
+          "src": "shots/mame-curator-guide-finds.png",
+          "alt": "Step 4 of 7 of the guide, reporting what was chosen: \"This finds 5,610 games, about 32.6 GB.\" A green Copy these button comes first, then Look through them first, Back, and Look around on my own."
+        },
+        {
+          "src": "shots/mame-curator-picture-chosen.png",
+          "alt": "The last screen of choosing a different picture for a game. It says \"Your game now shows this picture.\" above the title screen of Street Fighter II: The World Warrior, with a Back to the Library button."
+        },
+        {
           "src": "shots/mame-curator-override.png",
           "alt": "The Alternative versions panel open beside the library for Street Fighter II: The World Warrior. It says there are 38 versions in this family, gives a short summary of the game from Wikipedia with a link to read more, and lists each version, such as two bootleg sets and the 1991 World release, with a red Use this version button."
         },
