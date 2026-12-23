@@ -660,6 +660,12 @@ stays in its phase block.
   re-read by the run that reported them.
   Dismissed: local-CI.sh:148 (the push hook uses its own checkout) and
   build.mjs:393 (the trade-off is stated in the comment above it).
+  Done and reviewed (2026-12-24): the public site, the weekly post,
+  the scripts, the tray icon and the tests.
+  Not reviewed yet: the private dashboard fixes (branch
+  fix/stats-review), and the last small corrections made after each
+  review. The readability review has not started. Both wait until there
+  is review allowance again.
   **Layman:** Repair the problems found in a full check of the site, the private dashboard and the weekly post.
   Kind: review-fix.
   Source: review-code-2026-12-23.
