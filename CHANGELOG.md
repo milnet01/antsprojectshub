@@ -23,6 +23,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **Tinbox's page covers 2.4.1: copied passwords are wiped on Windows and stay out of clipboard history.** It asks Windows users to update, because earlier versions left copied passwords on the clipboard.
+
 - **Perch's page covers 2.2.0: the AppImage starts on more systems, and a window's virtual desktop is remembered on KDE.**
 
 - **Perch's page has new pictures of its tray menu and Rules page, and names Fedora 45 among its packages.**

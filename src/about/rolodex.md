@@ -31,9 +31,13 @@ version, and only if you switch that on.
   hidden.
 - **Safer copying.** Copy a password with one click, and it is wiped from the
   clipboard shortly after, unless you have copied something else since. Closing
-  or locking the app clears it too. **On Linux, update to 2.4.0 for this:** 2.3.0
-  and earlier left the password on the clipboard. On Wayland, copies also stay
-  out of KDE's clipboard history.
+  or locking the app clears it too. **Update for this:** versions before 2.4.1 on
+  Windows, and before 2.4.0 on Linux, left the password on the clipboard.
+- **Copies stay out of clipboard history.** On Windows they do not appear in the
+  `Win+V` history, and are marked not to sync to your other devices. On a Mac,
+  clipboard managers that follow the usual convention for passwords skip them. On
+  Linux they stay out of KDE's history on Wayland, but on older X11 desktops there
+  is no way to do this.
 - **Mistakes can be undone.** Deleted entries go to a recycle bin until you empty
   it, and an *Undo* button shows for a few seconds. Tinbox also keeps up to ten
   earlier versions of an entry, which you can copy from, restore or clear.
