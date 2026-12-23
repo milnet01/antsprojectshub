@@ -133,8 +133,10 @@ test("the git wrapper reads a listed clone and refuses everything else", async (
 /** The whole runner, with a stand-in for claude that writes a post and then passes it. */
 async function runnerSite(t, { localCi = "exit 0" } = {}) {
   const s = await scratchSite(t, {
-    copy: ["scripts/weekly-post.sh", "scripts/weekly-post/write.md", "scripts/weekly-post/review.md"],
+    copy: ["scripts/weekly-post.sh", "scripts/weekly-post/write.md",
+      "scripts/weekly-post/review.md", "scripts/close-changelog.mjs"],
     files: {
+      "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- one\n",
       "src/posts/2026-01-01-first.md": "x",
       ".gitignore": ".digest/\n.stats/\n",
       "local-CI.sh": `#!/usr/bin/env bash\n${localCi}\n`,
@@ -157,7 +159,7 @@ fi`,
     },
   });
   s.publish();
-  // Never "publish" mode: --no-push goes through every step before the commit.
+  // --no-push goes through every step before the commit; publishing has its own way in below.
   s.runner = () => s.run("scripts/weekly-post.sh", ["--no-push"], { WEEKLY_POST_TODAY: "2026-02-01" });
   return s;
 }
@@ -196,4 +198,76 @@ test("the runner refuses a branch other than main", async (t) => {
   assert.equal(r.status, 1);
   assert.match(r.stdout, /not on the main branch/);
   assert.doesNotMatch(await s.log(), /arg:/, "no AI session was started");
+});
+
+// ---- Publish mode: the same scratch site, whose origin is a bare repository beside it.
+
+/** Run the real thing, but only when everything it could push to is the scratch origin. */
+function publishRun(s) {
+  const own = join(s.base, "origin.git");
+  assert.ok(s.site.startsWith(join(s.base, "/")) && /\/ants-site-test-[^/]+$/.test(s.base), "not a scratch site");
+  for (const direction of [[], ["--push"]]) {
+    assert.equal(s.git(s.site, "remote", "get-url", "--all", ...direction, "origin"), own,
+      "refusing to publish: origin is not the scratch repository");
+  }
+  return s.run("scripts/weekly-post.sh", [], { WEEKLY_POST_TODAY: "2026-02-01" });
+}
+const originHead = (s) => s.git(join(s.base, "origin.git"), "rev-parse", "main");
+const outcome = async (s) => JSON.parse(await readFile(join(s.site, ".stats/weekly-post.json"), "utf8"));
+
+test("these tests refuse to publish anywhere but the scratch origin", async (t) => {
+  const s = await runnerSite(t);
+  s.git(s.site, "remote", "set-url", "--push", "origin", join(s.base, "elsewhere.git"));
+  assert.throws(() => publishRun(s), /refusing to publish/);
+  assert.equal(await s.log(), "", "the runner was not started");
+});
+
+test("publishing pushes one commit holding exactly the post and the changelog", async (t) => {
+  const s = await runnerSite(t);
+  const before = originHead(s);
+  const r = publishRun(s);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const origin = join(s.base, "origin.git");
+  assert.equal(s.git(origin, "rev-parse", "main~1"), before);
+  assert.deepEqual(s.git(origin, "diff", "--name-only", before, "main").split("\n"),
+    ["CHANGELOG.md", "src/posts/2026-02-01-second.md"]);
+  assert.match(s.git(origin, "show", "main:CHANGELOG.md"), /^## 2026-02-01\n\n### Added\n\n- one$/m);
+  assert.equal(s.git(s.site, "status", "--porcelain"), "");
+  assert.equal((await outcome(s)).outcome, "published");
+  assert.match(await s.log(), /notify: .*Weekly post published/);
+});
+
+test("a file staged while the build runs stops the publishing", async (t) => {
+  const s = await runnerSite(t, { localCi: "echo x >other.txt; git add other.txt" });
+  const before = originHead(s);
+  const r = publishRun(s);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /changed during the build/);
+  assert.equal(originHead(s), before);
+  assert.equal(s.git(s.site, "rev-parse", "HEAD"), before, "nothing was committed either");
+  assert.match(await s.log(), /notify: .*Weekly post stopped.*changed during the build/);
+});
+
+test("publishing from a branch other than main stops before any session", async (t) => {
+  const s = await runnerSite(t);
+  const before = originHead(s);
+  s.git(s.site, "switch", "-q", "-c", "other", "--track", "origin/main");
+  const r = publishRun(s);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /not on the main branch/);
+  assert.equal(originHead(s), before);
+  assert.doesNotMatch(await s.log(), /arg:/);
+});
+
+test("a push that fails stops with a notice, and is not called published", async (t) => {
+  const s = await runnerSite(t);
+  const before = originHead(s);
+  await s.put(join(s.base, "origin.git/hooks/pre-receive"), "#!/usr/bin/env bash\nexit 1\n", 0o755);
+  const r = publishRun(s);
+  assert.equal(r.status, 1);
+  assert.equal(originHead(s), before);
+  assert.equal((await outcome(s)).outcome, "stopped");
+  const log = await s.log();
+  assert.match(log, /notify: .*Weekly post stopped.*the push failed; run git push/);
+  assert.doesNotMatch(log, /Weekly post published/);
 });
