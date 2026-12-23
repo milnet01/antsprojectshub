@@ -41,3 +41,15 @@ test("a commit message is shown as text, not read as markup", () => {
 test("runs that read nothing are retried less and less often, up to an hour apart", () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 200].map(retryMinutes), [5, 10, 20, 40, 60, 60, 60]);
 });
+
+test("a repo first read after the first run has its old faults recorded, not announced", () => {
+  for (const before of [[], [{ repo: "me/app", push: { error: "HTTP 502", branch: "main" } }]]) {
+    const first = newNotices(null, [], before);
+    const second = newNotices(first.held, [failed], read);
+    assert.deepEqual(fresh(second), []);
+    assert.deepEqual(fresh(newNotices(second.held, [failed], read)), []);
+  }
+  // Once read, a new fault is announced, even after a pass in which it was not.
+  const gone = newNotices(newNotices(null, [], read).held, [], []);
+  assert.deepEqual(fresh(newNotices(gone.held, [failed], read)), [failed.key]);
+});

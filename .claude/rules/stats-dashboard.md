@@ -139,7 +139,7 @@ by calling `generate()` itself.
 - **A desktop notice is for a new fault only.** `buildAlarms()` keys each by commit or
   tag; `serve.mjs` pops up a key that was not in the previous run's list, through
   `notify-send`. The first run after a start records what is already wrong and announces
-  none of it. A key whose repo or push could not be read is held on (`newNotices()` in
+  none of it, and a repo or push first read later has its faults recorded the same way. A key whose repo or push could not be read is held on (`newNotices()` in
   `lib/notices.mjs`), so a failed read never makes an old fault new. A run that read no project
   at all announces nothing, posts nothing, stores nothing, and is tried again after 5, 10, 20, 40
   and then every 60 minutes. A notice's body
