@@ -54,12 +54,6 @@ if (!body.some((l) => l.trim())) {
   process.exit(0);
 }
 
-if (check) {
-  blocks(body); // exits 1 on text before the first ### heading, as a real close would
-  console.log(`close-changelog: would close ${UNRELEASED} as "## ${today}"`);
-  process.exit(0);
-}
-
 // Split a section body into its ### blocks, keyed by category, in the order seen.
 function blocks(body) {
   const map = new Map();
@@ -93,6 +87,12 @@ if (next < lines.length && lines[next].trim() === `## ${today}`) {
     const have = merged.get(k) || [];
     merged.set(k, have.length && v.length ? [...have, "", ...v] : [...have, ...v]);
   }
+}
+
+// Only here, after both sections have been read: a stray line in either stops a real close.
+if (check) {
+  console.log(`close-changelog: would close ${UNRELEASED} as "## ${today}"`);
+  process.exit(0);
 }
 
 const cats = [...ORDER.filter((c) => merged.has(c)),

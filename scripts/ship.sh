@@ -21,6 +21,11 @@ for check in "$@"; do
 done
 
 sha=$(git rev-parse HEAD)
+# The push sends main, so from anywhere else it would ship something other than this commit.
+if [[ $sha != "$(git rev-parse main)" ]]; then
+  say "this checkout is at ${sha:0:7}, which is not main; nothing pushed"
+  exit 1
+fi
 git push origin main >"$log" 2>&1
 rc=$?
 if ((rc != 0)); then
@@ -35,12 +40,19 @@ else
 fi
 
 # A push touching only ants.gate.docsGlob paths starts no deploy, so allow for no run.
-run=
+# A gh that failed (offline, logged out) is not that: it says nothing about the deploy.
+run='' asked=0
 for _ in {1..12}; do
-  run=$(gh run list --commit "$sha" --workflow deploy.yml --json databaseId -q '.[0].databaseId // empty')
+  if answer=$(gh run list --commit "$sha" --workflow deploy.yml --json databaseId -q '.[0].databaseId // empty'); then
+    asked=1 run=$answer
+  fi
   [[ -n $run ]] && break
   sleep 5
 done
+if ((!asked)); then
+  say "could not ask GitHub about the deploy of ${sha:0:7}; check it with: gh run list"
+  exit 1
+fi
 if [[ -z $run ]]; then
   say "no deploy run started for ${sha:0:7} within a minute (a docs-only push starts none)"
   (($# == 0)) && exit 0

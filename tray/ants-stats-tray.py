@@ -33,8 +33,8 @@ UNIT = os.environ.get("STATS_UNIT", "ants-stats.service")
 DEFAULT_PORT = 4321
 POLL_MS = 5000
 
-# Filled in by main() once the unit's own environment has been read. Only ever used at call
-# time, never captured at import.
+# Kept current by follow_port(), from the unit's own environment. Only ever used at call time,
+# never captured at import.
 PORT = DEFAULT_PORT
 URL = f"http://127.0.0.1:{PORT}"
 
@@ -83,7 +83,12 @@ def parse_unit_env(show_output):
         if not line.startswith("Environment="):
             continue
         # shlex, because systemd quotes any value containing spaces.
-        for item in shlex.split(line[len("Environment=") :]):
+        try:
+            items = shlex.split(line[len("Environment=") :])
+        except ValueError as err:  # an unbalanced quote; the default port beats no tray
+            log(f"could not read the unit's environment: {err}")
+            return {}
+        for item in items:
             name, sep, value = item.partition("=")
             if sep:
                 env[name] = value
@@ -91,12 +96,22 @@ def parse_unit_env(show_output):
 
 
 def resolve_port(unit_env):
-    """PORT → STATS_PORT, from the unit's environment only."""
-    for name in ("PORT", "STATS_PORT"):
+    """PORT → STATS_PORT, from the unit's environment only.
+
+    Mirrors lib/port.mjs: PORT must be in range, and STATS_PORT is any number above zero.
+    """
+    for name, low, high in (("PORT", 1024, 65535), ("STATS_PORT", 1, float("inf"))):
         value = unit_env.get(name, "")
-        if value.isdigit() and 1024 <= int(value) <= 65535:
+        if value.isascii() and value.isdigit() and low <= int(value) <= high:
             return int(value)
     return DEFAULT_PORT
+
+
+def follow_port():
+    """Point PORT and URL at the port the unit has now; a drop-in can move it at any time."""
+    global PORT, URL
+    PORT = resolve_port(unit_environment())
+    URL = f"http://127.0.0.1:{PORT}"
 
 
 def is_headless(env):
@@ -116,6 +131,7 @@ def unit_installed():
 
 def post_refresh():
     """Ask the running server to regenerate. Long timeout — a full run takes ~15 s."""
+    follow_port()
     req = urllib.request.Request(f"{URL}/refresh", method="POST")
     with urllib.request.urlopen(req, timeout=300) as res:
         return res.read().decode()
@@ -191,6 +207,7 @@ class StatsTray(QSystemTrayIcon):
     def sync(self):
         if self.busy:
             return
+        follow_port()
         on = is_running()
         self.setIcon(self.running_icon if on else self.stopped_icon)
         self.setToolTip(
@@ -209,6 +226,7 @@ class StatsTray(QSystemTrayIcon):
         if not is_running():
             self.note("Private stats", "The server is stopped — start it from this menu first.")
             return
+        follow_port()
         subprocess.Popen(["xdg-open", URL])
 
     def refresh(self):
@@ -259,9 +277,25 @@ class StatsTray(QSystemTrayIcon):
 
     def quit(self):
         # "Quit" was chosen to mean "shut the whole thing down", so leaving the server running
-        # behind a vanished icon would be the surprising outcome, not the safe one.
-        systemctl("stop", UNIT)
-        QApplication.instance().quit()
+        # behind a vanished icon would be the surprising outcome, not the safe one. So the icon
+        # goes only once the server has stopped. This works during a refresh too.
+        self.busy = True
+        self.setToolTip("Private stats — stopping…")
+
+        # A stop that fails on a server already gone (the unit removed, say) still quits.
+        def go():
+            if systemctl("stop", UNIT) != 0 and is_running():
+                raise RuntimeError("stop")
+
+        def finished(ok, _msg):
+            if ok:
+                QApplication.instance().quit()
+                return
+            self.busy = False
+            self.note("Private stats", "Could not stop the server, so the tray stays open.")
+            self.sync()
+
+        run_async(go, finished)
 
 
 def run_headless():
@@ -272,17 +306,16 @@ def run_headless():
         return 1
     was = None
     while True:
-        on = is_running()
-        if on != was:
-            log(f"server {'running on ' + URL if on else 'stopped'}")
-            was = on
+        follow_port()
+        now = f"running on {URL}" if is_running() else "stopped"
+        if now != was:
+            log(f"server {now}")
+            was = now
         time.sleep(POLL_MS / 1000)
 
 
 def main():
-    global PORT, URL
-    PORT = resolve_port(unit_environment())
-    URL = f"http://127.0.0.1:{PORT}"
+    follow_port()
 
     if is_headless(os.environ):
         return run_headless()

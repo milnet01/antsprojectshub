@@ -23,11 +23,9 @@ on:
     - cron: "0 5 * * *" # daily ~05:00 UTC — refresh READMEs/releases
   workflow_dispatch:
 
-# Least privilege: read the repo, write Pages, mint the OIDC token for deploy.
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Least privilege: nothing by default, and each job names what it needs. The build job runs
+# npm packages' code, so it must not hold the rights that publish the site.
+permissions: {}
 
 # Never run two deploys at once; let an in-progress deploy finish.
 concurrency:
@@ -37,6 +35,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read # configure-pages reads the site's Pages settings
     # Slowest of 100 runs to 2026-09-28: 98s, a cold start. Ten minutes covers a cold
     # npm cache plus a slow GitHub API without reading a real stall as success.
     timeout-minutes: 10
@@ -70,6 +71,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write # deploy-pages proves which workflow is deploying with it
     # deploy-pages waits up to 10 minutes on Pages by itself (its `timeout` input), so
     # the job allows more and that step's own clearer error is the one that fires.
     # Slowest of 100 runs to 2026-09-28: 148s.

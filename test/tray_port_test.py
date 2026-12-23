@@ -36,6 +36,11 @@ class ParseUnitEnv(unittest.TestCase):
             {"PORT": "5997", "NOTE": "two words"},
         )
 
+    def test_a_line_that_does_not_parse_is_not_fatal(self):
+        with mock.patch.object(tray, "log") as log:
+            self.assertEqual(tray.parse_unit_env("Environment=PORT=5997 NOTE=it's"), {})
+        log.assert_called_once()
+
 
 class ResolvePort(unittest.TestCase):
     def test_default(self):
@@ -61,6 +66,83 @@ class ResolvePort(unittest.TestCase):
         # one. Guessing 4321 here is right — it is what an unset PORT would have meant.
         for bad in ("abc", "[abc]", "", "0", "80", "65536", "5999.5", " 5997 "):
             self.assertEqual(tray.resolve_port({"PORT": bad}), 4321, bad)
+
+    def test_stats_port_is_as_lenient_as_the_server(self):
+        # lib/port.mjs uses any STATS_PORT number unchecked, so a low one is where it listens.
+        self.assertEqual(tray.resolve_port({"STATS_PORT": "80"}), 80)
+        for bad in ("0", "abc", "", "²"):
+            self.assertEqual(tray.resolve_port({"STATS_PORT": bad}), 4321, bad)
+
+
+class PortMoves(unittest.TestCase):
+    """A drop-in can move the server while the tray is already running."""
+
+    def setUp(self):
+        moved = mock.patch.object(tray, "unit_environment", return_value={"PORT": "5997"})
+        port = mock.patch.multiple(tray, PORT=4321, URL="http://127.0.0.1:4321")
+        for patch in (moved, port, mock.patch.object(tray, "log"),
+                      mock.patch.object(tray, "is_running", return_value=True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_the_regular_check_follows_it(self):
+        icon = mock.Mock(busy=False)
+        tray.StatsTray.sync(icon)
+        self.assertIn("127.0.0.1:5997", icon.setToolTip.call_args.args[0])
+
+    def test_opening_follows_it(self):
+        with mock.patch.object(tray.subprocess, "Popen") as popen:
+            tray.StatsTray.open_dashboard(mock.Mock())
+        popen.assert_called_once_with(["xdg-open", "http://127.0.0.1:5997"])
+
+    def test_refreshing_follows_it(self):
+        with mock.patch.object(tray.urllib.request, "urlopen") as urlopen:
+            tray.post_refresh()
+        self.assertEqual(urlopen.call_args.args[0].full_url, "http://127.0.0.1:5997/refresh")
+
+    def test_headless_follows_it(self):
+        with mock.patch.object(tray, "unit_installed", return_value=True), \
+                mock.patch.object(tray.time, "sleep", side_effect=KeyboardInterrupt), \
+                self.assertRaises(KeyboardInterrupt):
+            tray.run_headless()
+        self.assertEqual(tray.log.call_args.args[0], "server running on http://127.0.0.1:5997")
+
+
+class Quit(unittest.TestCase):
+    """Quit stops the server; the icon goes only once that has happened."""
+
+    def quit(self, stop_code, still_running):
+        def at_once(fn, on_done):  # run_async without the thread
+            try:
+                fn()
+            except RuntimeError as err:
+                on_done(False, str(err))
+            else:
+                on_done(True, "")
+
+        icon = mock.Mock(busy=False)
+        with mock.patch.object(tray, "run_async", side_effect=at_once) as run_async, \
+                mock.patch.object(tray, "systemctl", return_value=stop_code), \
+                mock.patch.object(tray, "is_running", return_value=still_running), \
+                mock.patch.object(tray, "QApplication") as app:
+            tray.StatsTray.quit(icon)
+        run_async.assert_called_once()  # never on the menu's own thread
+        return icon, app.instance.return_value.quit
+
+    def test_a_clean_stop_quits(self):
+        icon, app_quit = self.quit(0, False)
+        app_quit.assert_called_once()
+        icon.note.assert_not_called()
+
+    def test_a_failed_stop_stays_and_says_so(self):
+        icon, app_quit = self.quit(1, True)
+        app_quit.assert_not_called()
+        self.assertIn("Could not stop the server", icon.note.call_args.args[1])
+        self.assertFalse(icon.busy)
+
+    def test_a_server_already_gone_does_not_trap_the_icon(self):
+        _, app_quit = self.quit(5, False)
+        app_quit.assert_called_once()
 
 
 class Headless(unittest.TestCase):

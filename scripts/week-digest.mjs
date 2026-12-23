@@ -2,14 +2,17 @@
 // Week digest — the facts for this week's blog post, gathered by git and gh at no
 // token cost, so the post is written from one compact file instead of by reading
 // hundreds of commits. Local only, like stats.mjs: it writes .digest/<date>.md, which
-// is .gitignored, and build.mjs never imports it.
+// is .gitignored, and build.mjs never imports it. It also writes .digest/clones, the clones
+// the digest names, one per line: the list scripts/clone-git.sh lets the post's sessions read.
+// Taken from here and not from the digest, which quotes text other people wrote.
 //
 //   node scripts/week-digest.mjs                          # since the newest post was committed
 //   node scripts/week-digest.mjs --since=2026-09-09T17:36:00+02:00
 //
 // Prints the digest's path on stdout. Borrowed from the stats dashboard: a source that
 // could not be read is written as "could not be read", never as none — a false "no
-// releases" would put a project that shipped into the quiet list.
+// releases" would put a project that shipped into the quiet list. When nothing moved and
+// something could not be read, it exits 1: that is not a quiet week, only an unknown one.
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -21,6 +24,8 @@ const execFileP = promisify(execFile);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The project clones sit beside this repository. Override when they don't.
 const CLONES = resolve(process.env.DIGEST_CLONES_DIR || join(ROOT, ".."));
+// What the reader of the digest checks a commit with; it takes no git options.
+const CLONE_GIT = join(ROOT, "scripts/clone-git.sh");
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 // Per-project ceilings, in characters. They stop one very busy repository crowding out
@@ -40,6 +45,9 @@ async function run(cmd, args) {
 }
 const git = (dir, ...args) => run("git", ["-C", dir, ...args]);
 const gh = (...args) => run("gh", args);
+
+/** A path as it has to be typed in a shell command: quoted only when it needs it. */
+const shellWord = (s) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`);
 
 function clip(text, max, where) {
   if (text.length <= max) return text;
@@ -127,23 +135,34 @@ async function gather(project, dir, since) {
   const count = await git(dir, "rev-list", "--count", "--all", `--since=${sinceISO}`);
   if (count !== null) r.localCount = Number(count.trim());
 
-  const refs = (await git(dir, "for-each-ref", "--format=%(refname:short)\t%(creatordate:iso-strict)", "refs/tags")) ?? "";
-  for (const line of refs.split("\n").filter(Boolean)) {
+  // A read that failed stays null from here on, and render() says so.
+  const refs = await git(dir, "for-each-ref", "--format=%(refname:short)\t%(creatordate:iso-strict)", "refs/tags");
+  if (refs === null) r.tags = null;
+  for (const line of (refs ?? "").split("\n").filter(Boolean)) {
     const [name, date] = line.split("\t");
     if (new Date(date) < since) continue;
     const commit = (await git(dir, "rev-list", "-n1", name))?.trim();
-    const same = ((commit && (await git(dir, "tag", "--points-at", commit))) ?? "")
-      .split("\n").filter((t) => t && t !== name);
+    const there = commit ? await git(dir, "tag", "--points-at", commit) : null;
+    const same = (there ?? "").split("\n").filter((t) => t && t !== name);
     // A tag on the same commit as an earlier one is a promotion, and carries nothing new.
-    r.tags.push(`${name} (${date.slice(0, 10)})${same.length ? `, same commit as ${same.join(", ")}` : ""}`);
+    r.tags.push(`${name} (${date.slice(0, 10)})${there === null ? `, its commit ${unknown}`
+      : same.length ? `, same commit as ${same.join(", ")}` : ""}`);
   }
 
-  const base = (await git(dir, "rev-list", "-1", `--before=${sinceISO}`, "HEAD"))?.trim() || EMPTY_TREE;
-  r.changelog = await addedLines(dir, base, "CHANGELOG.md", (l) => l.trim() !== "");
-  r.roadmap = await addedLines(dir, base, "ROADMAP.md", (l) => /✅|\[x\]|\bshipped\b|\bdone\b/i.test(l));
+  const before = (await git(dir, "rev-list", "-1", `--before=${sinceISO}`, "HEAD"))?.trim();
+  // An empty answer is a repository younger than the window: everything in it is new.
+  const base = before === "" ? EMPTY_TREE : before;
+  const gained = (name, keep) => (base === undefined ? null : addedLines(dir, base, name, keep));
+  r.changelog = await gained("CHANGELOG.md", (l) => l.trim() !== "");
+  r.roadmap = await gained("ROADMAP.md", (l) => /✅|\[x\]|\bshipped\b|\bdone\b/i.test(l));
+  r.range = before ? `${before}..HEAD` : "HEAD";
 
-  const log = (await git(dir, "log", "HEAD", "--no-merges", `--since=${sinceISO}`, "--date=short",
-    "--format=%h %ad %s%x1f%b%x1e")) ?? "";
+  const log = await git(dir, "log", "HEAD", "--no-merges", `--since=${sinceISO}`, "--date=short",
+    "--format=%h %ad %s%x1f%b%x1e");
+  if (log === null) {
+    r.commits = null;
+    return r;
+  }
   let bookkeeping = 0;
   const entries = [];
   for (const rec of log.split("\x1e")) {
@@ -161,7 +180,10 @@ async function gather(project, dir, since) {
 }
 
 const active = (r) => r.localCount > 0 || r.remoteCommits > 0 || r.releases?.length > 0;
-const readable = (r) => r.localCount !== null || r.remoteCommits !== null;
+// Quiet has to be known, not assumed: GitHub and the local clone, if there is one, must both
+// have answered.
+const readable = (r) => r.releases !== null && r.remoteCommits !== null &&
+  (!r.dir || r.localCount !== null);
 const unknown = "could not be read";
 
 function render(r) {
@@ -169,7 +191,7 @@ function render(r) {
   const rel = r.releases === null ? unknown
     : r.releases.length === 0 ? "none"
     : r.releases.map((x) => `${x.tagName} on ${x.publishedAt.slice(0, 10)} ${x.isPrerelease
-      ? "(preview only)" : `(stable; downloads: ${x.assets || "no files attached"})`}`).join("; ");
+      ? "(preview only)" : `(stable; downloads: ${x.assets == null ? unknown : x.assets || "no files attached"})`}`).join("; ");
   const out = [
     `## ${p.name ?? p.slug} (slug \`${p.slug}\`, listed on the site as ${p.status})`,
     "",
@@ -178,16 +200,18 @@ function render(r) {
       `${r.bookkeeping ? ` (${r.bookkeeping} are bookkeeping, not listed)` : ""};` +
       ` ${r.remoteCommits ?? unknown}${r.remoteCommits === 100 ? "+" : ""} on GitHub's default branch`,
     `- GitHub releases published in the window: ${rel}`,
-    `- Tags created in the window: ${r.tags.length ? r.tags.join("; ") : "none"}`,
+    `- Tags created in the window: ${!r.dir ? "no clone" : r.tags === null ? unknown : r.tags.join("; ") || "none"}`,
   ];
+  // Null text is a read that failed; empty text is nothing to show.
   const section = (title, text, cap, where) => {
+    if (text === null) out.push("", `### ${title}`, "", unknown);
     // A tilde fence, because changelogs and commit bodies carry backtick fences of their own.
     if (text) out.push("", `### ${title}`, "", "~~~~~~", clip(text, cap, where).trimEnd(), "~~~~~~");
   };
   section("CHANGELOG.md gained", r.changelog, CAP.changelog, `${r.dir}/CHANGELOG.md`);
   section("ROADMAP.md lines marked done", r.roadmap, CAP.roadmap, `${r.dir}/ROADMAP.md`);
   section("Commits (hash, date, subject; body lines carrying a figure)", r.commits, CAP.commits,
-    `git -C ${r.dir} log --since=<window start>`);
+    `${shellWord(CLONE_GIT)} ${shellWord(r.dir)} log ${r.range}`);
   return out.join("\n");
 }
 
@@ -211,17 +235,18 @@ const siteLog = (await git(ROOT, "log", "--no-merges", `--since=${since.toISOStr
 
 const now = new Date();
 const text = [
-  ...(busy.length ? [] : ["NO-ACTIVITY", ""]),
+  ...(busy.length || unread.length ? [] : ["NO-ACTIVITY", ""]),
   `# Week digest: ${since.toISOString()} to ${now.toISOString()}`,
   "",
   `Previous post: src/posts/${lastPost}`,
   "",
   "Gathered by scripts/week-digest.mjs from git and GitHub. Every figure is copied from",
-  "its source; check one with `git -C <clone> show <hash>`. \"could not be read\" means",
-  "unknown, never none.",
+  "its source; check one with",
+  `\`${shellWord(CLONE_GIT)} <clone> show <hash>\`.`,
+  "\"could not be read\" means unknown, never none.",
   "",
   `- Quiet (no commits, no releases, checked): ${names(quiet)}`,
-  `- Could not be read (neither GitHub nor a local clone answered): ${names(unread)}`,
+  `- Could not be read (GitHub or the local clone did not answer): ${names(unread)}`,
   `- No repository to read (unpublished): ${names(unpublished)}`,
   "",
   "## This site's own commits in the window",
@@ -237,4 +262,10 @@ const text = [
 const file = join(ROOT, ".digest", `${now.toLocaleDateString("en-CA")}.md`);
 await mkdir(dirname(file), { recursive: true });
 await writeFile(file, text);
+await writeFile(join(ROOT, ".digest", "clones"),
+  busy.filter((r) => r.dir).map((r) => `${r.dir}\n`).join(""));
+if (!busy.length && unread.length) {
+  console.error(`week-digest: no project is known to have moved, but these could not be read: ${names(unread)}`);
+  process.exit(1);
+}
 console.log(file);
