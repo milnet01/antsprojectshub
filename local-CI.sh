@@ -51,7 +51,23 @@ case "${1:-}" in
   *) echo "usage: $0 [--ci | --docs | --docs-glob | --print-node-major]" >&2; exit 2 ;;
 esac
 
-step() { printf '\n\033[1;34m==> %s\033[0m\n' "$1"; }
+heading() { printf '\n\033[1;34m==> %s\033[0m\n' "$1"; }
+# Reports the gate's progress to `quiet-machine queue`. Does nothing where that tool is
+# missing, as on GitHub's runner, and never fails the gate.
+task_count() {
+  if [ "$mode" = gate ] && command -v quiet-machine >/dev/null; then
+    quiet-machine tasks "$1" || true
+  fi
+}
+# Starting a step finishes the one before it, so the "Result" step finishes the last.
+# Add or remove a step in gate mode: change GATE_STEPS, which leaves "Result" out.
+readonly GATE_STEPS=9
+steps_begun=0
+step() {
+  if [ "$steps_begun" -eq 0 ]; then task_count "$GATE_STEPS"; else task_count +1; fi
+  steps_begun=$((steps_begun + 1))
+  heading "$1"
+}
 ok()   { printf '\033[1;32m%s\033[0m\n' "$1"; }
 warn() { printf '\033[1;33m%s\033[0m\n' "$1" >&2; }
 
@@ -164,7 +180,8 @@ node build.mjs 2>&1 | tee "$build_log"
 advisory=""
 failed_fetch="$(sed -n 's/^! \([^:]*\): release fetch failed.*/\1/p' "$build_log")"
 if [ -n "$failed_fetch" ] && [ "$mode" = gate ]; then
-  step "Declare the checks a failed release fetch skipped"
+  # A heading, not a step: it runs only after a failed fetch, so GATE_STEPS leaves it out.
+  heading "Declare the checks a failed release fetch skipped"
   for slug in $failed_fetch; do
     warn "Skipped for $slug: the About, status and download checks (its release fetch failed)."
   done
