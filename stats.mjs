@@ -928,20 +928,26 @@ function trendSeries(history, trends, now) {
   return series;
 }
 
-// Until then only a project's newest 100 releases were read. The first full reading of a longer
-// list adds what the older ones had already counted, and nothing in the stored readings can tell
-// that from new downloads. So the figures stand, and the places that show the rise say so.
-const ALL_RELEASES_NOTE =
-  "Counts from before 24 December 2026 left out releases past a project's newest 100. The first reading that includes them shows one rise that is old downloads, not new ones.";
+// Until this day only a project's newest 100 releases were read. The first full reading of a
+// longer list adds what the older ones had already counted, and nothing in the stored readings
+// can tell that from new downloads. So the figures stand, and each tab that shows the rise says
+// so, once, for 30 days.
+const ALL_RELEASES_SINCE = Date.parse("2026-12-24T00:00:00Z");
+
+function allReleasesNote(now) {
+  if (now >= ALL_RELEASES_SINCE + 30 * DAY) return "";
+  const since = new Date(ALL_RELEASES_SINCE).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `<p class="note">Counts from before ${since} left out releases past a project's newest 100. The first reading that includes them shows one rise that is old downloads, not new ones.</p>`;
+}
 
 const DAILY_NOTE =
-  `The rise in each project's counter between readings. Downloads from a day with no reading land on the next one. GitHub does not say who downloads, so a rise may be an automated sweep. ${ALL_RELEASES_NOTE}`;
+  "The rise in each project's counter between readings. Downloads from a day with no reading land on the next one. GitHub does not say who downloads, so a rise may be an automated sweep.";
 
 function trendsSection(history, trends, now) {
   const s = trendSeries(history, trends, now);
   const floor = "Only visitors who accepted analytics are counted, so this is a floor, not a total.";
   const charts = [
-    ["downloads", "GitHub downloads, all projects", `The all-time total, from each project's latest count that day. ${ALL_RELEASES_NOTE}`],
+    ["downloads", "GitHub downloads, all projects", "The all-time total, from each project's latest count that day."],
     ["views", "Repo views per day", "Summed over every repository."],
     ["clones", "Repo clones per day", "Summed over every repository."],
     ["obs", "openSUSE downloads per day", "The last-day figure from each day's last check. openSUSE does not say exactly which 24 hours that figure covers."],
@@ -1213,7 +1219,7 @@ function recentDownloads(rows, history, now) {
       record covers, and is left out of the totals row rather than folded in short: that
       smaller number is a shorter window, not a quieter one. After days with no run the nearest
       reading can be older than the column says; that figure carries its real length, and is left
-      out of the totals too. ${ALL_RELEASES_NOTE} All time counts every download
+      out of the totals too. All time counts every download
       since the project’s first release, including long before this dashboard existed.</caption>
     <thead><tr><th scope="col">Project</th>
       ${WINDOWS.map(
@@ -2092,12 +2098,13 @@ export function page({ rows, history, trends, base, health, projects, now, elaps
       }.`;
   const banners = `${gapBanner(history, now)}
   ${incompleteBanner(rows)}`;
+  const rise = allReleasesNote(now);
   // Each tab's heading and body, rendered once so its live() fingerprint is of what is shown.
   const body = {
     ov: overviewSection({ rows, ok, history, base, baseAge, health, now, ga, obs, series }),
-    proj: projectsSection(rows, history, obs, now),
+    proj: rise + projectsSection(rows, history, obs, now),
     att: issuesSection(ok, health, history.attention, now),
-    dl: cols(
+    dl: rise + cols(
       `<h3>All time, by operating system</h3>${downloadsTable(rows, history, base)}`,
       `<h3>The last 7 and 30 days</h3>${recentDownloads(rows, history, now)}
        <h3>openSUSE installs and updates</h3>${obsTable(obs)}`
@@ -2110,7 +2117,7 @@ export function page({ rows, history, trends, base, health, projects, now, elaps
     act: activityTable(ok, now),
     rel: releasesTable(ok),
     ci: buildsTable(ok, health.unreleased || [], Date.now()),
-    trend: `<p class="note">Each figure day by day, from the history this dashboard keeps. Today is left
+    trend: `${rise}<p class="note">Each figure day by day, from the history this dashboard keeps. Today is left
       out until it is over; a gap is a day with no figure, never a zero.</p>
     ${trendsSection(history, trends, now)}`,
     queue: QUEUE_BODY,
@@ -2162,6 +2169,7 @@ export function page({ rows, history, trends, base, health, projects, now, elaps
   <div ${live("banners", banners)}>${banners}</div>
 
   <section class="summary" aria-labelledby="h-sum"><h2 id="h-sum" class="sr-only">Summary</h2>
+    <div ${live("rise", rise)}>${rise}</div>
     <div class="tiles" ${live("tiles", tiles)}>${tiles}</div></section>
 
   ${tab("ov", "Overview")}

@@ -233,3 +233,21 @@ test("a project's clicks are summed whichever address its page was reached by", 
   const table = html.slice(html.indexOf('data-table="ga-clicks"'));
   assert.deepEqual([...table.slice(0, table.indexOf("</table>")).matchAll(/data-sort="(\d+)"/g)].map((m) => m[1]), ["5"]);
 });
+
+test("the one-time rise is named once on each tab it shows on, for 30 days", () => {
+  const said = (now) => {
+    const html = render({ now: Date.parse(now) });
+    const start = (sec) => html.indexOf(`<section class="sec" data-sec="${sec}"`);
+    const at = (from, to) => html.slice(from, to).split("left out releases past").length - 1;
+    return {
+      summary: at(html.indexOf('class="summary"'), start("ov")),
+      projects: at(start("proj"), start("att")),
+      downloads: at(start("dl"), start("ga")),
+      trends: at(start("trend"), start("queue")),
+      page: html.split("left out releases past").length - 1,
+    };
+  };
+  assert.deepEqual(said("2027-01-22T12:00:00Z"), { summary: 1, projects: 1, downloads: 1, trends: 1, page: 4 });
+  assert.equal(said("2027-01-23T12:00:00Z").page, 0);
+  assert.doesNotMatch(render({ now: Date.parse("2027-01-01T00:00:00Z") }), /class="note banner"/);
+});
