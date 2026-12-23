@@ -21,7 +21,8 @@ switches to your desk setup.
   A rule puts the window on the monitor it names, in the right spot, and the
   window stays put when its title changes. Pixel positions in a rule count from
   that monitor's own edge, so a rule written for a second monitor in an
-  earlier release may need its numbers adjusted.
+  earlier release may need its numbers adjusted. If a monitor you chose is not
+  connected, a yellow warning sign appears beside its name and the rule is kept.
 - **Docked and laptop profiles**, so windows land differently at your desk than
   they do on the train.
 - **An exclusions list** — name a splash screen or a small dialog, and Perch
@@ -66,6 +67,10 @@ it, and none needs changes to Perch's core.
 Stable, and still being improved. Recent releases make sure windows go
 back where you left them:
 
+- The AppImage starts on systems without the Brotli library, where 2.1.0 could
+  not start.
+- On KDE, a window you move to another virtual desktop is remembered there.
+- Rules for the "primary" monitor work on X11 desktops that have not set one.
 - Turning your screen off no longer moves your windows.
 - On KDE, apps are told apart by their real names, so two apps no longer share
   one remembered position.

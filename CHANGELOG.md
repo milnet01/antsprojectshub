@@ -23,6 +23,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **Perch's page covers 2.2.0: the AppImage starts on more systems, and a window's virtual desktop is remembered on KDE.**
+
 - **Perch's page has new pictures of its tray menu and Rules page, and names Fedora 45 among its packages.**
 
 - **Groundwork's page has new pictures from 0.6.1, with two more: what to carry over to a new install, and choosing GitHub projects to copy.**
