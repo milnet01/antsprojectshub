@@ -23,6 +23,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **LottoTracker's page plays a new trailer, made for version 1.2.0.** It says the app is for South Africa and Standard Bank, and how to help add another South African bank.
+
 - **MAME Curator's page covers 1.5.1: setup in the browser with no restart, a step-by-step guide and larger text.** It has four new pictures, and says why MAME's own game list is worth adding.
 
 - **Tinbox's page covers 2.4.1: copied passwords are wiped on Windows and stay out of clipboard history.** It asks Windows users to update, because earlier versions left copied passwords on the clipboard.
