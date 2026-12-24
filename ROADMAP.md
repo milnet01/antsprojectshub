@@ -648,6 +648,9 @@ stays in its phase block.
   only, never on YouTube, which removed Snatch's last trailer.
   Waiting-on: user (approve the Snatch 1.6 video? Recommended: watch it,
   then put it on the page under the full trailer, 2026-12-23)
+  Waiting-on: user (is the Tinbox 2.4 "What's new" video good to
+  publish? Recommended: yes; it is
+  /mnt/Games/Trailers/tinbox-whats-new-2.4.mp4, 39 seconds, 2026-12-24)
   **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
   Kind: marketing.
   Source: user-request-2026-12-23.
