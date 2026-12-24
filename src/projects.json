@@ -210,7 +210,11 @@
       "screenshots": [
         {
           "src": "shots/mame-curator-library.png",
-          "alt": "The MAME Curator library in a dark theme, filtered to Capcom games from 1988 to 2000: a grid of arcade cover art for 1941: Counter Attack, 19XX: The War Against Destiny, Three Wonders, Armored Warriors, Alien vs. Predator and more, each with its year and publisher, with search and filter controls in a left sidebar and an Add all 93 button at the foot. Across the top, five featured collection tiles give their sizes: Capcom Classics 115 games (selected), Beat 'em Ups 74, Run & Gun Shooters 72, Best of 1992 219, and SHMUPS — Vertical 241."
+          "alt": "The MAME Curator library in the dark red Double Dragon theme, with More options open and a search for \"street fighter ii\". A grid of game cards shows cover art for Hyper Street Fighter II and several versions of Street Fighter II, each with its year and maker; games with no art show their name. On the left are a year range, starting letters, and menus for genre, publisher and developer. Across the top, five featured groups give their sizes: Capcom Classics 98 games, Beat 'em Ups 71, Run & Gun Shooters 71, Best of 1992 185, and SHMUPS — Vertical 228."
+        },
+        {
+          "src": "shots/mame-curator-library-simple.png",
+          "alt": "The library as it first opens, with few controls: one search box holding \"street fighter ii\", a Start here button, a More options button and the words \"12 games.\" Below are large cards with cover art, three to a row, each with an Add button."
         },
         {
           "src": "shots/mame-curator-setup.png",
@@ -230,11 +234,11 @@
         },
         {
           "src": "shots/mame-curator-override.png",
-          "alt": "The Alternative versions panel open beside the library for Street Fighter II: The World Warrior. It says there are 38 versions in this family, gives a short summary of the game from Wikipedia with a link to read more, and lists each version, such as two bootleg sets and the 1991 World release, with a red Use this version button."
+          "alt": "The Alternative versions panel open beside the library for Street Fighter II': Champion Edition. It says there are 56 versions in this family, offers to fix the game's picture or version step by step, gives a short summary of the game from Wikipedia with a link to read more, and lists each version, such as two 1992 bootleg sets, with a red Use this version button."
         },
         {
           "src": "shots/mame-curator-copy-preview.png",
-          "alt": "The Dry-run preview window over the library, after five Street Fighter games were added to the list. It reports 5 new files to copy, 0 to replace, 0 to skip and 0 BIOS files, with Cancel and Copy buttons."
+          "alt": "The Dry-run preview window over the library, after two games were added to the list. It says no files are written yet, and reports 2 new, 0 already there, 0 missing from your ROM folder, 0 not in your game list and 0 BIOS files, with Cancel and Copy buttons."
         },
         {
           "src": "shots/mame-curator-copy-progress.png",
@@ -242,11 +246,11 @@
         },
         {
           "src": "shots/mame-curator-filters.png",
-          "alt": "The Settings page on its Filters tab: switches that drop BIOS and device machines, Japanese-only games, games with preliminary emulation, games needing CHD disk images, and mature content, all switched on, plus fields to drop games by year, category, genre, publisher and developer."
+          "alt": "The Settings page on its Filters tab: switches that drop BIOS and device machines, Japanese-only games, games with preliminary emulation, games needing CHD disk images, and mature content, all switched on, and one to hide compilations, switched off. Below is a list of languages you can read, then fields to drop games by year and category. A Change a setting, step by step button is at the top."
         },
         {
           "src": "shots/mame-curator-art-sources.png",
-          "alt": "The Settings page on its Media tab: folders for the media cache, a snapshot pack, ES-DE media and RetroArch thumbnails, then a list of art sources in the order they are tried, each with a switch, what it supplies (box art, snapshots, titles) and up and down arrows to reorder. Sources not set up yet, such as MobyGames, say what they need."
+          "alt": "The Settings page on its Media tab: folders for a snapshot pack, ES-DE media and RetroArch thumbnails, then a list of art sources in the order they are tried, each with a switch, what it supplies (box art, snapshots, titles) and up and down arrows to reorder. Sources not set up yet, such as MobyGames, say what they need."
         }
       ],
       "video": {
