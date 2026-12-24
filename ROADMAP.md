@@ -655,6 +655,9 @@ stays in its phase block.
   video good to publish? Recommended: yes; it is
   /mnt/Games/Trailers/mame-curator-whats-new-1.6.mp4, 42 seconds,
   2026-12-24)
+  User decided 2026-12-24: the MAME Curator, Tinbox and Snatch videos
+  are approved; Snatch on the website only. The three Waiting-on lines
+  above are answered.
   **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
   Kind: marketing.
   Source: user-request-2026-12-23.
@@ -678,6 +681,8 @@ stays in its phase block.
   review is left.
   Published 2026-12-24 and checked on the live site. Waiting-on: user
   (run the readability review? Recommended: yes, not urgent, 2026-12-24)
+  User decided 2026-12-24: run the readability review after 31 December.
+  The Waiting-on above is answered.
   **Layman:** Repair the problems found in a full check of the site, the private dashboard and the weekly post.
   Kind: review-fix.
   Source: review-code-2026-12-23.
@@ -704,6 +709,9 @@ stays in its phase block.
      another website? Recommended: yes. None does today.
   9. Give the dashboard's Find box and "Order by" list stronger edges?
      Recommended: yes. Their edges are faint now (under 2:1).
+  User decided 2026-12-24: yes to all nine. The user turns off the two
+  Google Analytics settings (2); the rest are to build here. The
+  Waiting-on above is answered.
   **Layman:** Choices about how the site looks and how the weekly post works that only the owner can make.
   Kind: review-fix.
   Source: review-code-2026-12-23.
