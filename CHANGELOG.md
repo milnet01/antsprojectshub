@@ -57,6 +57,9 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **MAME Curator's page covers 1.7.0**: deleting downloaded pictures, answering the setup questions
+  again, and large text that fits.
+
 - **Album Builder's page covers 1.4.0**: copying to a USB stick, swapping playlists, and advice to
   remake reports made from other people's song files.
 

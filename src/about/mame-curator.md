@@ -10,7 +10,8 @@ MAME Curator does that sorting for you, then lets you argue with its choices.
 ## What it does
 
 - **Guides you from start to finish.** One question per screen, in large text, from
-  choosing games to a finished copy. A *Text size* box is on every page. The
+  choosing games to a finished copy. A *Text size* box is on every page, and at the
+  largest size the windows scroll, so every button stays in reach. The
   Library starts simple, and *More options* opens the rest.
 - **Reads your MAME set and its DAT file** — about 48 MB and 43,000 machines,
   parsed in around five seconds.
@@ -25,7 +26,9 @@ MAME Curator does that sorting for you, then lets you argue with its choices.
   cover art and screenshots, and swap the pick with one click.
 - **Finds the artwork.** It uses art ES-DE or RetroArch has already downloaded,
   straight from disk, and you can choose a different picture for a game.
-  MobyGames arcade box art is optional, with your own API key.
+  MobyGames arcade box art is optional, with your own API key. **Settings → Media**
+  shows how much space downloaded pictures take and can delete them. Your own files are
+  never touched, and it asks first.
 - **Shows what a refresh would change.** Refreshing its INI files, the community
   lists it sorts games with, previews the games they would add or remove before
   anything changes.
@@ -50,7 +53,8 @@ Download one file from the buttons above and run it: an AppImage for Linux, an
 install and no terminal. The app opens in your browser and asks three questions, one
 per screen: where your games are, where your DAT file is, and which folder to copy to.
 Your games then load and the guide begins. Choose *Look around on my own* to leave
-it, and *Start here* to come back.
+it, and *Start here* to come back. You can answer the setup questions again from
+Settings, with your answers already filled in.
 
 Two additions make its picks better. MAME's own game list, made with
 `mame -listxml > mame.xml`, goes under **Settings → Paths**; without it, versions of one
@@ -78,7 +82,11 @@ something this project distributes.
 
 ## Where it stands
 
-Version 1 and stable. It runs entirely on your own machine: no telemetry, no
+Version 1 and stable. Version 1.7.0 fixes choices that could get lost: two quick changes
+in Settings are both kept, and the cart follows the version of a game you pick. The
+Library also no longer skips games while you mark them as reviewed.
+
+It runs entirely on your own machine: no telemetry, no
 analytics, no cloud sync, and the ban on adding any is enforced by an automated
 check rather than good intentions. You need a browser; the download carries
 everything else. MIT licensed.
