@@ -459,8 +459,8 @@
     {
       "slug": "games-hub",
       "name": "Games Hub",
-      "tagline": "Fourteen desktop games in one small window.",
-      "blurb": "Chess, Draughts, Reversi, Minesweeper, Sudoku, Snake, 2048, Pinball, Hearts, Canasta and four kinds of patience — Klondike, Spider, FreeCell and Pyramid — in a single Qt 6 window sized to sit beside whatever you are actually working on. The board games play against the computer at three strengths. Nothing to install: each download carries its own copy of Qt, so it runs on a machine that has never had it.",
+      "tagline": "Twenty-two desktop games in one small window.",
+      "blurb": "Chess, Draughts, Reversi, Sea Battle, Minesweeper, Sudoku, Twisty Cube, Mahjong, Hearts, Canasta, four kinds of patience, Pinball, Snake and more, in a single Qt 6 window sized to sit beside whatever you are actually working on. Hints say why a move is good, and a Large switch makes every game easier to read. The downloads need nothing installed: each carries its own copy of Qt. Linux packages are there too.",
       "status": "live",
       "repo": "milnet01/games-hub",
       "platforms": [

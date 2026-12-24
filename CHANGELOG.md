@@ -57,6 +57,9 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **Games Hub's page covers 1.4.0**: eight more games, hints that say why, and packages for
+  four Linux systems.
+
 - **MAME Curator's page covers 1.6.0: colour themes of your own, and copying again keeps your RetroArch playlist.** It asks Linux users whose browser did not open to update. Five pictures are retaken on 1.6.0, and a new one shows the simple Library.
 
 - **finbreak's page covers 1.2.0: safer backups and restores, and a currency for each
