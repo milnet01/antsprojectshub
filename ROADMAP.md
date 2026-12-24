@@ -651,6 +651,10 @@ stays in its phase block.
   Waiting-on: user (is the Tinbox 2.4 "What's new" video good to
   publish? Recommended: yes; it is
   /mnt/Games/Trailers/tinbox-whats-new-2.4.mp4, 39 seconds, 2026-12-24)
+  Waiting-on: user (is the MAME Curator "What's new in 1.5 and 1.6"
+  video good to publish? Recommended: yes; it is
+  /mnt/Games/Trailers/mame-curator-whats-new-1.6.mp4, 42 seconds,
+  2026-12-24)
   **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
   Kind: marketing.
   Source: user-request-2026-12-23.
