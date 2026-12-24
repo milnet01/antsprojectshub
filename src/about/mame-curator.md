@@ -36,7 +36,12 @@ MAME Curator does that sorting for you, then lets you argue with its choices.
   folder. Your source set is never touched, and replaced files go to a recycle
   bin rather than vanishing.
 - **Writes a RetroArch playlist** on the way out, so the games show proper names
-  and descriptions without you renaming a single file.
+  and descriptions without you renaming a single file. Copying again keeps the cores
+  you chose and entries of your own.
+- **Wears your colours.** Pick a built-in theme, make your own, or import one somebody
+  shared, under **Settings → Interface**. You try it on before you keep it, and the app
+  warns about words that would be hard to read. A backup that holds a theme of your own
+  needs version 1.6.0 or newer to open.
 
 ## Using it
 
@@ -56,7 +61,8 @@ On Windows a console window stays open: that is the app running, and closing it
 stops the app.
 
 To update, open **Settings → Updates**. It checks for new releases, shows what's
-new and downloads the new version for you to open.
+new and downloads the new version for you to open. If an older Linux download could not
+open your browser or RetroArch, as happened on openSUSE Tumbleweed, get 1.6.0 or newer.
 
 On an Intel Mac, or if you prefer the source, clone it and run `./run.sh`, or
 `run.bat` on Windows. That checks you have Python 3.12 or newer and

@@ -57,6 +57,8 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **MAME Curator's page covers 1.6.0: colour themes of your own, and copying again keeps your RetroArch playlist.** It asks Linux users whose browser did not open to update.
+
 - **finbreak's page covers 1.2.0: safer backups and restores, and a currency for each
   account.** It asks Windows users to update, because some restores put back a damaged
   vault. Four pictures are retaken on 1.2.0.
