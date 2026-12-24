@@ -57,6 +57,9 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **Album Builder's page covers 1.4.0**: copying to a USB stick, swapping playlists, and advice to
+  remake reports made from other people's song files.
+
 - **MAME Curator, Tinbox and Snatch each have a "What's new" video**, under the full trailer.
 
 - **Games Hub's page covers 1.4.0**: eight more games, hints that say why, and packages for

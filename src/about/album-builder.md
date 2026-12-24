@@ -22,12 +22,17 @@ any time) and it lists everything it finds. From there:
   hand.
 
 When you approve an album, it writes out everything you need: a playlist, a
-folder of numbered shortcuts to the tracks in order, and a report as both PDF and
-web page. A printed report comes out on white paper, which saves ink. The report comes in two flavours: the full one for you, and a
+folder of numbered shortcuts to the tracks in order, a report as both PDF and
+web page, and, for an album of up to 99 songs, a CUE sheet: a track list that
+CD-burning programs can read. A printed report comes out on white paper, which saves ink. The report comes in two flavours: the full one for you, and a
 stripped-back artist-facing version fit to send to someone else. On Windows the
 numbered folder needs Developer Mode turned on, and a USB stick formatted FAT or
 exFAT cannot hold it on any system. Without it you still get the playlist and the
 reports.
+
+**Take it with you.** *File → Copy Album to a Folder* puts the songs themselves on a
+USB stick, numbered in play order. *File → Copy Playlist to a Folder* does the same
+for a playlist. Nothing already on the stick is replaced.
 
 Your work is remembered between sessions, and the library refreshes itself when
 you add new recordings to the folder. Deleting an album is not final either: File →
@@ -55,6 +60,10 @@ Press Ctrl+F to jump straight to the search box.
 - **Favourites and play counts.** Click the heart beside a song to mark it.
   Favourites, Recently played and Most played are lists you get without making them.
 - **Browse by artist or album**, from the drop-down beside the search box.
+- **Swap playlists with other music players.** Bring in or save an M3U, XSPF or PLS
+  file from the File menu.
+- **Stop after this song.** Tick it in the Playback menu, and the music stops when the
+  current song ends.
 
 Hearts and counts are never written into your song files. Renaming or moving a
 single song file loses its heart and count; moving the whole music folder keeps them.
@@ -106,6 +115,11 @@ to start with a message about `GLIBC_2.35`.
 
 ## Where it stands
 
+**If you made album reports from other people's song files in version 1.3.1 or
+earlier, update and make them again before you share them.** A specially made song
+file could pull a private file from your computer into the report. Version 1.4.0
+fixes this.
+
 **Finished.** Everything it set out to do has been tested and works. Curation,
 ordering, usage tracking, lyric syncing, the export pipeline, the player with its
 own library, and eight languages are all in. A rare freeze when the music stopped
@@ -116,19 +130,24 @@ language, and closing the app no longer waits on your desktop's media controls.
 Going back to an older copy of the app no longer wipes your settings, and on
 Windows the main tabs are readable again.
 
-Newest: the mini player, playlists that fill themselves, favourites (see Just
+Newest, in 1.4.0: copying to a USB stick, swapping playlists, the CUE sheet and
+stopping after a song. Chinese, Japanese, Korean and Thai text now shows in the Linux
+AppImage, as long as your computer has a font for it. A failed Windows update, a
+full or unplugged drive, or one damaged song no longer breaks the app.
+
+Before that: the mini player, playlists that fill themselves, favourites (see Just
 listening), and a Windows installer that updates itself (see Getting it). Version
 1.3.1 fixes the Linux AppImage's icon buttons, such as Next, Shuffle and Mini
 player: in 1.3.0 they showed an empty box.
 
-Before that: the Linux AppImage began updating itself, and the player remembers
+Earlier: the Linux AppImage began updating itself, and the player remembers
 where you were (see Just listening). Synced lyrics light up at the right moment more often, and lyrics are aligned one song at a
 time, so the app no longer uses huge amounts of memory. In the library, songs in
 the current album show a purple strip, and songs whose file is missing show an
 orange one. Moving, deleting or renaming things while the app is open no longer
 closes it, and a damaged settings file no longer stops it starting.
 
-Earlier: adding music. Drag songs or whole folders onto the window, or use
+Adding music: drag songs or whole folders onto the window, or use
 *File → Add Music...*, and they are copied into your music folder and appear in
 the library straight away. Your original files stay exactly where they were. If a
 song has the same name as one you already have, both are kept: the new copy gets a
