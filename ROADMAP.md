@@ -672,6 +672,8 @@ stays in its phase block.
   Later on 2026-12-24: the private dashboard fixes were reviewed too, and
   the faults that review found are fixed and merged. Only the readability
   review is left.
+  Published 2026-12-24 and checked on the live site. Waiting-on: user
+  (run the readability review? Recommended: yes, not urgent, 2026-12-24)
   **Layman:** Repair the problems found in a full check of the site, the private dashboard and the weekly post.
   Kind: review-fix.
   Source: review-code-2026-12-23.
