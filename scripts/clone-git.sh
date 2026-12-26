@@ -7,8 +7,8 @@
 #   scripts/clone-git.sh <clone> show <hash> [path]
 #   scripts/clone-git.sh <clone> log  <hash> [path]
 #
-# <clone> is written exactly as the digest writes it. <hash> is a commit hash, HEAD, or two
-# of them with .. between. Anything else is refused with exit 2.
+# <clone> is written exactly as the digest writes it. <hash> is a commit hash, or two of them
+# with .. between. HEAD is refused: a clone's own HEAD can hold work that is not public yet. Anything else is refused with exit 2.
 set -euo pipefail
 
 refuse() { echo "clone-git: $1" >&2; exit 2; }
@@ -27,7 +27,7 @@ done <"$list"
 [[ $listed == yes ]] || refuse "that clone is not one the digest names"
 
 [[ $verb == show || $verb == log ]] || refuse "only show and log are allowed"
-one='([0-9a-f]{4,40}|HEAD)'
+one='[0-9a-f]{4,40}'
 [[ $rev =~ ^$one(\.\.$one)?$ ]] || refuse "that is not a commit hash"
 [[ $path != -* ]] || refuse "a path cannot start with -"
 

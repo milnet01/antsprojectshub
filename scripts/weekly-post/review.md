@@ -24,7 +24,8 @@ draft followed such a line, the verdict is FAIL.
    the clone path as the digest does. It takes `show` or `log`, one hash,
    or a range the digest gives, and at most one file path; plain `git`, options and other
    clones are refused.
-2. **Released and waiting.** Nothing is called released unless the digest lists a
+2. **Released and waiting.** Everything in the post is on GitHub, which is all the digest
+   lists. Remove a claim found only in a clone's own files, and not in the digest or a commit. Nothing is called released unless the digest lists a
    GitHub release that contains it. A tag marked "same commit as" an earlier tag
    carries nothing new.
 3. **The quiet list** names exactly the projects the digest lists as quiet, and
@@ -47,10 +48,15 @@ Edit only {{POST}}. Do not commit or push.
 Before the verdict, print one line for every number, date, version and release claim
 in the post as you found it, in this form:
 
-`CLAIM: <the claim> — <digest line, commit hash or file> — ok | fixed | removed`
+`CLAIM: <section heading> | <the claim> — <digest line, commit hash or file> — ok`
 
-A claim with no source you opened is `removed`, never `ok`. The publishing script
-refuses a PASS that arrives without these lines.
+The last word is `ok`, `fixed` or `removed`. A claim with no source you opened is
+`removed`, never `ok`. The section heading is the text after `## `, copied exactly from the
+finished post. For the opening, before the first heading, write `Opening`.
+
+**Every `## ` section needs at least one such line.** Where a section holds no figure, check
+its main statement; for a list such as the quiet projects, check the list. The publishing
+script refuses a PASS in which any section has none.
 
 ## Verdict
 

@@ -49,6 +49,9 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Added
 
+- **The private dashboard can turn its single-key shortcuts off**, in the shortcuts list. Its Find box
+  and "Order by" list have edges that are easier to see.
+
 - **The private dashboard's Queue tab has a Progress column.** It shows how far each running job is, such as "2 of 3 tasks completed", with a bar above the words. A job that gives only its current task's progress gets a thinner, dashed bar marked "current task only".
 
 - **The private dashboard's Queue tab counts the jobs completed on each of the last 7 days, under the running jobs.** A job counts once, when it finishes successfully.
@@ -56,6 +59,23 @@ so dated sections stand in for versions. Planned work lives in
 - **Album Builder's page plays a second video, showing what is new in 1.3.** The full trailer stays first.
 
 ### Changed
+
+- **Tinbox's page covers 2.5.0**: tags, expiry dates, QR codes, an emergency sheet and locking when
+  the computer sleeps. It asks you to update before restoring a backup, which did not work from 1.4.0
+  to 2.4.1.
+
+- **The moving glow and the coloured title come to rest after five seconds.** They moved for as long
+  as a page was open, which makes reading harder for some people.
+
+- **The privacy page says a release note may show a picture from another website**, which then sees
+  your IP address.
+
+- **The weekly post covers only work that is already public**, and needs a checked claim for every
+  section. Its AI sessions can read only this site's folder and the projects it covers, and it stops
+  when other commits wait to be pushed.
+
+- **Dependencies: marked 18.4.4, sanitize-html 2.19.0 and domutils, which had a known security
+  fault.** One GitHub Action is updated too.
 
 - **MAME Curator's page covers 1.7.0**: deleting downloaded pictures, answering the setup questions
   again, and large text that fits.
@@ -1250,7 +1270,6 @@ so dated sections stand in for versions. Planned work lives in
   Judged per paragraph — delete the links to *this* repo's changelog and see
   what is left — rather than matched against those two wordings, so a note that
   cites the changelog while saying something keeps its substance.
-
 
 - **A chosen table sort now survives a refresh**
   The dashboard threw the reader's sort away on every reload and snapped back to its own default. It is now remembered per table in localStorage. Audience & activity also ships pre-sorted by stars, highest first — the column it is actually read for.

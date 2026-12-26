@@ -193,7 +193,8 @@ by calling `generate()` itself.
   size is the root `font-size`, stored in `localStorage` under `aph-size`, so **every size on the
   page is in rem**. The Projects order is stored under `aph-cards`. Shortcuts are plain keys,
   ignored while typing or while the list is open, and the list in `<dialog id="help">` names
-  them all. A chart's hover read-out only repeats its table, which stays the text alternative.
+  them all and holds the switch that turns them off, stored under `aph-keys` (WCAG 2.1.4 asks
+  for one). A chart's hover read-out only repeats its table, which stays the text alternative.
 
 - **A week is compared only when both weeks are whole.** `compareWeeks()` counts a gap rather
   than summing it as zero, and the Overview shows no percentage over a short week.

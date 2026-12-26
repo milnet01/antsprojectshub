@@ -40,6 +40,9 @@ taken from the digest's headings; each must be a `slug` in src/projects.json).
   exactly like that, and the clone path as the digest does. It takes `show` or `log`, one
   hash, or a range the digest gives, and at most one file path; plain `git`,
   options and other clones are refused.
+- **Write only about work that is on GitHub**, which is all the digest lists. A clone's own
+  CHANGELOG.md or ROADMAP.md may hold newer lines that nobody else can see yet. Leave out
+  anything there that neither the digest nor `{{GIT}}` shows you.
 - **Released and waiting are different.** Only what sits inside a GitHub release
   is released. A tag marked "same commit as" an earlier tag carries nothing new.
   Everything else is waiting for the next release.

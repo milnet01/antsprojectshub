@@ -689,7 +689,7 @@ stays in its phase block.
   Priority: 1 — two of them are security faults and several break the accessibility rule.
   Lanes: build.mjs, style.css, stats.mjs, serve.mjs, weekly-post.
 
-- 📋 [APHW-0033] **Answer the questions the 23 December code review left for the owner.**
+- ✅ [APHW-0033] **Answer the questions the 23 December code review left for the owner.**
   Waiting-on: user (each answer recommended first, 2026-12-23)
   1. Stop the moving background and title after five seconds?
      Recommended: yes. The web accessibility rule (WCAG 2.2.2) asks for it.
@@ -712,6 +712,8 @@ stays in its phase block.
   User decided 2026-12-24: yes to all nine. The user turns off the two
   Google Analytics settings (2); the rest are to build here. The
   Waiting-on above is answered.
+  Built 2026-12-26: 1 and 3 to 9. Number 2, the Google Analytics
+  settings, stays with the user.
   **Layman:** Choices about how the site looks and how the weekly post works that only the owner can make.
   Kind: review-fix.
   Source: review-code-2026-12-23.

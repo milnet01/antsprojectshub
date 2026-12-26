@@ -9,8 +9,8 @@
 #   scripts/weekly-post.sh --dry-run   # gather the digest and stop; no AI, no tokens
 #
 # It stops, and says why on the desktop, at the first thing that is not right: a dirty
-# tree, a branch other than main, no GitHub login, a review that does not pass, a build that
-# fails. A stopped run leaves the draft in src/posts/ uncommitted, so nothing unchecked is
+# tree, a branch other than main, commits waiting to be pushed, no GitHub login, a review that
+# does not pass, a build that fails. A stopped run leaves the draft in src/posts/ uncommitted, so nothing unchecked is
 # ever published.
 #
 # WEEKLY_POST_MODEL (default opus) and WEEKLY_POST_BUDGET_USD (default 15, per session)
@@ -103,6 +103,16 @@ for _ in $(seq 20); do
 done
 [[ $mode == --dry-run ]] || git pull --ff-only -q || stop "could not update the site from GitHub"
 
+# The push at the end sends every commit main holds, so one that somebody left waiting would
+# go live with the post, unwatched. Asked again just before the commit.
+only_ours() {
+  local waiting
+  waiting=$(git rev-list --count origin/main..HEAD) || stop "could not compare the site with GitHub"
+  (( waiting == 0 )) ||
+    stop "the site has $waiting commit(s) waiting to be pushed, which would be published with the post"
+}
+[[ $mode != publish ]] || only_ours
+
 digest=$(node scripts/week-digest.mjs) || stop "the digest could not be gathered"
 say "digest: $digest ($(wc -c <"$digest") bytes)"
 if head -1 "$digest" | grep -qx NO-ACTIVITY; then
@@ -129,17 +139,24 @@ fill() {
 }
 
 # Both sessions skip the user-level settings (plugins, hooks and the general allowlist) and
-# this folder's settings.local.json, where every "always allow" answer collects. So the only
-# tools they hold are the ones named here: read anything, edit only posts (an Edit rule
-# covers Write too), and clone-git.sh, which reads commits in the clones the digest names.
+# this folder's settings.local.json, where every "always allow" answer collects. They may read
+# this folder and the clones the digest names, and nothing else on the machine: a session reads
+# its own folder and each --add-dir without a rule, so there is deliberately no Read rule here,
+# which would open every file. The Read denials keep private folders shut to Read and cat; a
+# recursive grep still gets past them. Beyond reading, they may edit only posts
+# (an Edit rule covers Write too) and run clone-git.sh, which reads commits in those clones.
 # Plain git is not allowed: its log and show can write files. dontAsk refuses everything
 # else rather than waiting for a person who is not there. The prompt goes in on stdin
 # because --allowedTools takes a list and would swallow it.
+clones=()
+[[ ! -s .digest/clones ]] || mapfile -t clones <.digest/clones
 claude_run() {
   timeout 60m claude --print --no-session-persistence --model "$model" \
     --max-budget-usd "$budget" --setting-sources project --permission-mode dontAsk \
-    --add-dir "$(dirname "$PWD")" \
-    --allowedTools Read Glob Grep "Edit(./src/posts/**)" "Bash($clone_git *)"
+    ${clones[@]:+--add-dir "${clones[@]}"} \
+    --disallowedTools "Read(//**/.private/**)" "Read(//**/.stats/**)" "Read(//**/.env)" \
+      "Read(//**/.claude/settings.local.json)" \
+    --allowedTools "Edit(./src/posts/**)" "Bash($clone_git *)"
 }
 
 say "writing the post"
@@ -157,8 +174,19 @@ verdict=$(grep '^VERDICT:' <<<"$review" | tail -1) || true
 # A PASS is only as good as the checking behind it, and a reviewer that opened nothing
 # prints the same verdict as one that checked every figure. The claim lines are the
 # evidence that it looked; a PASS without them is treated as no review at all.
-grep -qE '^[`*-]*[[:space:]]*CLAIM: .+ (ok|fixed|removed)[`*.]*[[:space:]]*$' <<<"$review" ||
+# Markdown marks and spacing are taken out before anything is compared.
+plain() { sed -E 's/[`*_]//g; s/[[:space:]]+/ /g; s/^[- ]+//; s/ $//'; }
+claims=$(plain <<<"$review" | grep -E '^CLAIM: .+ (ok|fixed|removed)\.?$') ||
   stop "the review passed without listing the claims it checked, so nothing was published. The draft is $post"
+# One claim could stand for a whole post, so every section needs one of its own: a line opening
+# "CLAIM: <the section's heading> | ".
+claims=$'\n'$claims
+unchecked=""
+while IFS= read -r heading; do
+  [[ -z $heading || $claims == *$'\n'"CLAIM: $heading | "* ]] || unchecked+="${unchecked:+; }$heading"
+done < <(sed -n 's/^## //p' "$post" | plain)
+[[ -z $unchecked ]] ||
+  stop "the review has no checked claim for: $unchecked. Nothing was published. The draft is $post"
 [[ $(git status --porcelain --untracked-files=all) == "?? $post" ]] ||
   stop "the review changed more than the post; nothing was published"
 
@@ -170,6 +198,7 @@ fi
 # The build takes a while, long enough for someone to change this folder meanwhile.
 [[ $(git status --porcelain --untracked-files=all) == "?? $post" ]] ||
   stop "the site folder changed during the build; nothing was published. The draft is $post"
+only_ours
 
 # The site ships by pushing, so dated changelog sections stand in for versions.
 # This is the cadence that closes one: whatever accrued under [Unreleased] since

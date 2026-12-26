@@ -97,9 +97,9 @@ async function localClones() {
   return new Map([...best].map(([key, v]) => [key, v.dir]));
 }
 
-/** Lines a file gained between `base` and HEAD, filtered by `keep`. */
-async function addedLines(dir, base, file, keep) {
-  const diff = await git(dir, "diff", "--unified=0", base, "HEAD", "--", file);
+/** Lines a file gained between `base` and `tip`, filtered by `keep`. */
+async function addedLines(dir, base, tip, file, keep) {
+  const diff = await git(dir, "diff", "--unified=0", base, tip, "--", file);
   if (diff === null) return null;
   return diff
     .split("\n")
@@ -107,6 +107,25 @@ async function addedLines(dir, base, file, keep) {
     .map((l) => l.slice(1))
     .filter(keep)
     .join("\n");
+}
+
+/**
+ * Where this clone's public work stands: its current branch or the default branch, as last
+ * pushed or fetched, whichever has the newer commit. A clone can sit on a branch that was
+ * merged long ago, and a fork's own work can live off its default branch. Everything the
+ * digest says of a clone is read from here and not from HEAD, so work nobody else can see yet
+ * is never written about.
+ */
+async function pushedTip(dir) {
+  const branch = (await git(dir, "rev-parse", "--abbrev-ref", "HEAD"))?.trim();
+  let newest = null;
+  for (const name of [branch, "HEAD", "main", "master"]) {
+    const found = name && await git(dir, "show", "-s", "--format=%ct %H", `refs/remotes/origin/${name}`, "--");
+    if (!found) continue;
+    const [time, hash] = found.trim().split(" ");
+    if (!newest || Number(time) > newest.time) newest = { time: Number(time), hash };
+  }
+  return newest?.hash ?? null;
 }
 
 async function gather(project, dir, since) {
@@ -131,33 +150,45 @@ async function gather(project, dir, since) {
   }
   if (!dir) return r;
 
-  // The local clone: commits, tags, and what the changelog and roadmap gained.
-  const count = await git(dir, "rev-list", "--count", "--all", `--since=${sinceISO}`);
+  // The local clone: commits, tags, and what the changelog and roadmap gained. A clone with no
+  // record of GitHub cannot say what is public, so it counts as not read.
+  const tip = await pushedTip(dir);
+  if (tip === null) {
+    r.tags = r.changelog = r.roadmap = r.commits = null;
+    return r;
+  }
+  const count = await git(dir, "rev-list", "--count", "--remotes=origin", `--since=${sinceISO}`);
   if (count !== null) r.localCount = Number(count.trim());
 
   // A read that failed stays null from here on, and render() says so.
   const refs = await git(dir, "for-each-ref", "--format=%(refname:short)\t%(creatordate:iso-strict)", "refs/tags");
-  if (refs === null) r.tags = null;
-  for (const line of (refs ?? "").split("\n").filter(Boolean)) {
-    const [name, date] = line.split("\t");
-    if (new Date(date) < since) continue;
+  const recent = (refs ?? "").split("\n").filter(Boolean).map((l) => l.split("\t"))
+    .filter(([, date]) => new Date(date) >= since);
+  // A tag can wait to be pushed even when its commit is not, so GitHub is asked which it has.
+  const onGitHub = recent.length
+    ? (await gh("api", "--paginate", `repos/${project.repo}/git/matching-refs/tags/`, "-q", ".[].ref"))?.split("\n")
+    : [];
+  if (refs === null || !onGitHub) r.tags = null;
+  for (const [name, date] of onGitHub ? recent : []) {
+    if (!onGitHub.includes(`refs/tags/${name}`)) continue;
     const commit = (await git(dir, "rev-list", "-n1", name))?.trim();
     const there = commit ? await git(dir, "tag", "--points-at", commit) : null;
-    const same = (there ?? "").split("\n").filter((t) => t && t !== name);
+    const same = (there ?? "").split("\n")
+      .filter((t) => t !== name && onGitHub.includes(`refs/tags/${t}`));
     // A tag on the same commit as an earlier one is a promotion, and carries nothing new.
     r.tags.push(`${name} (${date.slice(0, 10)})${there === null ? `, its commit ${unknown}`
       : same.length ? `, same commit as ${same.join(", ")}` : ""}`);
   }
 
-  const before = (await git(dir, "rev-list", "-1", `--before=${sinceISO}`, "HEAD"))?.trim();
+  const before = (await git(dir, "rev-list", "-1", `--before=${sinceISO}`, tip))?.trim();
   // An empty answer is a repository younger than the window: everything in it is new.
   const base = before === "" ? EMPTY_TREE : before;
-  const gained = (name, keep) => (base === undefined ? null : addedLines(dir, base, name, keep));
+  const gained = (name, keep) => (base === undefined ? null : addedLines(dir, base, tip, name, keep));
   r.changelog = await gained("CHANGELOG.md", (l) => l.trim() !== "");
   r.roadmap = await gained("ROADMAP.md", (l) => /✅|\[x\]|\bshipped\b|\bdone\b/i.test(l));
-  r.range = before ? `${before}..HEAD` : "HEAD";
+  r.range = before ? `${before}..${tip}` : tip;
 
-  const log = await git(dir, "log", "HEAD", "--no-merges", `--since=${sinceISO}`, "--date=short",
+  const log = await git(dir, "log", tip, "--no-merges", `--since=${sinceISO}`, "--date=short",
     "--format=%h %ad %s%x1f%b%x1e");
   if (log === null) {
     r.commits = null;
@@ -196,7 +227,7 @@ function render(r) {
     `## ${p.name ?? p.slug} (slug \`${p.slug}\`, listed on the site as ${p.status})`,
     "",
     `- Repository: ${p.repo}; local clone: ${r.dir ?? "none found"}`,
-    `- Commits in the window: ${r.dir ? r.localCount ?? unknown : "no clone"} locally, all branches` +
+    `- Commits in the window: ${r.dir ? r.localCount ?? unknown : "no clone"} pushed, all branches` +
       `${r.bookkeeping ? ` (${r.bookkeeping} are bookkeeping, not listed)` : ""};` +
       ` ${r.remoteCommits ?? unknown}${r.remoteCommits === 100 ? "+" : ""} on GitHub's default branch`,
     `- GitHub releases published in the window: ${rel}`,
@@ -208,10 +239,12 @@ function render(r) {
     // A tilde fence, because changelogs and commit bodies carry backtick fences of their own.
     if (text) out.push("", `### ${title}`, "", "~~~~~~", clip(text, cap, where).trimEnd(), "~~~~~~");
   };
-  section("CHANGELOG.md gained", r.changelog, CAP.changelog, `${r.dir}/CHANGELOG.md`);
-  section("ROADMAP.md lines marked done", r.roadmap, CAP.roadmap, `${r.dir}/ROADMAP.md`);
-  section("Commits (hash, date, subject; body lines carrying a figure)", r.commits, CAP.commits,
-    `${shellWord(CLONE_GIT)} ${shellWord(r.dir)} log ${r.range}`);
+  // The rest of a clipped section is read out of the pushed commits, never out of the clone's
+  // own file, which can hold lines that are not public.
+  const history = `${shellWord(CLONE_GIT)} ${shellWord(r.dir ?? "")} log ${r.range}`;
+  section("CHANGELOG.md gained", r.changelog, CAP.changelog, `${history} CHANGELOG.md`);
+  section("ROADMAP.md lines marked done", r.roadmap, CAP.roadmap, `${history} ROADMAP.md`);
+  section("Commits (hash, date, subject; body lines carrying a figure)", r.commits, CAP.commits, history);
   return out.join("\n");
 }
 
@@ -230,7 +263,8 @@ const quiet = reports.filter((r) => !r.unpublished && !active(r) && readable(r))
 const unread = reports.filter((r) => !r.unpublished && !active(r) && !readable(r));
 const unpublished = reports.filter((r) => r.unpublished);
 const names = (rs) => rs.map((r) => r.project.name ?? r.project.slug).join(", ") || "none";
-const siteLog = (await git(ROOT, "log", "--no-merges", `--since=${since.toISOString()}`,
+const siteTip = await pushedTip(ROOT);
+const siteLog = (siteTip && await git(ROOT, "log", siteTip, "--no-merges", `--since=${since.toISOString()}`,
   "--date=short", "--format=%h %ad %s")) ?? unknown;
 
 const now = new Date();
@@ -244,8 +278,9 @@ const text = [
   "its source; check one with",
   `\`${shellWord(CLONE_GIT)} <clone> show <hash>\`.`,
   "\"could not be read\" means unknown, never none.",
+  "Only work already on GitHub is listed. A clone's own files may hold more, not public yet.",
   "",
-  `- Quiet (no commits, no releases, checked): ${names(quiet)}`,
+  `- Quiet (no pushed commits, no releases, checked): ${names(quiet)}`,
   `- Could not be read (GitHub or the local clone did not answer): ${names(unread)}`,
   `- No repository to read (unpublished): ${names(unpublished)}`,
   "",

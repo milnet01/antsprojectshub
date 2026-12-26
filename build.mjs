@@ -1479,6 +1479,9 @@ function privacyPage(hasAnalytics) {
           <li>No ${hasAnalytics ? "other " : ""}third-party scripts. Screenshots, videos and styling are all
           served from this domain.</li>
         </ul>
+        <p>One exception to that last point: a project's release notes, on its page and in its
+        changelog, may show a picture from another website. Your browser then fetches it from
+        there, so that website sees your IP address, as any website you visit does.</p>
 
         ${hasAnalytics ? `<h2>Changing your mind</h2>
         <p>Use the <strong>Cookie settings</strong> link at the bottom of any page. It

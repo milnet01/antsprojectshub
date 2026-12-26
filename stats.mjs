@@ -2155,7 +2155,7 @@ export function page({ rows, history, trends, base, health, projects, now, elaps
   <ul class="topnav__list" ${live("nav", navList)}>${navList}</ul>
   <div class="tools" id="tools" hidden>
     <label class="find"><span class="sr-only">Find a project on this tab</span>
-      <input type="search" id="find" placeholder="Find a project  ( / )" autocomplete="off"></label>
+      <input type="search" id="find" placeholder="Find a project" autocomplete="off"></label>
     <span id="find-msg" class="find-msg" role="status"></span>
     <span class="sizer" role="group" aria-label="Text size">
       <button type="button" id="size-down" class="btn-tool" aria-label="Smaller text">A−</button>
@@ -2216,6 +2216,7 @@ export function page({ rows, history, trends, base, health, projects, now, elaps
     <dt><kbd>r</kbd></dt><dd>Refresh the figures</dd>
     <dt><kbd>?</kbd></dt><dd>This list</dd>
   </dl>
+  <p><label><input type="checkbox" id="keys-on" checked> Use these single-key shortcuts</label></p>
   <p class="sub">Click a column heading to sort by it, and again to reverse. Hover over a chart to
     read a day's figure. Each table's caption has a link that saves it for a spreadsheet.</p>
   <form method="dialog"><button class="btn-refresh">Close</button></form>
@@ -3321,11 +3322,25 @@ const JS = `(function () {
   if (sizeDown) sizeDown.addEventListener("click", function () { applySize(-1); });
   if (sizeUp) sizeUp.addEventListener("click", function () { applySize(1); });
 
-  // Shortcuts. Plain keys only, and never while typing or while the list is open.
+  // Shortcuts. Plain keys only, and never while typing or while the list is open. A single key
+  // can be set off by accident or by speech input, so the list has a switch for all of them
+  // (WCAG 2.1.4), remembered.
   var help = document.getElementById("help");
   var helpOpen = document.getElementById("help-open");
   if (help && helpOpen) helpOpen.addEventListener("click", function () { help.showModal(); });
+  var KEYS_KEY = "aph-keys";
+  var keysOn = document.getElementById("keys-on");
+  function showKeys() {
+    if (find) find.placeholder = !keysOn || keysOn.checked ? "Find a project  ( / )" : "Find a project";
+  }
+  try { if (keysOn && localStorage.getItem(KEYS_KEY) === "off") keysOn.checked = false; } catch (e) {}
+  if (keysOn) keysOn.addEventListener("change", function () {
+    showKeys();
+    try { localStorage.setItem(KEYS_KEY, keysOn.checked ? "on" : "off"); } catch (e) {}
+  });
+  showKeys();
   document.addEventListener("keydown", function (e) {
+    if (keysOn && !keysOn.checked) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (help && help.open) return;
     var tag = e.target && e.target.tagName;
@@ -3504,7 +3519,9 @@ const CSS = `/* Private dashboard — layers on the site's tokens.
 html { font-size: 150%; }
 :root { --col: min(136rem, 100vw - 48px);
   --card: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.04));
-  --card-line: rgba(255,255,255,.13); --lift: 0 10px 34px rgba(0,0,0,.42);
+  --card-line: rgba(255,255,255,.13);
+  /* The edge of a box you type in or choose from: over 3:1 against the page (WCAG 1.4.11). */
+  --control-line: #7d7f94; --lift: 0 10px 34px rgba(0,0,0,.42);
   --r: 1rem; }
 [hidden] { display: none !important; }
 /* The glow sits on its own fixed layer rather than a fixed body background, which the
@@ -3559,7 +3576,7 @@ body.admin::after { display: none; }
 .tools { display: flex; align-items: center; gap: .45rem; margin-left: auto; }
 .find input { font: inherit; font-size: .86rem; color: var(--text); width: 15rem;
   padding: .36rem .8rem; background: rgba(255,255,255,.07);
-  border: 1px solid var(--card-line); border-radius: 999px; }
+  border: 1px solid var(--control-line); border-radius: 999px; }
 .find input::placeholder { color: var(--text-dim); opacity: 1; }
 .find input:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
 .find-msg, .refresh-msg { color: var(--text-muted); font-size: .84rem; }
@@ -3725,7 +3742,7 @@ h2 { font-size: 1.3rem; font-weight: 700; margin: 1.5rem 0 .8rem; color: var(--t
 /* Projects */
 .pcards__tools { margin: 0 0 .7rem; font-size: .88rem; color: var(--text-muted); }
 .pcards__tools select { font: inherit; color: var(--text); background: #1a1a22; margin-left: .4rem;
-  padding: .28rem .6rem; border: 1px solid var(--card-line); border-radius: .5rem; }
+  padding: .28rem .6rem; border: 1px solid var(--control-line); border-radius: .5rem; }
 .pcards__tools select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: .9rem; }
 .pcard { display: flex; flex-direction: column; gap: .55rem; padding: .95rem 1.1rem;

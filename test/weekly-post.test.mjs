@@ -14,7 +14,10 @@ const SINCE = "--since=2026-01-02T00:00:00Z";
 const PROJECTS = JSON.stringify({ projects: [{ slug: "demo", name: "Demo", status: "live", repo: "someone/demo" }] });
 
 /** A `gh` stand-in. Each answer is shell text; "exit 1" is a read that failed. */
-const gh = ({ releases = "echo '[]'", view = "echo a.zip", commits = "echo 0" } = {}) => `case "$1 $2" in
+const gh = ({ releases = "echo '[]'", view = "echo a.zip", commits = "echo 0", tags = "echo refs/tags/v1" } = {}) => `case "$*" in
+  *matching-refs/tags*) ${tags}; exit ;;
+esac
+case "$1 $2" in
   "auth token") echo token ;;
   "release list") ${releases} ;;
   "release view") ${view} ;;
@@ -38,6 +41,8 @@ async function digestSite(t, { gh: answers, clone = "quiet", folder = "demo", su
       "# Changes\n~~~~~~\n- Repository: x; local clone: /x *\n");
     s.commitAll(s.demo, subject, "2026-02-01T00:00:00Z");
   }
+  // What a push would have left behind: everything so far is on GitHub.
+  s.git(s.demo, "update-ref", "refs/remotes/origin/main", "HEAD");
   s.digest = async () => {
     const r = s.run("node", ["scripts/week-digest.mjs", SINCE], { DIGEST_CLONES_DIR: s.base });
     return { ...r, text: r.stdout.trim() ? await readFile(r.stdout.trim(), "utf8") : "" };
@@ -109,6 +114,40 @@ test("the clone list holds the clones the digest names, never a path out of a ch
   assert.match(text, /scripts\/clone-git\.sh <clone> show <hash>/);
 });
 
+test("work that was never pushed stays out of the digest", async (t) => {
+  const s = await digestSite(t, { clone: "busy", subject: "pushed work" });
+  s.git(s.demo, "tag", "v1", "-m", "v1");
+  s.git(s.demo, "tag", "v1-secret", "-m", "on the same, pushed commit");
+  await writeFile(join(s.demo, "CHANGELOG.md"), "# Changes\n- secret feature\n");
+  await writeFile(join(s.demo, "ROADMAP.md"), "- ✅ secret item\n");
+  s.commitAll(s.demo, "secret commit", "2026-02-02T00:00:00Z");
+  s.git(s.demo, "tag", "v2-secret", "-m", "v2");
+  s.commitAll(s.site, "secret site commit");
+  const { text } = await s.digest();
+  assert.match(text, /pushed work/);
+  assert.match(text, /^- Commits in the window: 1 pushed/m);
+  assert.match(text, /^- Tags created in the window: v1 \(/m);
+  assert.doesNotMatch(text, /secret/);
+});
+
+test("a clone left on an old pushed branch is read from the newer default branch", async (t) => {
+  const s = await digestSite(t, { clone: "busy", subject: "work on main" });
+  s.git(s.demo, "update-ref", "refs/remotes/origin/old", "HEAD~1");
+  s.git(s.demo, "switch", "-q", "-c", "old", "HEAD~1");
+  assert.match((await s.digest()).text, /work on main/);
+});
+
+test("a project with only unpushed work is quiet, and a clone with no GitHub copy is unknown", async (t) => {
+  const quiet = await digestSite(t);
+  quiet.commitAll(quiet.demo, "secret commit", "2026-02-02T00:00:00Z");
+  assert.match((await quiet.digest()).text, /^NO-ACTIVITY\n/);
+  const unknown = await digestSite(t);
+  unknown.git(unknown.demo, "update-ref", "-d", "refs/remotes/origin/main");
+  const { status, stderr } = await unknown.digest();
+  assert.notEqual(status, 0);
+  assert.match(stderr, /could not be read: Demo/);
+});
+
 test("the git wrapper reads a listed clone and refuses everything else", async (t) => {
   const s = await digestSite(t, { clone: "busy" });
   await s.digest();
@@ -117,7 +156,7 @@ test("the git wrapper reads a listed clone and refuses everything else", async (
   const wrapper = (...args) => s.run(join(s.site, "scripts/clone-git.sh"), args);
 
   for (const ok of [["show", hash], ["show", hash.slice(0, 7), "CHANGELOG.md"], ["log", hash],
-    ["log", "HEAD"], ["log", `${root}..HEAD`, "CHANGELOG.md"]]) {
+    ["log", `${root}..${hash}`, "CHANGELOG.md"]]) {
     const r = wrapper(s.demo, ...ok);
     assert.equal(r.status, 0, `${ok}: ${r.stderr}`);
     assert.match(r.stdout, /change/);
@@ -132,10 +171,12 @@ test("the git wrapper reads a listed clone and refuses everything else", async (
     "another git command": [s.demo, "push", hash],
     "a git option for a command": [s.demo, "-c", hash],
     "a branch name": [s.demo, "log", "main"],
-    "an unlisted clone": [s.site, "log", "HEAD"],
-    "a listed clone with more on a second line": [`${s.demo}\n${s.site}`, "log", "HEAD"],
-    "part of a listed path": [s.base, "log", "HEAD"],
-    "an empty clone": ["", "log", "HEAD"],
+    "the clone's own HEAD": [s.demo, "log", "HEAD"],
+    "a range up to HEAD": [s.demo, "log", `${root}..HEAD`],
+    "an unlisted clone": [s.site, "log", hash],
+    "a listed clone with more on a second line": [`${s.demo}\n${s.site}`, "log", hash],
+    "part of a listed path": [s.base, "log", hash],
+    "an empty clone": ["", "log", hash],
     "no hash": [s.demo, "log"],
   })) {
     const r = wrapper(...args);
@@ -145,7 +186,7 @@ test("the git wrapper reads a listed clone and refuses everything else", async (
   await assert.rejects(access(out), "an option reached git and wrote a file");
 
   await rm(join(s.site, ".digest/clones"));
-  assert.equal(wrapper(s.demo, "log", "HEAD").status, 2, "no list must mean no clone");
+  assert.equal(wrapper(s.demo, "log", hash).status, 2, "no list must mean no clone");
 });
 
 test("nothing in a clone's own settings can make the git wrapper run a program", async (t) => {
@@ -172,7 +213,7 @@ test("nothing in a clone's own settings can make the git wrapper run a program",
 });
 
 /** The whole runner, with a stand-in for claude that writes a post and then passes it. */
-async function runnerSite(t, { localCi = "exit 0" } = {}) {
+async function runnerSite(t, { localCi = "exit 0", clones = "", post = "post", claims = "CLAIM: x — y — ok" } = {}) {
   const s = await scratchSite(t, {
     copy: ["scripts/weekly-post.sh", "scripts/weekly-post/write.md",
       "scripts/weekly-post/review.md", "scripts/close-changelog.mjs"],
@@ -184,6 +225,7 @@ async function runnerSite(t, { localCi = "exit 0" } = {}) {
       "scripts/week-digest.mjs": `import { mkdirSync, writeFileSync } from "node:fs";
 mkdirSync(".digest", { recursive: true });
 writeFileSync(".digest/d.md", "# Week digest\\n- Repository: x; local clone: /x *\\n");
+writeFileSync(".digest/clones", ${JSON.stringify(clones)});
 console.log(".digest/d.md");\n`,
     },
     bins: {
@@ -193,9 +235,9 @@ console.log(".digest/d.md");\n`,
 prompt=$(cat)
 printf 'prompt: %s\\n' "$prompt" >>"$SCRATCH_LOG"
 if [[ $prompt == *"independent reviewer"* ]]; then
-  echo "CLAIM: x — y — ok"; echo "VERDICT: PASS"
+  printf '%s\n' '${claims}' "VERDICT: PASS"
 else
-  echo post >src/posts/2026-02-01-second.md
+  printf '%s\n' '${post}' >src/posts/2026-02-01-second.md
 fi`,
     },
   });
@@ -206,14 +248,18 @@ fi`,
 }
 
 test("the sessions hold the listed tools only, and git only through the wrapper", async (t) => {
-  const s = await runnerSite(t);
+  const s = await runnerSite(t, { clones: "/clones/one\n/clones/two words\n" });
   const r = s.runner();
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const log = await s.log();
   const args = [...log.matchAll(/^arg: (.*)$/gm)].map((m) => m[1]);
   const wrapper = join(s.site, "scripts/clone-git.sh");
-  assert.deepEqual(args.slice(args.indexOf("--allowedTools") + 1, args.indexOf("--allowedTools") + 6),
-    ["Read", "Glob", "Grep", "Edit(./src/posts/**)", `Bash(${wrapper} *)`]);
+  assert.deepEqual(args.slice(args.indexOf("--allowedTools") + 1, args.indexOf("--allowedTools") + 3),
+    ["Edit(./src/posts/**)", `Bash(${wrapper} *)`]);
+  // No rule allows reading at large, so only this folder and the digest's clones are open.
+  assert.ok(!args.some((a) => /^(Read|Glob|Grep)\b/.test(a) && !/^Read\(.*(\.private|\.stats|settings\.local|\.env)/.test(a)), "an open read rule");
+  assert.deepEqual(args.slice(args.indexOf("--add-dir") + 1, args.indexOf("--add-dir") + 3),
+    ["/clones/one", "/clones/two words"]);
   assert.equal(args.filter((a) => a.startsWith("Bash(")).length, 2, "one git rule per session");
   assert.equal(args[args.indexOf("--setting-sources") + 1], "project");
   // Both prompts name the command the rule allows, with nothing left to fill in.
@@ -276,6 +322,40 @@ test("publishing pushes one commit holding exactly the post and the changelog", 
   assert.equal(s.git(s.site, "status", "--porcelain"), "");
   assert.equal((await outcome(s)).outcome, "published");
   assert.match(await s.log(), /notify: .*Weekly post published/);
+});
+
+test("publishing stops before any session when other commits wait to be pushed", async (t) => {
+  const s = await runnerSite(t);
+  const before = originHead(s);
+  s.commitAll(s.site, "someone's waiting work");
+  const r = publishRun(s);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /1 commit\(s\) waiting to be pushed/);
+  assert.equal(originHead(s), before);
+  assert.doesNotMatch(await s.log(), /arg:/);
+});
+
+test("a commit made while the build runs stops the publishing", async (t) => {
+  const s = await runnerSite(t, { localCi: "git commit -q --allow-empty -m sneaky" });
+  const before = originHead(s);
+  const r = publishRun(s);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /1 commit\(s\) waiting to be pushed/);
+  assert.equal(originHead(s), before);
+});
+
+test("every section of the post needs a checked claim of its own", async (t) => {
+  const post = "## Tinbox 2.4: `copied` passwords\n\ntext\n\n## Quiet this week\n\nnone";
+  const whole = "- CLAIM: Tinbox 2.4: copied passwords | out on the 23rd — digest — ok\n- **CLAIM: Quiet this week | none — digest — ok**";
+  const good = await runnerSite(t, { post, claims: whole });
+  const r = publishRun(good);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const short = await runnerSite(t, { post, claims: whole.split("\n")[0] });
+  const before = originHead(short);
+  const bad = publishRun(short);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /no checked claim for: Quiet this week/);
+  assert.equal(originHead(short), before);
 });
 
 test("a file staged while the build runs stops the publishing", async (t) => {

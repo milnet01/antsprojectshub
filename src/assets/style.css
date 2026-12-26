@@ -124,7 +124,9 @@ main {
   z-index: 1;
 }
 
-/* ---- Roaming glow background ---- */
+/* ---- Roaming glow background ----
+   The glow drifts into place once and stops. Movement that starts by itself and lasts more
+   than five seconds would need a pause button (WCAG 2.2.2), so nothing here runs longer. */
 .bg-blobs {
   position: fixed;
   inset: 0;
@@ -145,7 +147,7 @@ main {
   left: 4%;
   top: 2%;
   background: var(--blob-1);
-  animation: roam-a 50s ease-in-out infinite;
+  animation: roam-a 5s ease-out;
 }
 .blob--2 {
   width: clamp(300px, 38vw, 500px);
@@ -153,7 +155,7 @@ main {
   right: 2%;
   top: 6%;
   background: var(--blob-2);
-  animation: roam-b 62s ease-in-out infinite;
+  animation: roam-b 5s ease-out;
 }
 .blob--3 {
   width: clamp(260px, 30vw, 420px);
@@ -161,7 +163,7 @@ main {
   left: 40%;
   top: 50%;
   background: var(--blob-3);
-  animation: roam-c 56s ease-in-out infinite;
+  animation: roam-c 5s ease-out;
 }
 
 /* Readability scrim: a dark wash over the blobs so roaming colour can't
@@ -188,28 +190,13 @@ body::after {
 }
 
 @keyframes roam-a {
-  0% { transform: translate(0, 0); }
-  18% { transform: translate(34vw, 18vh); }
-  36% { transform: translate(52vw, 5vh); }
-  54% { transform: translate(26vw, 26vh); }
-  72% { transform: translate(8vw, 12vh); }
-  100% { transform: translate(0, 0); }
+  from { transform: translate(9vw, 6vh); }
 }
 @keyframes roam-b {
-  0% { transform: translate(0, 0); }
-  20% { transform: translate(-30vw, 20vh); }
-  42% { transform: translate(-50vw, 7vh); }
-  64% { transform: translate(-22vw, 26vh); }
-  84% { transform: translate(-11vw, 10vh); }
-  100% { transform: translate(0, 0); }
+  from { transform: translate(-9vw, 7vh); }
 }
 @keyframes roam-c {
-  0% { transform: translate(0, 0); }
-  22% { transform: translate(-26vw, -16vh); }
-  44% { transform: translate(22vw, -8vh); }
-  66% { transform: translate(38vw, 17vh); }
-  84% { transform: translate(13vw, 7vh); }
-  100% { transform: translate(0, 0); }
+  from { transform: translate(7vw, -8vh); }
 }
 
 /* ---- Header / nav ---- */
@@ -324,7 +311,8 @@ body::after {
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation: title-flow 10s linear infinite;
+  /* Once round the colours, five seconds in all, ending as it began. See the glow above. */
+  animation: title-flow 5s ease-out;
   filter: drop-shadow(0 1px 12px rgba(103, 232, 249, 0.4));
 }
 /* Windows High Contrast drops the gradient, which would leave clear text on nothing. */
@@ -337,7 +325,7 @@ body::after {
   }
 }
 @keyframes title-flow {
-  to { background-position: 300% center; }
+  to { background-position: 150% center; }
 }
 .hero .tagline {
   max-width: 34rem;
