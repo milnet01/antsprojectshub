@@ -31,8 +31,9 @@ version, and only if you switch that on.
   hidden.
 - **Safer copying.** Copy a password with one click, and it is wiped from the
   clipboard shortly after, unless you have copied something else since. Closing
-  or locking the app clears it too. **Update for this:** versions before 2.4.1 on
-  Windows, and before 2.4.0 on Linux, left the password on the clipboard.
+  or locking the app clears it too, and you can choose how long it waits. **Update
+  for this:** versions before 2.4.1 on Windows, and before 2.4.0 on Linux, left the
+  password on the clipboard.
 - **Copies stay out of clipboard history.** On Windows they do not appear in the
   `Win+V` history, and are marked not to sync to your other devices. On a Mac,
   clipboard managers that follow the usual convention for passwords skip them. On
@@ -41,18 +42,33 @@ version, and only if you switch that on.
 - **Mistakes can be undone.** Deleted entries go to a recycle bin until you empty
   it, and an *Undo* button shows for a few seconds. Tinbox also keeps up to ten
   earlier versions of an entry, which you can copy from, restore or clear.
+- **Tags, expiry dates and pins.** Give an entry tags and list only those that carry
+  one. Give it an expiry date, and Tinbox warns you from 30 days before. Pin the
+  entries you use most to the top.
+- **Quicker to fill in.** Start a new entry from a template: login, payment card,
+  Wi-Fi, bank account or ID document. Or duplicate one you have.
+- **Large type and QR codes.** Show a password or code in big, numbered characters,
+  or as a QR code to scan with your phone, such as to join a Wi-Fi network.
 - **Automatic backups.** Before the first change after you unlock, and once a day
   while it stays open, Tinbox copies your vault and keeps the five newest copies.
-  They sit beside the vault on the same disk, so keep a backup elsewhere too.
-- **Auto-locks when you step away.** After a stretch of inactivity — or instantly
-  with `Ctrl+L` — it re-locks, clears the screen and forgets your master password
-  until you unlock.
+  They sit beside the vault on the same disk, so keep a backup elsewhere too. *Check a
+  backup* tells you whether a backup opens, without touching your vault.
+- **An emergency sheet to print**, for you or someone you trust. It says where your
+  vault and its copies are and how to open them, with a blank line for writing the
+  master password by hand.
+- **Auto-locks when you step away.** After a stretch of inactivity that you choose, or
+  instantly with `Ctrl+L`, it re-locks, clears the screen and forgets your master
+  password until you unlock. It also locks when the computer sleeps, and on Windows,
+  macOS, KDE and GNOME when the screen locks. The Flatpak locks after sleep only.
+- **Can ask again before showing a secret.** Switch it on, and Tinbox wants the master
+  password before it shows, copies, edits or exports anything hidden.
 - **A built-in generator** for strong random passwords, with control over length
   and which characters to include, or passwords made from words, which are easier
   to type and remember. A strength meter shows under each password as you edit it.
 - **Themes and accent colours.** Preferences (`Ctrl+,`) offers Automatic, which
   follows your desktop's light or dark setting, plus Dark, Light and High
   contrast. It has seven accent colours, or it can use your desktop's own.
+  Text can be made up to twice your desktop's size, in Tinbox alone.
 - **Organised into categories** you can collapse, or show one at a time. Drag
   entries between them, and reorder fields and categories by mouse or keyboard.
   Select several entries at once to move or delete them together.
@@ -61,8 +77,10 @@ version, and only if you switch that on.
 - **Import, backup, restore and export.** It imports the CSV files that
   Bitwarden, KeePassXC, Chrome, Edge, Brave, Firefox and 1Password export. For any
   other CSV file, you say which column is which. It exports as CSV too, if you
-  ever want to take your data elsewhere. If your vault ever will not open, you can
-  restore from a backup straight from the unlock screen. You can change the master
+  ever want to take your data elsewhere, or to an encrypted file with its own
+  password. If your vault ever will not open, you can restore from a backup straight
+  from the unlock screen. **Update to 2.5.0 for this:** in versions from 1.4.0 to 2.4.1, restoring stopped at *Decrypting…* and
+  changed nothing. The backup files themselves are fine. You can change the master
   password whenever you like.
 - **Keyboard shortcuts** for the everyday actions, and it reopens on the entry you
   last had open.
@@ -81,6 +99,10 @@ Apple Silicon macOS. Nothing else to install. Neither the Windows nor the macOS
 build is signed yet, so each will query it the first time — *More info → Run
 anyway* on Windows. On a Mac, run `chmod +x` on the file in Terminal and start it from
 there once, then open System Settings → Privacy & Security and choose *Open Anyway*.
+
+On Ubuntu 24.04 and other Linux systems of its age, versions 2.0.0 to 2.4.1 do not
+start. If yours stopped opening after an update, download the newest one by hand; your
+vault is not affected.
 
 On Linux there is also a Flatpak, which installs on any distribution with
 `flatpak install --user tinbox.flatpak`. It is not on Flathub. It carries a
