@@ -82,6 +82,18 @@ ${http ? `[[ $1 == -*f* ]] && exit 22; exit 0` : "exit 7"}`,
   return { ...s.run("scripts/install-stats-service.sh"), log: await s.log() };
 }
 
+test("close-changelog --help prints the usage, an unknown option is refused, and neither writes", async (t) => {
+  const s = await scratchSite(t, { copy: ["scripts/close-changelog.mjs"] });
+  const file = join(s.site, "CHANGELOG.md");
+  const text = "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- one\n";
+  await writeFile(file, text);
+  const help = s.run("node", ["scripts/close-changelog.mjs", "--help"]);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /Usage: .*--check/);
+  assert.equal(s.run("node", ["scripts/close-changelog.mjs", "--chekc"]).status, 2);
+  assert.equal(await readFile(file, "utf8"), text);
+});
+
 test("the installer accepts a server that is still building its first page", async (t) => {
   const r = await install(t, {});
   assert.equal(r.status, 0, r.stdout);

@@ -27,7 +27,18 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const FILE = "CHANGELOG.md";
 const UNRELEASED = "## [Unreleased]";
-const check = process.argv.includes("--check");
+const USAGE = "Usage: node scripts/close-changelog.mjs [--check]";
+const args = process.argv.slice(2);
+if (args.includes("--help") || args.includes("-h")) {
+  console.log(USAGE);
+  process.exit(0);
+}
+const unknown = args.find((a) => a !== "--check");
+if (unknown !== undefined) {
+  console.error(`close-changelog: unknown option ${unknown}\n${USAGE}`);
+  process.exit(2);
+}
+const check = args.includes("--check");
 const now = new Date();
 const pad = (n) => String(n).padStart(2, "0");
 const today = process.env.WEEKLY_POST_TODAY ||
