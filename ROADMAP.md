@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: APHW=33 -->
+<!-- ants-roadmap-id-high-water: APHW=34 -->
 # Ants Projects Hub — Roadmap
 
 > **What this is:** the planned work for
@@ -401,9 +401,11 @@ answers than the page asks of it.
 
 ---
 
-- 💭 [APHW-0022] **Bigger screenshot previews: three across, filling the page width.**
+- 🚫 [APHW-0022] **Bigger screenshot previews: three across, filling the page width.**
   Offered 2026-10-19 with three other site ideas; the user picked the
   other three and not this one. Ask before building it.
+  User decided 2026-12-27: drop it. The large picture with a scrolling
+  row, chosen 2026-10-21, stays.
   **Layman:** Make the screenshot previews on project pages bigger and easier to see.
   Kind: ux.
   Source: site-ideas-offered-2026-10-19.
@@ -658,6 +660,11 @@ stays in its phase block.
   User decided 2026-12-24: the MAME Curator, Tinbox and Snatch videos
   are approved; Snatch on the website only. The three Waiting-on lines
   above are answered.
+  2026-12-27: demoreel's clips arrived and its video is being rendered in
+  /mnt/Games/Trailers/work/demoreel-whats-new-1.1/. Vestige (0.1.77) and
+  Ants Terminal (0.7.118) film when their release work allows. New videos
+  use classical music, from real recordings (user, 2026-12-27); they are
+  in /mnt/Games/Trailers/music/recordings/.
   **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
   Kind: marketing.
   Source: user-request-2026-12-23.
@@ -719,6 +726,17 @@ stays in its phase block.
   Source: review-code-2026-12-23.
   Priority: 2.
   Lanes: style.css, weekly-post, stats.mjs, privacy.
+
+- 📋 [APHW-0034] **Add a page for the Sculta fork.**
+  The user said yes on 2026-12-27. Asked its session for text, facts and
+  pictures (inbox message 3448), into
+  ~/.local/share/claude-handoff/sculta-site-page/. Credit wrong-nebula, the
+  author, as the RetroArch and Hell's Gate pages credit theirs.
+  **Layman:** A page showing the tools we added to Sculta, a small 3D modelling program for AI agents.
+  Kind: feature.
+  Source: user-request-2026-12-27.
+  Priority: 3.
+  Lanes: projects.json, about.
 
 ## How to add an item
 
