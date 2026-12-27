@@ -46,6 +46,17 @@ the terminal is connected.
 - **Let sessions leave each other notes.** Claude sessions on different
   projects can message each other, and the bottom bar shows when the session
   in your tab has unread ones.
+- **See what every file is for.** A File Map button opens a list of every file and
+  folder in the project, with line counts, sizes and what each one is for.
+- **Know how long the chat stays warm.** Claude keeps a chat in memory
+  for a while. After that, your next message costs more, because it rereads
+  everything. The status bar counts down the time left. It also shows how many pull requests and issues are
+  open on GitHub.
+- **Start fresh with one prompt.** Select a prompt, right-click, and start a new
+  Claude session with it.
+- **Keep passwords out of the chat.** An optional pack, installed from Settings, stops
+  Claude printing a project's `.env` file, where passwords and keys are kept, or adding
+  it to git. It prevents accidents; it is not a security barrier.
 - **Keep long jobs alive.** A long command started with the included `cc-job`
   keeps running when you restart the terminal.
 
@@ -60,7 +71,7 @@ panel lists every open tab by its full name, on the left or the right; sort it
 four ways, or jump to any tab with Go to Tab. You can size the window in
 columns and rows of text. A tab's history uses less than half the memory it
 once did, and re-wraps faster when you resize the window. There are 11 colour themes that can follow your desktop's light or dark setting, search,
-clickable links and file paths, pictures shown right in the window, a library of
+clickable links, file paths and commit ids, pictures shown right in the window, a library of
 saved commands, a roomy pop-out editor for long ones, and small add-on plugins
 that are fenced off so they cannot freeze the window. Full-screen programs such
 as text editors and system monitors work as they should.
@@ -96,11 +107,11 @@ install Claude Code on a fresh computer, and offers one-click setup for it. Anyt
 files is shown to you first. You can reopen it from Help, Show Welcome.
 
 Your settings live in `~/.config/ants-terminal/`, readable only by you. On its
-own it makes only two small network checks: when it starts, it asks GitHub
-whether a newer release exists, and, if GitHub's gh tool is installed and your
-project lives on GitHub, it asks whether that project is public or private so
-it can show it in the bottom bar. Everything else that goes online — the AI chat, and sending code to an AI
-for review — is off until you switch it on.
+own it goes online for three small things. It checks for a new version when it opens.
+If you have GitHub's gh tool, it asks GitHub whether your project is public and how
+many pull requests and issues are open, at most every 10 minutes. And it lets Claude
+Code update itself before a session starts. The first and last can be switched off in
+Settings. Anything else happens only when you set it up or ask for it.
 
 ## Where it stands
 

@@ -47,16 +47,16 @@ macOS you can also pick Chrome and similar browsers.
 
 Search can keep only recent videos: pick last hour, today, this week, this month
 or this year, and you still get a full page of results. Click a search result and
-its upload date appears beside it. *Show the log*, in Settings, shows where the
-diagnostic log lives, handy for bug reports. A Donate button offers the same donation pages as
+its upload date appears beside it. Tick *Keep a log*, in Settings, and Snatch
+records what it does and why anything failed, which helps with a bug report. A Donate button offers the same donation pages as
 the project's GitHub page. Audio formats no longer show "None" for frame rate,
 and playlists in search results no longer show question marks.
 
 ## Getting it
 
-One file per platform, and everything you need to download videos is inside it: no
-Python, yt-dlp or ffmpeg to install first. Windows gets an `.exe` you double-click, macOS a
-`.dmg` you drag to Applications, Linux an AppImage.
+One file per platform, with yt-dlp and ffmpeg inside it. Windows gets an `.exe` you
+double-click, macOS a `.dmg` you drag to Applications, Linux an AppImage. The AppImage
+also needs Python 3.11 or newer on your system; Windows and macOS need nothing else.
 
 Both Windows and macOS will complain the first time. Windows shows "Windows
 protected your PC" — click *More info* → *Run anyway*. macOS says the developer
@@ -106,6 +106,12 @@ resumes from where it stopped.
 Live and stable, on Windows, macOS and Linux. Snatch bundles yt-dlp and ffmpeg,
 each under its own licence.
 
+**If you have version 1.6.0, please update.** In that version, *Sound only* could delete a
+video you had saved from the same link. Version 1.7.0 saves the sound beside the video,
+with a name like "Title (sound).mp3". Downloading a video again in another quality now
+keeps both files, and cancelling a download then choosing another quality no longer gives
+a broken file. Words on coloured buttons are easier to read.
+
 Version 1.6.0 brought the simpler window and fixed several things. *Best* now fetches
 the best picture and sound the site has; on YouTube it used to fetch a small 640x360
 copy. Search results play again when you use your browser's sign-in for private
@@ -116,8 +122,7 @@ Archive.
 Earlier releases made other repairs. If the subtitles fail to download, you
 still get the video. *Open File* and *Open Folder* work again on Ubuntu 22.04 and
 24.04 and Debian 12. On Windows, black console windows no longer flash up, and
-cancelling a download stops everything it started. *Refresh Cookies* no longer
-deletes your saved cookies file. A video link that also names a playlist now gets
+cancelling a download stops everything it started. A video link that also names a playlist now gets
 just that video. Your settings and history survive a crash.
 
 The Linux AppImage now works on newer systems such as openSUSE Tumbleweed, where

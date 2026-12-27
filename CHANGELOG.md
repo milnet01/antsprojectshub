@@ -60,6 +60,17 @@ so dated sections stand in for versions. Planned work lives in
 
 ### Changed
 
+- **Snatch's page covers 1.7.0, and asks people with 1.6.0 to update**: in that version, saving only
+  the sound could delete a video saved from the same link.
+
+- **demoreel's page covers 1.1.0**: a window for recording without commands. Two new pictures show it.
+
+- **Vestige's page covers 0.1.77**: characters that walk, faces that move, and safer saving. It tells
+  Windows users of 0.1.76 how to update by hand this once.
+
+- **Ants Terminal's page covers 0.7.118**: the File Map, and a full list of what the app looks up
+  online by itself.
+
 - **Tinbox's page covers 2.5.0**: tags, expiry dates, QR codes, an emergency sheet and locking when
   the computer sleeps. It asks you to update before restoring a backup, which did not work from 1.4.0
   to 2.4.1.

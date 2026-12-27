@@ -30,12 +30,17 @@ matched to it. Moving clouds, weather and time of day are planned.
 Underneath that: a full physics engine and skeletal animation for characters.
 Its cloth simulation hangs and settles the same on the graphics card as on the
 processor. It is not yet in the free demo scene. It can map where a character is
-able to walk in a scene. Characters that walk those paths by themselves come next.
+able to walk in a scene.
+
+Animated characters can walk a saved route in Play mode, with footsteps that suit the
+ground. They do not steer round walls or stop at ledges yet. Faces can show
+expressions, blink, look at things and move their lips in time with speech. In Play
+mode you can pick up, throw, freeze and break objects that are set up for it.
 
 Its sound system is built: walls muffle sounds, each space can have its own echo,
 background sound can change with the place and the time of day, and spoken lines
-can carry captions. The demo scene does not use it yet, and the editor's sound
-tools are still to come.
+can carry captions. The demo meadow has wind, birdsong and insects, and the editor
+has an Audio panel for mixing sounds and setting up sound zones.
 
 There is also an early visual scripting editor, for wiring behaviour together as
 connected nodes. It is not finished: scripts built there do not run inside a scene
@@ -53,13 +58,16 @@ not spent. Click *More info* → *Run anyway*. And **your graphics driver needs 
 support OpenGL 4.5** — if it refuses to start, updating the driver fixes almost
 every case.
 
+**If you have 0.1.76 on Windows, update by hand this once.** Its update button starts the
+same version again. Download the Windows zip and unzip it into a new folder, then copy
+over any files you added under `assets`. From 0.1.77 the button works.
+
 ## Where it stands
 
 It works, and it is genuinely early. The engine hits its target of 60 frames a
 second on mid-range hardware. Quality presets and a render-scale setting let older
 graphics cards keep up. The parts that make a scene look right are built: lighting,
-shadows, physics, animation, vegetation. The sound system is built too, though
-the demo scene does not use it yet. The in-game menus work, including graphics
+shadows, physics, animation, vegetation. The sound system is built too. The in-game menus work, including graphics
 settings players can change. Start Vestige with `--player` to see them: it plays
 the scene as a finished game would, and **Esc** pauses.
 
@@ -68,13 +76,17 @@ multiplayer. Scripts do not run yet. It is also not a Unity or Unreal
 competitor and is not trying to be: no asset store, no scripting language, no
 marketplace.
 
-The game menus are in nine languages, chosen in the editor's settings. The
-choice is not yet remembered between starts. The editor itself is in English.
+Version 0.1.77 also protects your work. A failed save no longer empties a script
+file, 2D objects are saved with the scene and survive Play, and changes in the Audio
+panel can be undone.
+
+The game menus are in nine languages, chosen on the in-game Display settings page and
+remembered for the next start. The editor itself is in English.
 
 The editor's Settings window has accessibility settings: reduced motion, keys you
 can remap, and a colour-vision filter that shows the scene as people with three
-kinds of colour blindness see it. The game's own Settings pages for these are
-still empty. A photosensitive safe mode in the editor's Settings (off by
+kinds of colour blindness see it. The game's own Settings have Audio, Controls and
+Accessibility pages too. A photosensitive safe mode in the editor's Settings (off by
 default) caps how bright bloom and particle flashes can get, with sliders for
 flash strength, camera shake and strobe speed.
 

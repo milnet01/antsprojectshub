@@ -8,7 +8,7 @@ trailer.
 
 It is for anyone who needs a short video of a Linux desktop app — for a project
 page, an app store listing or a bug report — without setting up a screen
-recorder. You can run it yourself at a terminal. It is also built to be driven
+recorder. You can use its window, or run it at a terminal. It is also built to be driven
 by Claude Code, so you can ask for a demo video and get one without touching a
 recording tool yourself.
 
@@ -23,10 +23,26 @@ fades. You can also lay one music track under a whole film: it repeats to fill
 the film, fades in and out, and sits quietly under the clips. You can make it
 softer or louder for a stretch, or leave the clips' sound out.
 
-It speaks sixteen languages. Every message it prints can appear in your own
-language, and each language has a short page on installing demoreel and making a
-first recording. The translations are drafts for now; the README says how a
-native speaker can help confirm one.
+It speaks sixteen languages. Its window and every message it prints can appear in
+your own language, and each language has a short page on installing demoreel and
+making a first recording. The translations have had a machine review; the README
+says how a native speaker can help confirm one.
+
+## The window
+
+There are no commands to learn. Open demoreel from the applications menu, search for
+an installed application and press Record. Press Stop, then open the video or its
+folder.
+
+The window can also run scripted steps: clicks, typing and pointer moves, picked from
+a menu of examples. It works with a screen reader and by keyboard alone. If you want
+the command line later, it shows the same recording as a command to copy.
+
+You can send an idea or a problem from the window, by email or to GitHub. You see
+all of it first.
+
+The window needs PySide6. The Debian, Ubuntu, Fedora and openSUSE packages recommend
+it, so it normally comes with them.
 
 ## Making a trailer
 
@@ -42,6 +58,7 @@ plain-text list of scenes:
 - Let a logo grow gently into view as it fades in.
 - Play a click or a whoosh at the exact moment it belongs, mixed with the
   music.
+- Glide the pointer to a place instead of jumping there.
 - Script a drag, for moving an item or widening a pane, as well as clicks and
   keys. Clicks can use the right or middle mouse button too.
 - Show videos side by side, or zoom in on a whole frame.
@@ -67,7 +84,8 @@ recording at all.
 
 demoreel runs the app on a **private virtual display** — no desktop, no magnifier,
 nothing else on it — and records that. Nothing of your session is in frame, because
-your session is not there.
+your session is not there. A file dialog in the recorded app does not show your
+drives either.
 
 ## What it does
 
@@ -134,7 +152,7 @@ thing.
 
 ## Where it stands
 
-Live and in use, on Linux. It is a command-line tool with no window of its own,
+Live and in use, on Linux. You can use it from its window or the command line,
 and it says plainly when something it needs is not installed rather than failing
 obscurely. Every command in its guide has been tried end to end.
 
@@ -151,7 +169,7 @@ repositories, and installs the manual page, tab completion and translations.
 
 To get each new version with your system's updates, add demoreel's
 [repository on the openSUSE Build Service](https://download.opensuse.org/repositories/home:/milnet:/demoreel/).
-It serves openSUSE Tumbleweed and Leap 16.0, Fedora 43 and 44, Debian 12 and 13,
+It serves openSUSE Tumbleweed and Leap 16.0, Fedora 44 and 45, Debian 12 and 13,
 Ubuntu 22.04, 24.04 and 26.04, Arch and Mageia 10.
 
 Every release can be checked: its tag is signed, its files are listed with their

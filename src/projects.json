@@ -1006,7 +1006,7 @@
       "slug": "demoreel",
       "name": "demoreel",
       "tagline": "Record an app's demo video without filming your desktop.",
-      "blurb": "Records a short video of a desktop app running on a private virtual display — so nothing else you have open, and none of your accessibility tools, ends up in a file destined for a public pull request. One command takes an app and hands back a video file, optionally running a scripted list of clicks and keystrokes so the recording shows the app being used rather than sitting still. It refuses to return a blank recording: an empty display is an error, not a video.",
+      "blurb": "Records a short video of a desktop app running on a private virtual display — so nothing else you have open, and none of your accessibility tools, ends up in a file destined for a public pull request. Use its window, or one command: it takes an app and hands back a video file, optionally running a scripted list of clicks and keystrokes so the recording shows the app being used rather than sitting still. It refuses to return a blank recording: an empty display is an error, not a video.",
       "status": "live",
       "repo": "milnet01/demoreel",
       "platforms": [
@@ -1018,6 +1018,14 @@
       "category": "utilities",
       "logo": "logos/demoreel.svg",
       "screenshots": [
+        {
+          "src": "shots/demoreel-window-video-ready.png",
+          "alt": "The demoreel window, dark, after a recording. A search for \"calc\" has found KCalc, KDE's calculator, and below it are the size, the length, tick boxes for the graphics card, the pointer and the sound, and the same recording as a command to copy. At the bottom it says \"The video is ready.\", with buttons to open the video or its folder."
+        },
+        {
+          "src": "shots/demoreel-window-steps.png",
+          "alt": "The same window with two scripted steps in a list: click 400 300, and type 6*7, which is selected and can be edited, removed or moved up. The Record button is ready to press."
+        },
         {
           "src": "shots/demoreel-terminal-recording.png",
           "alt": "A terminal where demoreel records the GTK demo app for six seconds at 1280 by 800, then trims the video to three seconds; each command prints a status line or two and then the path of its finished video"
