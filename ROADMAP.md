@@ -668,6 +668,8 @@ stays in its phase block.
   Waiting-on: user (is the demoreel "What's new" video good to publish?
   Recommended: yes; it is /mnt/Games/Trailers/demoreel-whats-new-1.1.mp4,
   50 seconds, with the real Clair de Lune recording, 2026-12-27)
+  User decided 2026-12-27: the demoreel video is approved. The Waiting-on
+  above is answered.
   **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
   Kind: marketing.
   Source: user-request-2026-12-23.

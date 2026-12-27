@@ -63,7 +63,8 @@ so dated sections stand in for versions. Planned work lives in
 - **Snatch's page covers 1.7.0, and asks people with 1.6.0 to update**: in that version, saving only
   the sound could delete a video saved from the same link.
 
-- **demoreel's page covers 1.1.0**: a window for recording without commands. Two new pictures show it.
+- **demoreel's page covers 1.1.0**: a window for recording without commands. Two new pictures and a
+  "What's new" video, under the full trailer, show it.
 
 - **Vestige's page covers 0.1.77**: characters that walk, faces that move, and safer saving. It tells
   Windows users of 0.1.76 how to update by hand this once.

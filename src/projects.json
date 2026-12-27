@@ -1047,11 +1047,20 @@
           "alt": "A still taken with --gpu: the Vulkan test cube, textured with the LunarG logo, drawn by the graphics card, which the default virtual display cannot do"
         }
       ],
-      "video": {
-        "src": "demoreel-trailer.mp4",
-        "poster": "demoreel-trailer-poster.jpg",
-        "caption": "A 47-second trailer for demoreel, with music, in a dark green terminal style. It opens on two lines: 'You need an app video. Your whole desktop gets filmed.' The demoreel logo follows, with the line 'Record any app, never your desktop'. A terminal runs 'demoreel record -o calc.mp4 -d 3 --app-log app.log -- kcalc'; demoreel says it is recording, then prints the finished file's path. Caption: 'One command records any app'. KDE's calculator, filling the whole picture, has 4, 5, ×, 1, 2 and = clicked in turn by demoreel. Caption: 'It clicks and types for you'. The same sum plays in a rounded window with a soft shadow, over a slowly moving coloured background. Caption: 'A framed window, ready to share'. A smooth zoom closes in on the answer, 540. Caption: 'Zoom in on what matters'. The demoreel logo grows into view, and 'Record any app' and 'and make it a film' slide up beneath it. Caption: 'Titles that slide into place'. One calculator scene slides away to the next. Caption: 'Smooth changes between scenes'. Three lines follow: 'Your desktop never appears', 'Trim, caption and join clips' and 'Add music and sounds'. Then 'Linux', above 'openSUSE · Debian · Ubuntu · Fedora · Arch'. It ends on the logo with 'Free and fully open source', 'Download it free at antsprojectshub.co.za', and links to GitHub Sponsors, Patreon and Paybru. demoreel recorded and edited every calculator scene itself."
-      }
+      "video": [
+        {
+          "title": "Full trailer",
+          "src": "demoreel-trailer.mp4",
+          "poster": "demoreel-trailer-poster.jpg",
+          "caption": "A 47-second trailer for demoreel, with music, in a dark green terminal style. It opens on two lines: 'You need an app video. Your whole desktop gets filmed.' The demoreel logo follows, with the line 'Record any app, never your desktop'. A terminal runs 'demoreel record -o calc.mp4 -d 3 --app-log app.log -- kcalc'; demoreel says it is recording, then prints the finished file's path. Caption: 'One command records any app'. KDE's calculator, filling the whole picture, has 4, 5, ×, 1, 2 and = clicked in turn by demoreel. Caption: 'It clicks and types for you'. The same sum plays in a rounded window with a soft shadow, over a slowly moving coloured background. Caption: 'A framed window, ready to share'. A smooth zoom closes in on the answer, 540. Caption: 'Zoom in on what matters'. The demoreel logo grows into view, and 'Record any app' and 'and make it a film' slide up beneath it. Caption: 'Titles that slide into place'. One calculator scene slides away to the next. Caption: 'Smooth changes between scenes'. Three lines follow: 'Your desktop never appears', 'Trim, caption and join clips' and 'Add music and sounds'. Then 'Linux', above 'openSUSE · Debian · Ubuntu · Fedora · Arch'. It ends on the logo with 'Free and fully open source', 'Download it free at antsprojectshub.co.za', and links to GitHub Sponsors, Patreon and Paybru. demoreel recorded and edited every calculator scene itself."
+        },
+        {
+          "title": "What's new in 1.0 and 1.1",
+          "src": "demoreel-whats-new-1.1.mp4",
+          "poster": "demoreel-whats-new-1.1-poster.jpg",
+          "caption": "A 50-second video of what is new in demoreel 1.0 and 1.1. It has piano music and soft clicks but no speech; everything it says is written on screen, below clips of the app, and a ring marks each click. \"New in demoreel 1.0 and 1.1\": in demoreel's window, a search for \"calc\" finds KCalc, KDE's calculator, and it is chosen. \"Record any app from a window\": Record is pressed, and the window says \"recording, 30s left\". \"Press Stop, and it is ready\": Stop is pressed, and the window says the video is ready, with a button to open it. \"Script the clicks and typing\": two steps, a click and some typing, are added from a menu, and the typing is changed to 6*7. \"Zoom, click rings and text\": in a finished film, a calculator over a drawn record player works out seven times six, a ring marks each click, and the picture zooms in on the answer, 42. \"Five drawn backgrounds\": the same calculator over a record, a dark green log, a neon grid, lined paper and green felt. \"Compare recordings side by side\": demoreel's window in English, German and Japanese, playing together. A card headed \"Also new\" says: \"Works with a screen reader and by keyboard\" and \"The pointer glides instead of jumping\". It ends on the logo with \"Free and fully open source\", \"Download it free at antsprojectshub.co.za\", and links to support the project. Music: \"Clair de Lune\" by Claude Debussy, played by Laurens Goedhart, CC BY 3.0 (creativecommons.org/licenses/by/3.0), shortened and made louder."
+        }
+      ]
     },
     {
       "slug": "local-web-server-manager",
