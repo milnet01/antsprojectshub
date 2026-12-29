@@ -76,15 +76,21 @@ multiplayer. Scripts do not run yet. It is also not a Unity or Unreal
 competitor and is not trying to be: no asset store, no scripting language, no
 marketplace.
 
-Version 0.1.77 also protects your work. A failed save no longer empties a script
-file, 2D objects are saved with the scene and survive Play, and changes in the Audio
-panel can be undone.
+**If you have 0.1.77, update.** In that version, clicking Cancel in the "Unsaved
+Changes" box could close the editor and lose everything since your last save. 0.1.78
+fixed that. 0.1.79 safely refuses damaged or hostile model and picture files; some could
+crash 0.1.78.
+
+You can also make simple 2D games from starter templates; more is planned. If you made
+2D scenes in 0.1.78 or earlier, check them after you update: collisions work differently
+now, and the editor's Console names the objects to look at.
 
 The game menus are in nine languages, chosen on the in-game Display settings page and
-remembered for the next start. The editor itself is in English.
+remembered for the next start. They fit any window size and can be used by keyboard
+alone. The editor itself is in English.
 
-The editor's Settings window has accessibility settings: reduced motion, keys you
-can remap, and a colour-vision filter that shows the scene as people with three
+The editor's Settings window has accessibility settings: larger text, reduced motion,
+keys you can remap, and a colour-vision filter that shows the scene as people with three
 kinds of colour blindness see it. The game's own Settings have Audio, Controls and
 Accessibility pages too. A photosensitive safe mode in the editor's Settings (off by
 default) caps how bright bloom and particle flashes can get, with sliders for

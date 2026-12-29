@@ -66,6 +66,9 @@ so dated sections stand in for versions. Planned work lives in
 - **demoreel's page covers 1.1.0**: a window for recording without commands. Two new pictures and a
   "What's new" video, under the full trailer, show it.
 
+- **Vestige's page covers 0.1.79, and asks people with 0.1.77 to update**: in that version, clicking
+  Cancel could close the editor and lose unsaved work. It also says to check older 2D scenes.
+
 - **Vestige's page covers 0.1.77**: characters that walk, faces that move, and safer saving. It tells
   Windows users of 0.1.76 how to update by hand this once.
 

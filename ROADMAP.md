@@ -670,6 +670,11 @@ stays in its phase block.
   50 seconds, with the real Clair de Lune recording, 2026-12-27)
   User decided 2026-12-27: the demoreel video is approved. The Waiting-on
   above is answered.
+  2026-12-29: Vestige's clips arrived and its video is built.
+  Waiting-on: user (is the Vestige "What's new" video good to publish?
+  Recommended: yes; it is
+  /mnt/Games/Trailers/vestige-engine-whats-new-0.1.79.mp4, 34 seconds,
+  with Grieg's "In the Hall of the Mountain King", 2026-12-29)
   **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
   Kind: marketing.
   Source: user-request-2026-12-23.
