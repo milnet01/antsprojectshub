@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: APHW=34 -->
+<!-- ants-roadmap-id-high-water: APHW=35 -->
 # Ants Projects Hub — Roadmap
 
 > **What this is:** the planned work for
@@ -675,6 +675,11 @@ stays in its phase block.
   Recommended: yes; it is
   /mnt/Games/Trailers/vestige-engine-whats-new-0.1.79.mp4, 34 seconds,
   with Grieg's "In the Hall of the Mountain King", 2026-12-29)
+  User decided 2026-12-29: the 34-second Vestige video is not
+  approved; it shows too little of what changed. Remake it longer, and say
+  how many bugs were fixed, with a pointer to the changelog. The Waiting-on
+  above is answered. Clips and a bug count were asked of the vestige
+  session (brief: ~/.local/share/claude-handoff/vestige-two-videos-brief-2026-12-29.md).
   **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
   Kind: marketing.
   Source: user-request-2026-12-23.
@@ -747,6 +752,19 @@ stays in its phase block.
   Source: user-request-2026-12-27.
   Priority: 3.
   Lanes: projects.json, about.
+
+- 📋 [APHW-0035] **Make a long video covering everything Vestige does.**
+  Asked by the user on 2026-12-29, to be made with the vestige session.
+  Planned as a tour in chapters, about 5 to 8 minutes. Clips go to
+  /mnt/Games/Trailers/incoming/vestige-engine-tour/. The chapter list is in
+  ~/.local/share/claude-handoff/vestige-two-videos-brief-2026-12-29.md.
+  It comes after the longer What's new video (APHW-0031), and the user
+  approves it before it is published.
+  **Layman:** A full tour video of the Vestige engine, showing all its features chapter by chapter.
+  Kind: marketing.
+  Source: user-request-2026-12-29.
+  Priority: 2.
+  Lanes: projects.json, assets/video.
 
 ## How to add an item
 
