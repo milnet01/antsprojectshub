@@ -12,7 +12,10 @@ so dated sections stand in for versions. Planned work lives in
 ### Added
 
 - **Each weekly post now gets a picture for its copies on Patreon and PayBru.** It shows the post's
-  title, the date and how many releases came out that week.
+  title, the date and how many releases came out that week. A short list of tags comes with it.
+
+- **Ants Terminal's page has a What's new video for 0.7.115 to 0.7.118**, and two new pictures: the
+  File Map and a commit opened from the terminal.
 
 ### Changed
 

@@ -680,6 +680,9 @@ stays in its phase block.
   how many bugs were fixed, with a pointer to the changelog. The Waiting-on
   above is answered. Clips and a bug count were asked of the vestige
   session (brief: ~/.local/share/claude-handoff/vestige-two-videos-brief-2026-12-29.md).
+  User decided 2026-12-30: the Ants Terminal 0.7.118 video is approved
+  and is on YouTube (https://youtu.be/dWgv1ZaueYk). It goes on its page
+  with two new pictures; both older trailers stay on the page.
   **Layman:** Short videos showing what is new in each app, built from clips each project's session films.
   Kind: marketing.
   Source: user-request-2026-12-23.
