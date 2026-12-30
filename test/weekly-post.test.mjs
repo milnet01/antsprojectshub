@@ -27,7 +27,7 @@ const RELEASE = `echo '[{"tagName":"1.0","publishedAt":"2026-02-01T00:00:00Z","i
 
 async function digestSite(t, { gh: answers, clone = "quiet", folder = "demo", subject = "change", bins = {} } = {}) {
   const s = await scratchSite(t, {
-    copy: ["scripts/week-digest.mjs", "scripts/clone-git.sh"],
+    copy: ["scripts/week-digest.mjs", "scripts/clone-git.sh", "lib/github.mjs"],
     files: { "src/projects.json": PROJECTS, "src/posts/2026-01-01-first.md": "x", ".gitignore": ".digest/\n.stats/\n" },
     bins: { gh: gh(answers), ...bins },
   });
@@ -215,8 +215,8 @@ test("nothing in a clone's own settings can make the git wrapper run a program",
 /** The whole runner, with a stand-in for claude that writes a post and then passes it. */
 async function runnerSite(t, { localCi = "exit 0", clones = "", post = "post", claims = "CLAIM: x — y — ok" } = {}) {
   const s = await scratchSite(t, {
-    copy: ["scripts/weekly-post.sh", "scripts/weekly-post/write.md",
-      "scripts/weekly-post/review.md", "scripts/close-changelog.mjs"],
+    copy: ["scripts/weekly-post.sh", "scripts/weekly-post/write.md", "scripts/weekly-post/review.md",
+      "scripts/close-changelog.mjs", "scripts/post-thumbnail.mjs"],
     files: {
       "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- one\n",
       "src/posts/2026-01-01-first.md": "x",
@@ -224,13 +224,15 @@ async function runnerSite(t, { localCi = "exit 0", clones = "", post = "post", c
       "local-CI.sh": `#!/usr/bin/env bash\n${localCi}\n`,
       "scripts/week-digest.mjs": `import { mkdirSync, writeFileSync } from "node:fs";
 mkdirSync(".digest", { recursive: true });
-writeFileSync(".digest/d.md", "# Week digest\\n- Repository: x; local clone: /x *\\n");
+writeFileSync(".digest/d.md", "# Week digest\\n- Stable releases in the window: 17 from 12 projects\\n- Repository: x; local clone: /x *\\n");
 writeFileSync(".digest/clones", ${JSON.stringify(clones)});
 console.log(".digest/d.md");\n`,
     },
     bins: {
       gh: gh(),
       "notify-send": 'echo "notify: $*" >>"$SCRATCH_LOG"',
+      // Keeps the drawing it was given, in place of a picture.
+      "rsvg-convert": '[[ $1 == -o ]] && cat >"$2"',
       claude: `printf 'arg: %s\\n' "$@" >>"$SCRATCH_LOG"
 prompt=$(cat)
 printf 'prompt: %s\\n' "$prompt" >>"$SCRATCH_LOG"
@@ -333,6 +335,54 @@ test("publishing stops before any session when other commits wait to be pushed",
   assert.match(r.stdout, /1 commit\(s\) waiting to be pushed/);
   assert.equal(originHead(s), before);
   assert.doesNotMatch(await s.log(), /arg:/);
+});
+
+test("a published post gets a thumbnail with its title and the week's releases", async (t) => {
+  const s = await runnerSite(t, { post: "---\ntitle: Tabs & <spaces>\n---\n" });
+  const r = publishRun(s);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const png = join(s.base, "thumbnails/2026-02-01-thumbnail.png");
+  const drawn = await readFile(png, "utf8");
+  assert.match(drawn, /Tabs &amp;[\s\S]*&lt;spaces&gt;/);
+  assert.match(drawn, /1 February 2026/);
+  assert.match(drawn, />17<[\s\S]*from 12 projects/);
+  assert.ok((await s.log()).includes(`Thumbnail: ${png}`), "the notice names the picture");
+  assert.equal(s.git(s.site, "status", "--porcelain"), "");
+});
+
+test("a thumbnail that fails leaves the post published, and the notice says so", async (t) => {
+  const s = await runnerSite(t, { post: "---\ntitle: Fine\n---\n" });
+  await s.put(join(s.base, "bin/rsvg-convert"), "#!/usr/bin/env bash\nexit 1\n", 0o755);
+  const before = originHead(s);
+  const r = publishRun(s);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.notEqual(originHead(s), before);
+  assert.equal((await outcome(s)).outcome, "published");
+  assert.match(await s.log(), /Weekly post published[\s\S]*thumbnail could not be made/);
+});
+
+test("the digest counts stable releases, and gives no number when GitHub did not answer", async (t) => {
+  const two = `echo '[{"tagName":"1.1-rc","publishedAt":"2026-02-02T00:00:00Z","isPrerelease":true},{"tagName":"1.0","publishedAt":"2026-02-01T00:00:00Z","isPrerelease":false},{"tagName":"deps-mpv-1","publishedAt":"2026-02-01T00:00:00Z","isPrerelease":false}]'`;
+  const cut = `echo '${JSON.stringify(Array(30).fill({ tagName: "1.0", publishedAt: "2026-02-01T00:00:00Z", isPrerelease: false }))}'`;
+  const count = async (releases) => /^- Stable releases in the window: (.*)$/m
+    .exec((await (await digestSite(t, { clone: "busy", gh: { releases } })).digest()).text)[1];
+  assert.equal(await count(two), "1 from 1 project");
+  assert.equal(await count("exit 1"), "could not be read");
+  assert.equal(await count(cut), "could not be read", "a list cut short is not a count");
+});
+
+test("a thumbnail draws no number when the count is unknown, whatever a changelog says", async (t) => {
+  const line = "- Stable releases in the window:";
+  const s = await scratchSite(t, {
+    copy: ["scripts/post-thumbnail.mjs"],
+    files: { "2026-02-01-a.md": "---\ntitle: Fine\n---\n", "d.md": `${line} could not be read\n\n${line} 99 from 3 projects\n` },
+    bins: { "rsvg-convert": 'cat >"$2"' },
+  });
+  const r = s.run("node", ["scripts/post-thumbnail.mjs", "2026-02-01-a.md", "d.md"]);
+  assert.equal(r.status, 0, r.stderr);
+  const drawn = await readFile(r.stdout.trim(), "utf8");
+  assert.match(drawn, /Fine/);
+  assert.doesNotMatch(drawn, /99|release/);
 });
 
 test("a commit made while the build runs stops the publishing", async (t) => {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Weekly blog post: gather the facts (free) → Claude writes the post → a second, fresh
 # Claude session checks it against the sources → build → close the week's
-# changelog section → commit and push.
+# changelog section → commit and push → draw a thumbnail for the copies on Patreon and PayBru.
 # systemd/ants-weekly-post.timer runs it every Wednesday. Safe to run by hand:
 #
 #   scripts/weekly-post.sh             # the whole thing
@@ -222,4 +222,13 @@ EOF
 git push -q origin main || stop "the post is committed but the push failed; run git push"
 say "published $post"
 record published "$post"
-notify-send -a "Ants Projects Hub" "Weekly post published" "$post" 2>/dev/null || true
+
+# The picture for the copies on Patreon and PayBru. The post is already out, so a picture that
+# fails is said in the notice and stops nothing.
+if thumbnail=$(timeout 60 node scripts/post-thumbnail.mjs "$post" "$digest"); then
+  thumbnail="Thumbnail: $thumbnail"
+else
+  thumbnail="The thumbnail could not be made. Try: node scripts/post-thumbnail.mjs $post $digest"
+fi
+say "$thumbnail"
+notify-send -a "Ants Projects Hub" "Weekly post published" "$post"$'\n'"$thumbnail" 2>/dev/null || true

@@ -20,6 +20,8 @@ import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { appReleases } from "../lib/github.mjs";
+
 const execFileP = promisify(execFile);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The project clones sit beside this repository. Override when they don't.
@@ -33,6 +35,8 @@ const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const CAP = { changelog: 12_000, roadmap: 5_000, commits: 15_000 };
 // A commit body's lines are kept only when they carry a figure, and only this many.
 const FIGURE_LINES_PER_COMMIT = 4;
+// Releases read per project, newest first. A list this long may have been cut short.
+const RELEASES_READ = 30;
 const TRAILER = /^(Co-Authored-By|Claude-Session|Signed-off-by):|^CLAUDE\.md rule 14/i;
 
 async function run(cmd, args) {
@@ -134,7 +138,7 @@ async function gather(project, dir, since) {
 
   // GitHub: what was published, and whether the default branch moved.
   if (project.repo) {
-    const list = await gh("release", "list", "-R", project.repo, "--limit", "30",
+    const list = await gh("release", "list", "-R", project.repo, "--limit", String(RELEASES_READ),
       "--json", "tagName,publishedAt,isPrerelease");
     if (list !== null) {
       r.releases = [];
@@ -262,6 +266,13 @@ const busy = reports.filter((r) => !r.unpublished && active(r))
 const quiet = reports.filter((r) => !r.unpublished && !active(r) && readable(r));
 const unread = reports.filter((r) => !r.unpublished && !active(r) && !readable(r));
 const unpublished = reports.filter((r) => r.unpublished);
+// Previews and side releases are left out. One project that did not answer, or whose list was
+// cut short, makes the whole count unknown.
+const listed = reports.filter((r) => !r.unpublished);
+const stable = listed.map((r) => appReleases((r.releases ?? []).map((x) => ({ ...x, tag_name: x.tagName })))
+  .filter((x) => !x.isPrerelease).length).filter(Boolean);
+const releaseCount = listed.some((r) => r.releases === null || r.releases.length === RELEASES_READ) ? unknown
+  : `${stable.reduce((a, b) => a + b, 0)} from ${stable.length} project${stable.length === 1 ? "" : "s"}`;
 const names = (rs) => rs.map((r) => r.project.name ?? r.project.slug).join(", ") || "none";
 const siteTip = await pushedTip(ROOT);
 const siteLog = (siteTip && await git(ROOT, "log", siteTip, "--no-merges", `--since=${since.toISOString()}`,
@@ -280,6 +291,8 @@ const text = [
   "\"could not be read\" means unknown, never none.",
   "Only work already on GitHub is listed. A clone's own files may hold more, not public yet.",
   "",
+  // scripts/post-thumbnail.mjs reads this line, so it stays above any repository's own text.
+  `- Stable releases in the window: ${releaseCount}`,
   `- Quiet (no pushed commits, no releases, checked): ${names(quiet)}`,
   `- Could not be read (GitHub or the local clone did not answer): ${names(unread)}`,
   `- No repository to read (unpublished): ${names(unpublished)}`,

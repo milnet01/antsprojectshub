@@ -9,6 +9,11 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
+### Added
+
+- **Each weekly post now gets a picture for its copies on Patreon and PayBru.** It shows the post's
+  title, the date and how many releases came out that week.
+
 ### Changed
 
 - **Vestige's page covers 0.1.80, and corrects its Windows update advice.** The Update button does not

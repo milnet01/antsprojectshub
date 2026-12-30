@@ -2,6 +2,7 @@
 paths:
   - "scripts/weekly-post.sh"
   - "scripts/week-digest.mjs"
+  - "scripts/post-thumbnail.mjs"
   - "scripts/weekly-post/**"
   - "scripts/clone-git.sh"
   - "systemd/ants-weekly-post*"
@@ -16,7 +17,7 @@ post".
 
 A user timer (`systemd/ants-weekly-post.timer`, Wednesdays 09:00, catching up after a missed
 one) publishes the week's post with nobody at the keyboard. Install lines are in
-`systemd/ants-weekly-post.service`. Three stages:
+`systemd/ants-weekly-post.service`. Four stages:
 
 - **Gather — `scripts/week-digest.mjs`, no AI.** Reads every project's local clone and
   GitHub since the newest post was committed, and **only work already pushed**
@@ -41,6 +42,13 @@ one) publishes the week's post with nobody at the keyboard. Install lines are in
 
 - **Build and publish.** `local-CI.sh`, then commit the one new post and push. Any failed
   step stops with a desktop notification and leaves the draft uncommitted.
+
+- **Draw the thumbnail — `scripts/post-thumbnail.mjs`, no AI** (the user's choice of
+  2026-12-30). The owner copies each post to Patreon and PayBru by hand and needs a picture
+  there. It runs after the push and draws the title, the date and the digest's count of stable
+  releases into `/mnt/Games/Trailers/posts/<date>-thumbnail.png`, outside this repository;
+  `THUMBNAIL_DIR` names another folder. The notice gives the path. A count that could not be read is left off, and a
+  picture that fails never stops or unpublishes a post.
 
 It refuses a dirty tree, a branch other than `main`, or, when publishing, other commits waiting
 to be pushed, which would go live with the post. It skips a week whose newest post is

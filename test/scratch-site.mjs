@@ -31,6 +31,7 @@ export async function scratchSite(t, { copy = [], files = {}, bins = {} }) {
     .filter(([k]) => !/^(GIT_|WEEKLY_POST_|DIGEST_)/.test(k)));
   Object.assign(env, {
     PATH: `${bin}:${env.PATH}`, HOME: base, SCRATCH_LOG: logFile,
+    THUMBNAIL_DIR: join(base, "thumbnails"), // never the owner's own folder of pictures
     // Only a repository on this disk can be fetched from or pushed to.
     GIT_ALLOW_PROTOCOL: "file", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null",
     GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
