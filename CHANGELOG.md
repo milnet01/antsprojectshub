@@ -9,6 +9,12 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
+### Changed
+
+- **Vestige's page covers 0.1.80, and corrects its Windows update advice.** The Update button does not
+  work in 0.1.76 to 0.1.79, so Windows users of those versions download the new one by hand once. The
+  page said it worked from 0.1.77.
+
 ## 2026-12-30
 
 ### Added

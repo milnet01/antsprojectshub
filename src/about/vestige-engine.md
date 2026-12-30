@@ -58,9 +58,11 @@ not spent. Click *More info* → *Run anyway*. And **your graphics driver needs 
 support OpenGL 4.5** — if it refuses to start, updating the driver fixes almost
 every case.
 
-**If you have 0.1.76 on Windows, update by hand this once.** Its update button starts the
-same version again. Download the Windows zip and unzip it into a new folder, then copy
-over any files you added under `assets`. From 0.1.77 the button works.
+**If you have 0.1.76 to 0.1.79 on Windows, update by hand this once.** The Update button
+in those versions closes Vestige and leaves you on the old one. Nothing is lost, and you
+can start it again. Download the Windows zip and unzip it into a new folder, then copy
+over any files you added under `assets`. From 0.1.80 the button works. Linux was not
+affected.
 
 ## Where it stands
 
@@ -83,11 +85,18 @@ crash 0.1.78.
 
 You can also make simple 2D games from starter templates; more is planned. If you made
 2D scenes in 0.1.78 or earlier, check them after you update: collisions work differently
-now, and the editor's Console names the objects to look at.
+now, and the editor's Console names the objects to look at. Tiles can be painted straight
+into the view, with undo.
+
+**Check 3D scenes from 0.1.79 or earlier too.** 0.1.80 corrects how large some figures are
+drawn, how strong sun shafts are and which camera Play uses. If you had adjusted a scene to
+make up for those, set it back. The [release notes](https://github.com/milnet01/Vestige/releases/tag/v0.1.80)
+list what to look at.
 
 The game menus are in nine languages, chosen on the in-game Display settings page and
 remembered for the next start. They fit any window size and can be used by keyboard
-alone. The editor itself is in English.
+or by game controller alone. A controller's sticks and triggers can be given other jobs.
+The editor itself is in English.
 
 The editor's Settings window has accessibility settings: larger text, reduced motion,
 keys you can remap, and a colour-vision filter that shows the scene as people with three
