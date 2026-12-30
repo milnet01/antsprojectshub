@@ -216,10 +216,11 @@ test("nothing in a clone's own settings can make the git wrapper run a program",
 async function runnerSite(t, { localCi = "exit 0", clones = "", post = "post", claims = "CLAIM: x — y — ok" } = {}) {
   const s = await scratchSite(t, {
     copy: ["scripts/weekly-post.sh", "scripts/weekly-post/write.md", "scripts/weekly-post/review.md",
-      "scripts/close-changelog.mjs", "scripts/post-thumbnail.mjs"],
+      "scripts/close-changelog.mjs", "scripts/post-thumbnail.mjs", "scripts/post-tags.mjs"],
     files: {
       "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- one\n",
       "src/posts/2026-01-01-first.md": "x",
+      "src/projects.json": JSON.stringify({ projects: ["a", "b", "c", "d", "e", "f"].map((slug) => ({ slug, name: `App ${slug}` })) }),
       ".gitignore": ".digest/\n.stats/\n",
       "local-CI.sh": `#!/usr/bin/env bash\n${localCi}\n`,
       "scripts/week-digest.mjs": `import { mkdirSync, writeFileSync } from "node:fs";
@@ -348,6 +349,25 @@ test("a published post gets a thumbnail with its title and the week's releases",
   assert.match(drawn, />17<[\s\S]*from 12 projects/);
   assert.ok((await s.log()).includes(`Thumbnail: ${png}`), "the notice names the picture");
   assert.equal(s.git(s.site, "status", "--porcelain"), "");
+});
+
+test("a published post gets tags: the standing ones, then the five projects it lists first", async (t) => {
+  const s = await runnerSite(t, { post: "---\ntitle: Fine\nprojects: b, a, b, gone, c, d, e, f\n---\n" });
+  const r = publishRun(s);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const tags = join(s.base, "thumbnails/2026-02-01-tags.txt");
+  assert.equal(await readFile(tags, "utf8"),
+    "open source, free software, Linux, indie developer, devlog, App b, App a, App c, App d, App e\n");
+  assert.ok((await s.log()).includes(`Tags: ${tags}`), "the notice names the file");
+});
+
+test("tags that fail leave the post published, and the notice says so", async (t) => {
+  const s = await runnerSite(t, { post: "---\ntitle: Fine\nprojects: gone\n---\n" });
+  const before = originHead(s);
+  const r = publishRun(s);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.notEqual(originHead(s), before);
+  assert.match(await s.log(), /Weekly post published[\s\S]*tags could not be made/);
 });
 
 test("a thumbnail that fails leaves the post published, and the notice says so", async (t) => {

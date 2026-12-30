@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Weekly blog post: gather the facts (free) → Claude writes the post → a second, fresh
 # Claude session checks it against the sources → build → close the week's
-# changelog section → commit and push → draw a thumbnail for the copies on Patreon and PayBru.
+# changelog section → commit and push → draw a thumbnail and write tags for the copies on
+# Patreon and PayBru.
 # systemd/ants-weekly-post.timer runs it every Wednesday. Safe to run by hand:
 #
 #   scripts/weekly-post.sh             # the whole thing
@@ -231,4 +232,11 @@ else
   thumbnail="The thumbnail could not be made. Try: node scripts/post-thumbnail.mjs $post $digest"
 fi
 say "$thumbnail"
-notify-send -a "Ants Projects Hub" "Weekly post published" "$post"$'\n'"$thumbnail" 2>/dev/null || true
+# The tags for the same copies, on the same terms.
+if tags=$(timeout 60 node scripts/post-tags.mjs "$post"); then
+  tags="Tags: $tags"
+else
+  tags="The tags could not be made. Try: node scripts/post-tags.mjs $post"
+fi
+say "$tags"
+notify-send -a "Ants Projects Hub" "Weekly post published" "$post"$'\n'"$thumbnail"$'\n'"$tags" 2>/dev/null || true

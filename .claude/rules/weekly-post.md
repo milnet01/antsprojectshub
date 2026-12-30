@@ -3,6 +3,7 @@ paths:
   - "scripts/weekly-post.sh"
   - "scripts/week-digest.mjs"
   - "scripts/post-thumbnail.mjs"
+  - "scripts/post-tags.mjs"
   - "scripts/weekly-post/**"
   - "scripts/clone-git.sh"
   - "systemd/ants-weekly-post*"
@@ -49,6 +50,10 @@ one) publishes the week's post with nobody at the keyboard. Install lines are in
   releases into `/mnt/Games/Trailers/posts/<date>-thumbnail.png`, outside this repository;
   `THUMBNAIL_DIR` names another folder. The notice gives the path. A count that could not be read is left off, and a
   picture that fails never stops or unpublishes a post.
+
+- **Write the tags — `scripts/post-tags.mjs`, no AI.** For the same copies, and on the same terms:
+  `<date>-tags.txt` beside the picture holds a few standing tags and the projects the post lists
+  first. The standing words stay the same every week, because Patreon groups posts by tag.
 
 It refuses a dirty tree, a branch other than `main`, or, when publishing, other commits waiting
 to be pushed, which would go live with the post. It skips a week whose newest post is
