@@ -9,43 +9,7 @@ so dated sections stand in for versions. Planned work lives in
 
 ## [Unreleased]
 
-### Fixed
-
-- **Links inside text are underlined.** They were marked by colour alone, which is hard to
-  tell apart with low vision.
-
-- **The screenshot viewer works with a keyboard and at large text sizes.** The keyboard moves
-  into the picture that opens and back to its thumbnail afterwards, a long caption can be
-  scrolled, and the cookie bar no longer covers the picture. Moving around a picture zoomed in
-  with two fingers no longer jumps to the next one.
-
-- **All text on a project's About section is easy to read.** A fade used to dim its last lines.
-
-- **The cookie bar never hides the link you have tabbed to**, and closing it from "Cookie
-  settings" returns you there.
-
-- **Download totals and changelogs count every release.** Only the newest hundred were read.
-
-- **Links to one version in a changelog work**, such as `changelog.html#v1-4-0`.
-
-- **The home page's extract from the newest post keeps its headings and lists.**
-
-- **A changelog that could not be read says so**, instead of saying the version had no notes.
-
-- **Links in release notes tell search engines not to follow them**, and open in a new tab, as
-  the build always meant them to.
-
-- **The private dashboard says when a figure could not be read**, instead of showing zero. Links in
-  small print are underlined, its top bar no longer hides the link you have tabbed to, and a new
-  failure still reaches the page after a run by hand.
-
-- **The private dashboard's download history is safer.** A missing history file stops the run while
-  a backup exists, and a backup that was cut short is never kept.
-
-- **The private dashboard counts every release.** Projects with more than 100 releases show one rise
-  that is old downloads, and a note says so for 30 days.
-
-- **The weekly post says which projects could not be checked**, instead of calling them quiet.
+## 2026-12-30
 
 ### Added
 
@@ -121,6 +85,44 @@ so dated sections stand in for versions. Planned work lives in
 - **Local Web Server Manager's page covers 0.9.0: ready to be translated, and better with large text on a small screen.** Only English exists so far.
 
 - **Album Builder's page covers 1.3.1, which fixes the empty icon buttons in the Linux download.**
+
+### Fixed
+
+- **Links inside text are underlined.** They were marked by colour alone, which is hard to
+  tell apart with low vision.
+
+- **The screenshot viewer works with a keyboard and at large text sizes.** The keyboard moves
+  into the picture that opens and back to its thumbnail afterwards, a long caption can be
+  scrolled, and the cookie bar no longer covers the picture. Moving around a picture zoomed in
+  with two fingers no longer jumps to the next one.
+
+- **All text on a project's About section is easy to read.** A fade used to dim its last lines.
+
+- **The cookie bar never hides the link you have tabbed to**, and closing it from "Cookie
+  settings" returns you there.
+
+- **Download totals and changelogs count every release.** Only the newest hundred were read.
+
+- **Links to one version in a changelog work**, such as `changelog.html#v1-4-0`.
+
+- **The home page's extract from the newest post keeps its headings and lists.**
+
+- **A changelog that could not be read says so**, instead of saying the version had no notes.
+
+- **Links in release notes tell search engines not to follow them**, and open in a new tab, as
+  the build always meant them to.
+
+- **The private dashboard says when a figure could not be read**, instead of showing zero. Links in
+  small print are underlined, its top bar no longer hides the link you have tabbed to, and a new
+  failure still reaches the page after a run by hand.
+
+- **The private dashboard's download history is safer.** A missing history file stops the run while
+  a backup exists, and a backup that was cut short is never kept.
+
+- **The private dashboard counts every release.** Projects with more than 100 releases show one rise
+  that is old downloads, and a note says so for 30 days.
+
+- **The weekly post says which projects could not be checked**, instead of calling them quiet.
 
 ## 2026-12-23
 
