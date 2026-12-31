@@ -25,6 +25,15 @@ version, and only if you switch that on.
   also lists web addresses that are not encrypted (`http://`), entries whose
   password has not been updated in over three years, and website logins with no
   two-factor code saved.
+- **A check for leaked passwords, offline.** Tinbox can compare your passwords with
+  Have I Been Pwned's list of passwords found in data leaks, and mark the ones on it.
+  You download that list yourself, and it takes tens of gigabytes. The comparison
+  happens on your computer, and nothing is sent. The
+  [README has the steps](https://github.com/milnet01/tinbox#check-for-leaked-passwords).
+- **Files kept with an entry.** Attach recovery codes or a scan to the login they
+  belong to, encrypted like everything else. A file can be up to 2 MiB, and a vault
+  holds 10 MiB of them, the recycle bin included. Exports with their own password
+  include them; plain-text and CSV exports do not.
 - **Secrets stay hidden.** Passwords, keys and two-factor secrets are masked behind
   dots and shown only when you ask. Tinbox works out which fields are sensitive
   on its own, and you can change its mind. A wallet's seed phrase is always
@@ -115,10 +124,10 @@ install `tinbox.flatpak`, and when Tinbox first opens, choose *Use an Existing
 Vault File* and pick that backup.
 
 Tinbox can update itself on Linux, macOS and 64-bit Windows: "Update Now"
-installs the new version and reopens it. A Rolodex download with update checks
-switched on updates itself to Tinbox the same way, and keeps your vault and
-settings. It only installs an update that carries
-the project's own signature, and refuses anything else. On Windows, a copy older
+installs the new version and reopens it. It only installs an update that carries
+the project's own signature, and refuses anything else. **Still on Rolodex?** Version
+2.2.0 and older can no longer update themselves, so download Tinbox by hand once. Your
+vault and settings stay where they are. On Windows, a copy older
 than 2.1.0 cannot do this, so download 2.1.0 by hand once.
 
 It follows your system's language in German, French, Spanish, Simplified

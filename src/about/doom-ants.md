@@ -24,18 +24,34 @@ You switch between them from the in-game menu, mid-game.
   settings that apply to it.
 - **Solid** — the same DOOM world drawn on the graphics card, with dynamic lights,
   contact shadows and surface detail taken from DOOM's own textures.
-- **Ultra** — a full path tracer. Ray-traced lighting and shadows, HD physically
-  based materials, a flashlight that moves with you, ambient occlusion, and
-  grimier surfaces that no longer repeat visibly across a wall.
+- **Ultra** — HD art in place of DOOM's own: worn metal doors and panels, chiselled
+  stone, old wood, and flesh walls with veins and folds. Surfaces with no HD art yet
+  keep the original.
+
+Ray tracing is a separate setting, for Solid and Ultra alike. Switched to *Full*, it
+follows light around the room for truer shadows and bounced light, and adds drifting
+fog that takes the colour of the sky. The `~` key switches it during play. With it
+off, slime and lava still glow, and your flashlight still casts shadows.
 
 Ultra needs a graphics card with ray-tracing support. It is developed and tested
 on an AMD RX 6600, which is a mid-range card rather than an expensive one.
 
-The downloads include Ultra's HD art, and Ultra keeps it with ray tracing off too.
-One wall texture still shows the original art in a download, because its HD maps
-are made from your own copy of the game and cannot be shipped. Ultra has been run
-from the Linux download and, under Wine, the Windows one, but not yet on real
+The downloads include Ultra's HD art, which makes each about 425 MB. Ultra has been
+run from the Linux download and, under Wine, the Windows one, but not yet on real
 Windows.
+
+## Playing it
+
+**Your own keys and buttons.** Open Options, then Controls, pick an action and press
+a key or a controller button. The menu draws the buttons as they look on a
+PlayStation, Xbox or Nintendo controller.
+
+**A weapon wheel for the controller.** Hold the left shoulder button to see your
+weapons in a ring with their ammo, point the right stick at one and let go.
+
+**It adjusts its own resolution.** In a heavy scene the game draws a little smaller,
+and larger again when there is room. It aims for 60 frames a second, or 30 with ray
+tracing. Pick a fixed size to turn this off.
 
 ## What you need to play
 
@@ -44,17 +60,17 @@ still commercial property. Freedoom, a free replacement, works. So does the shar
 `doom1.wad`, or a retail `doom.wad` or `doom2.wad` from a copy you own.
 
 Downloads for Linux and Windows are on the buttons above. Classic mode runs
-anywhere; Solid and Ultra need a working Vulkan driver.
+anywhere; Solid and Ultra need a working Vulkan driver. The Linux download needs a
+system as new as Ubuntu 22.04.
 
 ## Where it stands
 
 Playable, and honestly early. The engine runs, all three renderers work, and the
 path-traced mode already looks like something the original could not have
 imagined. What is still moving is everything that makes Ultra consistent — the
-target is a solid 60 frames a second floor while looking like that. The latest
-release also makes invulnerability and the light-amp visor work in Solid and Ultra,
-makes the Brightness slider brighten when moved right, and stops Ultra's dirt stains
-hiding the art.
+target is a solid 60 frames a second floor while looking like that. Version 0.9.0, of
+31 December 2026, fixes well over a hundred faults, some of them from the 1997 code.
+Saving no longer freezes the game, and very large community maps load and play.
 
 The original code is © id Software and this inherits its GPL v2 licence. This is
 a fork of their released source, and all the credit for DOOM itself is theirs.

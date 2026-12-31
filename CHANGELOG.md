@@ -14,6 +14,15 @@ so dated sections stand in for versions. Planned work lives in
 - **Each weekly post now gets a picture for its copies on Patreon and PayBru.** It shows the post's
   title, the date and how many releases came out that week. A short list of tags comes with it.
 
+- **Games Hub's page has four new pictures**, of Ruin Runner, Sea Battle, Twisty Cube and four-player
+  Mahjong. The six it had are retaken from version 1.4.0.
+
+- **Tinbox's page covers 2.7.0**: the offline check for leaked passwords, files attached to an entry, and
+  how to move from an old Rolodex download, which can no longer update itself.
+
+- **DOOM Ants' page covers 0.9.0**: the new Ultra art, choosing your own keys, the controller's weapon
+  wheel and the automatic resolution.
+
 - **Ants Terminal's page has a What's new video for 0.7.115 to 0.7.118**, and two new pictures: the
   File Map and a commit opened from the terminal.
 

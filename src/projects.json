@@ -507,27 +507,43 @@
       "screenshots": [
         {
           "src": "shots/games-hub-tiles.png",
-          "alt": "The Games Hub start screen, headed \"Pick a game\", with a row of filter buttons (All, Board, Cards, Puzzle, Arcade and Favourites, with All lit) above large dark tiles in rows of three, each with a picture, a name and a star in its corner: Chess, Reversi, Draughts, Minesweeper, Solitaire, Spider, FreeCell, Pyramid and Sudoku, with more below. Chess's star is filled in gold as a favourite, and Reversi carries an \"In progress\" label."
+          "alt": "The Games Hub start screen, headed \"Pick a game\", with a row of filter buttons (All, Board, Cards, Puzzle, Arcade and Favourites, with All lit) above large dark tiles in rows of three, each with a picture, a name and a star in its corner: Chess, Reversi, Draughts, Noughts and Crosses, Sea Battle, Minesweeper, Solitaire, Spider and FreeCell, with more below. The status line reads \"22 games. Pick one.\""
         },
         {
-          "src": "shots/games-hub-solitaire.png",
-          "alt": "A new game of Klondike solitaire on a green table, with the draw pile top left, four empty ace spaces top right, and seven columns of large, clearly printed cards below. The toolbar offers New Deal, Undo, and Draw 1 or Draw 3. A Games, Settings and Help menu bar runs along the top."
+          "src": "shots/games-hub-ruin-runner.png",
+          "alt": "Ruin Runner: a runner in an orange top slides under a hanging stone pillar on a jungle path at sunset, with ruins and tall trees behind. Three hearts show at the top left, a score of 2114 with 94 coins and a times-five bonus in the middle, and three collectable shapes at the top right."
+        },
+        {
+          "src": "shots/games-hub-sea-battle.png",
+          "alt": "Sea Battle part-way through a game: your sea on the left and the computer's on the right, each a blue ten-by-ten grid with rings for misses and red crosses for hits. A list at the side shows which ships are sunk, and large words below say \"The computer fired at H3: a hit on your Carrier. Your turn: pick a square in the computer's sea.\""
+        },
+        {
+          "src": "shots/games-hub-twisty-cube.png",
+          "alt": "Twisty Cube: a scrambled three-by-three cube seen from one corner. Every colour carries its own mark, such as a white cross on blue, a star on orange and a triangle on green. The toolbar offers a guide and six shapes, from 2×2 to 12 sides."
+        },
+        {
+          "src": "shots/games-hub-mahjong.png",
+          "alt": "Four-player Mahjong on a green table. Your hand of large tiles runs along the bottom, the tiles each player has thrown are laid out in named rows in the middle, and the last one thrown is shown large on the right. The toolbar picks Hong Kong, Chinese Official or Japanese Riichi rules."
         },
         {
           "src": "shots/games-hub-chess.png",
-          "alt": "A chess board at the start of a game, cream and green squares in a wooden frame with the pieces in their starting positions, labelled a to h and 1 to 8, with Easy, Medium and Hard difficulty buttons in the toolbar, Medium chosen. The status line reads \"Your move.\" A Games, Settings and Help menu bar runs along the top."
+          "alt": "A chess board at the start of a game, cream and green squares in a wooden frame with the pieces in their starting positions, labelled a to h and 1 to 8. A panel beside it has room for the pieces each side has taken and the list of moves. The toolbar has Hint, Move Dots and Easy, Medium and Hard buttons, with Medium chosen."
+        },
+        {
+          "src": "shots/games-hub-solitaire.png",
+          "alt": "A new game of Klondike solitaire on a green table, with the draw pile top left, four empty ace spaces top right, and seven columns of large, clearly printed cards below. The toolbar offers New Deal, Undo, Hint, Statistics, Draw 1 or Draw 3, and Winnable Deals Only."
         },
         {
           "src": "shots/games-hub-canasta.png",
-          "alt": "A four-player Canasta game in progress on a deep red table, with the player's hand of large cards at the bottom, both teams' melds laid out in the middle, the stock and discard pile in the centre, and the team scores in the top corners: You and North 1715, West and East 500. The toolbar picks the difficulty, the house rules and the winning score. A Games, Settings and Help menu bar runs along the top."
+          "alt": "A four-player Canasta game in progress on a deep red table, with your hand of cards at the bottom in a soft gold light, both teams' melds laid out in the middle, the stock and the frozen discard pile in the centre, and the team scores in the top corners: You and North 2865, West and East 1800. The toolbar picks the difficulty, the house rules and the winning score."
         },
         {
           "src": "shots/games-hub-pinball.png",
-          "alt": "A pinball table ready to play: three round bumpers in the middle, two flippers at the bottom and the ball waiting in the launch lane on the right, under a score of 0 and 3 balls. The status line says to hold Space to charge and release to launch."
+          "alt": "A pinball table ready to play: three round bumpers in the middle, two flippers at the bottom and the ball waiting in the launch lane on the right, under a score of 0 and 3 balls. The table names its first task, \"Light all 3 lanes\", and says to hold Space and let go to launch."
         },
         {
           "src": "shots/games-hub-sudoku.png",
-          "alt": "A new Easy Sudoku puzzle with large, dark numbers on a cream grid, the selected square's row, column and box shaded. The toolbar has New Puzzle, Restart, Pause, Pencil, Show Errors and Easy, Medium and Hard buttons."
+          "alt": "A new Easy Sudoku puzzle with large, dark numbers on a cream grid, the selected square's row, column and box shaded, and number buttons below. The toolbar has New Puzzle, Undo, Hint, Pause, Pencil, Auto Marks, Show Errors and Easy, Medium and Hard buttons."
         }
       ],
       "video": {
