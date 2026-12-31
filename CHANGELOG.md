@@ -14,6 +14,8 @@ so dated sections stand in for versions. Planned work lives in
 - **Each weekly post now gets a picture for its copies on Patreon and PayBru.** It shows the post's
   title, the date and how many releases came out that week. A short list of tags comes with it.
 
+- **Games Hub's page plays a second video, showing what is new in 1.2 to 1.4.** The full trailer stays first.
+
 - **Games Hub's page has four new pictures**, of Ruin Runner, Sea Battle, Twisty Cube and four-player
   Mahjong. The six it had are retaken from version 1.4.0.
 
